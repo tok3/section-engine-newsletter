@@ -59,14 +59,14 @@ final readonly class RequestClaim
                 && $claim->requested_at->isAfter(now()->subMinutes((int) config('audience.claim_resend_cooldown_minutes')));
             $verifier = $direct || $withinCooldown ? null : ClaimVerifier::issue();
             $now = now();
+            $created = false;
 
             if ($claim === null) {
-                $claim = Claim::query()->create([
+                $claim = Claim::query()->createOrFirst(['pending_key' => $pendingKey], [
                     'contact_id' => $contact->id,
                     'offer_id' => $offer->id,
                     'subscription_id' => null,
                     'status' => $direct ? ClaimStatus::Confirmed : ClaimStatus::Pending,
-                    'pending_key' => $pendingKey,
                     'source_page_id' => $input->sourcePageId,
                     'source_url' => $input->sourceUrl,
                     'locale' => $input->locale,
@@ -84,7 +84,14 @@ final readonly class RequestClaim
                     'confirmed_ip' => $direct ? $proof->ip : null,
                     'confirmed_user_agent' => $direct ? $proof->userAgent : null,
                 ]);
-            } elseif ($direct) {
+                $created = $claim->wasRecentlyCreated;
+                if (! $created) {
+                    $withinCooldown = $claim->requested_at->isAfter(now()->subMinutes((int) config('audience.claim_resend_cooldown_minutes')));
+                    $verifier = $direct || $withinCooldown ? null : ClaimVerifier::issue();
+                }
+            }
+
+            if (! $created && $direct) {
                 $claim->forceFill([
                     'status' => ClaimStatus::Confirmed,
                     'confirmation_token_hash' => null,
@@ -93,7 +100,7 @@ final readonly class RequestClaim
                     'confirmed_ip' => $proof->ip,
                     'confirmed_user_agent' => $proof->userAgent,
                 ])->save();
-            } elseif ($verifier !== null) {
+            } elseif (! $created && $verifier !== null) {
                 $claim->forceFill([
                     'source_page_id' => $input->sourcePageId,
                     'source_url' => $input->sourceUrl,

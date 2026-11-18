@@ -2,6 +2,7 @@
 
 namespace Tok3\SectionEngineAudience\Tests\Feature;
 
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -11,8 +12,11 @@ use Tok3\SectionEngineAudience\Data\OfferRequestData;
 use Tok3\SectionEngineAudience\Data\RequestProof;
 use Tok3\SectionEngineAudience\Enums\ClaimStatus;
 use Tok3\SectionEngineAudience\Mail\ConfirmClaimMail;
+use Tok3\SectionEngineAudience\Models\Claim;
+use Tok3\SectionEngineAudience\Models\Contact;
 use Tok3\SectionEngineAudience\Models\NewsletterList;
 use Tok3\SectionEngineAudience\Models\Offer;
+use Tok3\SectionEngineAudience\Support\ClaimVerifier;
 use Tok3\SectionEngineAudience\Tests\TestCase;
 
 class ClaimRenewalTest extends TestCase
@@ -128,5 +132,58 @@ class ClaimRenewalTest extends TestCase
         $this->assertNull($renewed->claim->fresh()->confirmation_token_hash);
         $this->assertNull($renewed->claim->fresh()->confirmation_expires_at);
         $this->assertSame(1, $renewed->claim->events()->where('type', 'confirmed_via_existing_proof')->count());
+    }
+
+    public function test_pending_key_race_reuses_claim_created_by_parallel_request(): void
+    {
+        Mail::fake();
+        Queue::fake();
+        config(['audience.queue' => 'sync']);
+        $contact = Contact::factory()->create(['email' => 'parallel@example.org', 'verified_at' => null]);
+        $offer = Offer::factory()->withoutList()->create(['key' => 'parallel-offer']);
+        $pendingKey = hash_hmac('sha256', 'pending:'.$contact->id.':'.$offer->id, (string) config('app.key'));
+        $parallelInsertCompleted = false;
+
+        DB::listen(function ($query) use (&$parallelInsertCompleted, $contact, $offer, $pendingKey): void {
+            if ($parallelInsertCompleted
+                || ! str_starts_with(strtolower(ltrim($query->sql)), 'select')
+                || ! str_contains($query->sql, 'section_engine_audience_claims')
+                || ! in_array($pendingKey, $query->bindings, true)) {
+                return;
+            }
+
+            $parallelInsertCompleted = true;
+            DB::table('section_engine_audience_claims')->insert([
+                'contact_id' => $contact->id,
+                'offer_id' => $offer->id,
+                'status' => ClaimStatus::Pending->value,
+                'pending_key' => $pendingKey,
+                'source_url' => 'https://example.org/source',
+                'locale' => 'en',
+                'offer_key_snapshot' => $offer->key,
+                'offer_title_snapshot' => $offer->title,
+                'consent_mode_snapshot' => $offer->consent_mode->value,
+                'confirmation_token_hash' => ClaimVerifier::hash('parallel-verifier'),
+                'confirmation_expires_at' => now()->addHours(48),
+                'requested_at' => now(),
+                'requested_ip' => '192.0.2.35',
+                'requested_user_agent' => 'Parallel browser',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        });
+
+        $result = app(RequestClaim::class)->handle(
+            $offer,
+            new OfferRequestData('parallel@example.org', 'en', null, 'https://example.org/source', null, false, null),
+            new RequestProof('192.0.2.35', 'Parallel browser'),
+        );
+
+        $this->assertTrue($parallelInsertCompleted);
+        $this->assertDatabaseCount('section_engine_audience_claims', 1);
+        $this->assertSame(Claim::query()->firstOrFail()->id, $result->claim->id);
+        $this->assertSame(ClaimStatus::Pending, $result->claim->status);
+        $this->assertFalse($result->confirmationMailRequested);
+        Mail::assertNothingQueued();
     }
 }
