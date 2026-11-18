@@ -8,10 +8,14 @@ use Tok3\SectionEngineAudience\Data\UnsubscribeSyncPreview;
 use Tok3\SectionEngineAudience\Enums\SubscriptionStatus;
 use Tok3\SectionEngineAudience\Enums\UnsubscribeSyncMode;
 use Tok3\SectionEngineAudience\Models\NewsletterList;
-use Tok3\SectionEngineAudience\Models\Subscription;
 
 final class PreviewUnsubscribeSync
 {
+    public function __construct(
+        private readonly UnsubscribeSyncCandidates $candidates,
+        private readonly UnsubscribeSyncPreviewToken $tokens,
+    ) {}
+
     public function handle(NewsletterList $list, UnsubscribeSyncInput $input): UnsubscribeSyncPreview
     {
         $known = $list->subscriptions()->getQuery()
@@ -19,19 +23,18 @@ final class PreviewUnsubscribeSync
             ->with('contact')
             ->get();
         $knownEmails = $known->pluck('contact.email')->unique()->all();
+        $candidateIds = $this->candidates->query($list, $input)->pluck('id')->map(fn ($id): int => (int) $id)->all();
 
         if ($input->mode === UnsubscribeSyncMode::UnsubscribeSupplied) {
-            $willUnsubscribe = $known->where('status', SubscriptionStatus::Confirmed)->count();
             $alreadyUnsubscribed = $known->where('status', SubscriptionStatus::Unsubscribed)->count();
             $notConfirmed = $known->where('status', SubscriptionStatus::Pending)->count();
             $protectedAfterCutoff = 0;
         } else {
-            $willUnsubscribe = $this->modeBCandidates($list, $input)->count();
             $alreadyUnsubscribed = 0;
             $notConfirmed = $list->subscriptions()->where('status', SubscriptionStatus::Pending)->count();
             $protectedAfterCutoff = $list->subscriptions()
                 ->where('status', SubscriptionStatus::Confirmed)
-                ->where('confirmed_at', '>', $input->cutoff)
+                ->where('confirmed_at', '>', $input->cutoff?->utc())
                 ->count();
         }
 
@@ -43,30 +46,11 @@ final class PreviewUnsubscribeSync
             blankRows: $input->blankRows,
             unknownAddresses: count(array_diff($input->emails, $knownEmails)),
             knownAddresses: count($knownEmails),
-            willUnsubscribe: $willUnsubscribe,
+            willUnsubscribe: count($candidateIds),
             alreadyUnsubscribed: $alreadyUnsubscribed,
             notConfirmed: $notConfirmed,
             protectedAfterCutoff: $protectedAfterCutoff,
-            token: $this->tokenFor($input),
+            token: $this->tokens->issue($list, $input, $candidateIds),
         );
-    }
-
-    public function tokenFor(UnsubscribeSyncInput $input): string
-    {
-        return hash_hmac('sha256', $input->fingerprint(), (string) config('app.key'));
-    }
-
-    /** @return Builder<Subscription> */
-    private function modeBCandidates(NewsletterList $list, UnsubscribeSyncInput $input): Builder
-    {
-        $query = $list->subscriptions()->getQuery()
-            ->where('status', SubscriptionStatus::Confirmed)
-            ->where('confirmed_at', '<=', $input->cutoff);
-
-        if ($input->emails !== []) {
-            $query->whereDoesntHave('contact', fn (Builder $contact): Builder => $contact->whereIn('email', $input->emails));
-        }
-
-        return $query;
     }
 }

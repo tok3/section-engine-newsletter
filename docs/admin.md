@@ -8,7 +8,7 @@ Für jede Website-Sprache stehen Einwilligungstext, Erfolgshinweis nach dem Abse
 
 Die Tabelle zeigt Bestätigt/Pending/Abgemeldet getrennt und bietet einen kopierbaren Einbettungscode. Nur die Bearbeitungsseite enthält den Abschnitt „Eingebunden auf“. Er zeigt gespeicherte Einbindungen mit Bearbeitungslinks über den Core-Usage-Finder, einschließlich Entwürfen und archivierten Inhalten, oder einen eindeutigen Leerzustand. Löschen archiviert die Liste per Soft Delete; vorhandene Abonnements und Nachweise bleiben erhalten.
 
-Die Aktion **Liste als CSV exportieren** streamt alle Abonnements genau dieser Liste mit Status, Anforderungs-, Bestätigungs- und Abmeldedaten, Herkunft, Sprache, Nachweisreferenzen und signiertem Abmeldelink. Die Datei ist UTF-8-kodiert; Zellen mit Tabellenkalkulations-Formelpräfixen werden entschärft. Pending- und abgemeldete Einträge bleiben durch die Statusspalte eindeutig von bestätigten Empfängern getrennt.
+Die Aktion **Liste als CSV exportieren** streamt alle Abonnements genau dieser Liste mit Status, Anforderungs-, Bestätigungs- und Abmeldedaten, Herkunft, Sprache, Nachweisreferenzen und signiertem Abmeldelink. Die Datei ist UTF-8-kodiert; Zellen mit Tabellenkalkulations-Formelpräfixen werden entschärft. Die technische Spalte `_audience_email_formula_escaped` bewahrt dabei formelartig beginnende Adressen für einen späteren Audience-Abgleich eindeutig auf und sollte nicht entfernt werden. Pending- und abgemeldete Einträge bleiben durch die Statusspalte eindeutig von bestätigten Empfängern getrennt.
 
 ### Abmeldungen abgleichen
 

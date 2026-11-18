@@ -31,7 +31,7 @@ final readonly class UnsubscribeSyncInput
             $payload = json_encode([
                 'emails' => $emails,
                 'mode' => $this->mode->value,
-                'cutoff' => $this->cutoff?->toIso8601String(),
+                'cutoff' => $this->cutoff?->utc()->toIso8601String(),
                 'source_note' => $this->sourceNote,
                 'input_rows' => $this->inputRows,
                 'valid_addresses' => $this->validAddresses,

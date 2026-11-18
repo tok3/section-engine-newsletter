@@ -16,6 +16,7 @@ return [
     'cutoff_help' => 'Nur bis einschließlich dieses Zeitpunkts bestätigte Abonnements können abgemeldet werden.',
     'source_note' => 'Quelle und Notiz',
     'confirmation' => 'Ich habe die Vorschau geprüft und bestätige diese Abmeldungen.',
+    'confirmation_required' => 'Bestätige die aktuelle Vorschau, bevor du die Abmeldungen ausführst.',
     'impact_warning' => 'Der Abgleich ändert bestätigte Abonnements. Prüfe immer zuerst die Vorschau. Kontakte werden nie gelöscht.',
     'preview_action' => 'Vorschau berechnen',
     'preview_heading' => 'Vorschau',

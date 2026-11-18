@@ -19,7 +19,7 @@ final readonly class ListAudience implements ListMembershipReader
     {
         $query = $list->subscriptions()->getQuery()->where('status', SubscriptionStatus::Confirmed);
         if ($confirmedBefore !== null) {
-            $query->where('confirmed_at', '<=', $confirmedBefore);
+            $query->where('confirmed_at', '<=', $confirmedBefore->utc());
         }
 
         return $this->iterate($query);

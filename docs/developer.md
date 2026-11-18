@@ -23,9 +23,11 @@ Ein Abmeldungsabgleich löst für jeden tatsächlichen Statuswechsel ebenfalls `
 
 ## Listen-Schnittstellen
 
-`ListMembershipReader::confirmed(NewsletterList $list, ?CarbonImmutable $confirmedBefore = null)` liefert bestätigte Mitgliedschaften in begrenzten Datenbank-Chunks als unveränderliche `ListMembership`-DTOs, niemals als Eloquent-Modelle. Der optionale Stichtag ist einschließlich. Die DTO-Felder umfassen Adresse, Status und Zeitpunkte, Herkunft, Sprache, öffentliche Kontakt- und Abonnementreferenz, Ereignisreferenzen sowie einen signierten Abmeldelink. `UnsubscribeUrlGenerator::for()` erzeugt denselben menschenlesbaren, signierten Bestätigungsweg für spätere Versandpakete.
+`ListMembershipReader::confirmed(NewsletterList $list, ?CarbonImmutable $confirmedBefore = null)` liefert bestätigte Mitgliedschaften in begrenzten Datenbank-Chunks als unveränderliche `ListMembership`-DTOs, niemals als Eloquent-Modelle. Der optionale Stichtag ist einschließlich und wird vor dem Datenbankvergleich auf UTC normalisiert. Die DTO-Felder umfassen Adresse, Status und Zeitpunkte, Herkunft, Sprache, öffentliche Kontakt- und Abonnementreferenz, Ereignisreferenzen sowie einen signierten Abmeldelink. `UnsubscribeUrlGenerator::for()` erzeugt denselben menschenlesbaren, signierten Bestätigungsweg für spätere Versandpakete.
 
-`ListExport::stream()` erzeugt den geschützten, UTF-8-kodierten CSV-Export pro Liste. Er enthält alle Status zur administrativen Nachvollziehbarkeit; Sender verwenden dagegen ausschließlich `ListMembershipReader::confirmed()`. Referenzen wie `subscription:123` und `event:456` sind stabile Domain-Referenzen für den Abgleich mit dem Audience-Nachweis, keine öffentliche Zugriffsberechtigung.
+`ListExport::stream()` erzeugt den geschützten, UTF-8-kodierten CSV-Export pro Liste über eine direkte HTTP-Stream-Route; der Download läuft nicht durch Livewires gepufferten Action-Transport. Er enthält alle Status zur administrativen Nachvollziehbarkeit; Sender verwenden dagegen ausschließlich `ListMembershipReader::confirmed()`. Die technische Escape-Spalte macht Excel-geschützte Adressen beim erneuten Einlesen verlustfrei rückführbar. Referenzen wie `subscription:123` und `event:456` sind stabile Domain-Referenzen für den Abgleich mit dem Audience-Nachweis, keine öffentliche Zugriffsberechtigung.
+
+Die Bestätigung eines Abmeldungsabgleichs ist kryptografisch an Liste, unveränderte Eingabe und die in der Vorschau ermittelte Zielmenge gebunden. Werden vor der Ausführung weitere Abonnements abmeldeberechtigt, ist eine neue Vorschau erforderlich. Eine vollständig ausgeführte Vorschau darf dagegen gefahrlos erneut gesendet werden und erzeugt keine zusätzlichen Ereignisse.
 
 ## Konfiguration
 

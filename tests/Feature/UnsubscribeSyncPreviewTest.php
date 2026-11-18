@@ -5,6 +5,7 @@ namespace Tok3\SectionEngineAudience\Tests\Feature;
 use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tok3\SectionEngineAudience\Enums\SubscriptionStatus;
 use Tok3\SectionEngineAudience\Enums\UnsubscribeSyncMode;
@@ -45,7 +46,7 @@ class UnsubscribeSyncPreviewTest extends AdminTestCase
         $this->assertSame(1, $preview->notConfirmed);
         $this->assertSame(0, $preview->protectedAfterCutoff);
         $this->assertSame($preview->token, $repeated->token);
-        $this->assertMatchesRegularExpression('/\A[a-f0-9]{64}\z/', $preview->token);
+        $this->assertMatchesRegularExpression('/\A[a-f0-9]{64}\.[a-f0-9]{64}\z/', $preview->token);
         $this->assertSame(SubscriptionStatus::Confirmed, $confirmed->fresh()->status);
         $this->assertSame(SubscriptionStatus::Pending, $pending->fresh()->status);
         $this->assertSame(SubscriptionStatus::Unsubscribed, $unsubscribed->fresh()->status);
@@ -118,11 +119,36 @@ class UnsubscribeSyncPreviewTest extends AdminTestCase
     public function test_admin_page_accepts_csv_upload_and_offers_its_header_columns(): void
     {
         $list = NewsletterList::factory()->create();
+        Storage::fake('audience-temporary-uploads');
+        config(['livewire.temporary_file_upload.disk' => 'audience-temporary-uploads']);
         $file = UploadedFile::fake()->createWithContent('mailer.csv', "Name;Email\nOne;one@example.org\n");
 
         Livewire::test(ReconcileUnsubscribes::class, ['record' => $list->id])
             ->fillForm(['csv_file' => $file])
             ->assertFormFieldExists('email_column', fn ($field): bool => $field->getOptions() === ['Name' => 'Name', 'Email' => 'Email']);
+    }
+
+    public function test_editing_input_clears_stale_preview_and_allows_repreview_without_old_confirmation(): void
+    {
+        $list = NewsletterList::factory()->create();
+        $this->subscription($list, 'first@example.org', SubscriptionStatus::Confirmed, '2026-10-01 10:00:00');
+        $this->subscription($list, 'second@example.org', SubscriptionStatus::Confirmed, '2026-10-01 10:00:00');
+
+        Livewire::test(ReconcileUnsubscribes::class, ['record' => $list->id])
+            ->fillForm([
+                'mode' => UnsubscribeSyncMode::UnsubscribeSupplied->value,
+                'pasted_addresses' => 'first@example.org',
+                'source_note' => 'First preview',
+            ])
+            ->call('previewSync')
+            ->assertSet('preview.willUnsubscribe', 1)
+            ->fillForm(['confirmed' => true])
+            ->fillForm(['pasted_addresses' => 'second@example.org'])
+            ->assertSet('previewToken', null)
+            ->assertSet('preview', null)
+            ->call('previewSync')
+            ->assertHasNoFormErrors()
+            ->assertSet('preview.willUnsubscribe', 1);
     }
 
     private function subscription(NewsletterList $list, string $email, SubscriptionStatus $status, ?string $confirmedAt = null): Subscription

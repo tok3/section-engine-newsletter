@@ -74,6 +74,54 @@ class UnsubscribeSyncCsvTest extends TestCase
         $this->assertSame(['Name', 'E-Mail', 'Notiz'], $columns);
     }
 
+    public function test_parser_rejects_unterminated_quoted_records_instead_of_losing_following_keep_addresses(): void
+    {
+        $csv = "email,note\nkeep@example.org,\"unterminated\nsecond@example.org,ok\nthird@example.org,ok\n";
+
+        try {
+            app(ParseUnsubscribeInput::class)->handle(
+                null,
+                $csv,
+                'email',
+                UnsubscribeSyncMode::KeepSupplied,
+                CarbonImmutable::parse('2026-10-31T23:59:59Z'),
+                'Broken CSV',
+            );
+            $this->fail('Structurally malformed CSV must stop reconciliation.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('csv', $exception->errors());
+        }
+    }
+
+    public function test_parser_uses_the_same_rfc_email_rules_as_public_signup(): void
+    {
+        $input = app(ParseUnsubscribeInput::class)->handle(
+            "müller@example.org\nada@bücher.example",
+            null,
+            null,
+            UnsubscribeSyncMode::UnsubscribeSupplied,
+            null,
+            'Internationalized addresses',
+        );
+
+        $this->assertSame(['müller@example.org', 'ada@bücher.example'], $input->emails);
+        $this->assertSame(0, $input->invalidRows);
+    }
+
+    public function test_csv_parser_preserves_valid_quoted_multiline_fields(): void
+    {
+        $input = app(ParseUnsubscribeInput::class)->handle(
+            null,
+            "email,note\none@example.org,\"line one\nline two\"\ntwo@example.org,ok\n",
+            'email',
+            UnsubscribeSyncMode::UnsubscribeSupplied,
+            null,
+            'Multiline CSV',
+        );
+
+        $this->assertSame(['one@example.org', 'two@example.org'], $input->emails);
+    }
+
     public function test_parser_rejects_ambiguous_sources_missing_columns_and_keep_mode_without_cutoff(): void
     {
         $parser = app(ParseUnsubscribeInput::class);

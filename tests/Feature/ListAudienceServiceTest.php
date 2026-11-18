@@ -93,7 +93,7 @@ class ListAudienceServiceTest extends TestCase
 
         $members = iterator_to_array(app(ListAudience::class)->confirmed(
             $list,
-            CarbonImmutable::parse('2026-10-01 10:00:00'),
+            CarbonImmutable::parse('2026-10-01T12:00:00+02:00'),
         ));
 
         $this->assertEqualsCanonicalizing(

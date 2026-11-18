@@ -2,15 +2,19 @@
 
 namespace Tok3\SectionEngineAudience\Tests\Feature;
 
+use Carbon\CarbonImmutable;
+use Filament\Actions\Action;
 use Livewire\Livewire;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tok3\SectionEngineAudience\Enums\SubscriptionStatus;
+use Tok3\SectionEngineAudience\Enums\UnsubscribeSyncMode;
 use Tok3\SectionEngineAudience\Filament\Resources\Lists\Pages\ListNewsletterLists;
 use Tok3\SectionEngineAudience\Models\Contact;
 use Tok3\SectionEngineAudience\Models\NewsletterList;
 use Tok3\SectionEngineAudience\Models\Subscription;
 use Tok3\SectionEngineAudience\Services\ListExport;
+use Tok3\SectionEngineAudience\Services\ParseUnsubscribeInput;
 use Tok3\SectionEngineAudience\Tests\AdminTestCase;
 
 class ListExportTest extends AdminTestCase
@@ -44,35 +48,59 @@ class ListExportTest extends AdminTestCase
         $this->assertStringContainsString('audience-list-weekly.csv', (string) $response->headers->get('Content-Disposition'));
         $this->assertStringStartsWith("\xEF\xBB\xBF", $csv);
         $this->assertSame([
-            'email', 'status', 'requested_at', 'confirmed_at', 'unsubscribed_at', 'source_tag',
+            'email', '_audience_email_formula_escaped', 'status', 'requested_at', 'confirmed_at', 'unsubscribed_at', 'source_tag',
             'source_page_id', 'source_url', 'locale', 'contact_reference',
             'subscription_reference', 'proof_references', 'unsubscribe_url',
         ], $rows[0]);
         $this->assertCount(4, $rows);
         $this->assertSame(['confirmed@example.org', 'pending@example.org', 'former@example.org'], array_column(array_slice($rows, 1), 0));
-        $this->assertSame('confirmed', $rows[1][1]);
-        $this->assertSame('2026-10-01T08:15:00+00:00', $rows[1][2]);
-        $this->assertSame('2026-10-01T08:20:00+00:00', $rows[1][3]);
-        $this->assertSame("'=HYPERLINK(\"https://attacker.example\")", $rows[1][5]);
-        $this->assertSame('https://site.example/?q="eins,zwei"', $rows[1][7]);
-        $this->assertSame('de', $rows[1][8]);
-        $this->assertSame('subscription:'.$confirmed->id, $rows[1][10]);
-        $this->assertSame('event:'.$confirmed->events[0]->id.';event:'.$confirmed->events[1]->id, $rows[1][11]);
-        $this->assertStringContainsString('/audience/unsubscribe/'.$confirmed->id, $rows[1][12]);
-        $this->assertSame('Grüße', $rows[2][5]);
-        $this->assertSame('unsubscribed', $rows[3][1]);
-        $this->assertSame('2026-10-03T09:00:00+00:00', $rows[3][4]);
+        $this->assertSame('0', $rows[1][1]);
+        $this->assertSame('confirmed', $rows[1][2]);
+        $this->assertSame('2026-10-01T08:15:00+00:00', $rows[1][3]);
+        $this->assertSame('2026-10-01T08:20:00+00:00', $rows[1][4]);
+        $this->assertSame("'=HYPERLINK(\"https://attacker.example\")", $rows[1][6]);
+        $this->assertSame('https://site.example/?q="eins,zwei"', $rows[1][8]);
+        $this->assertSame('de', $rows[1][9]);
+        $this->assertSame('subscription:'.$confirmed->id, $rows[1][11]);
+        $this->assertSame('event:'.$confirmed->events[0]->id.';event:'.$confirmed->events[1]->id, $rows[1][12]);
+        $this->assertStringContainsString('/audience/unsubscribe/'.$confirmed->id, $rows[1][13]);
+        $this->assertSame('Grüße', $rows[2][6]);
+        $this->assertSame('unsubscribed', $rows[3][2]);
+        $this->assertSame('2026-10-03T09:00:00+00:00', $rows[3][5]);
         $this->assertStringNotContainsString('other@example.org', $csv);
         $this->assertTrue(mb_check_encoding($csv, 'UTF-8'));
     }
 
-    public function test_list_table_export_action_downloads_a_consumer_neutral_filename(): void
+    public function test_list_table_export_action_links_to_a_direct_streaming_http_response(): void
     {
         $list = NewsletterList::factory()->create(['key' => 'product-news']);
 
         Livewire::test(ListNewsletterLists::class)
-            ->callTableAction('export', $list)
-            ->assertFileDownloaded('audience-list-product-news.csv');
+            ->assertTableActionExists('export', fn (Action $action): bool => $action->getUrl() === route('section-engine-audience.list-export', $list), $list);
+
+        $this->get(route('section-engine-audience.list-export', $list))
+            ->assertOk()
+            ->assertDownload('audience-list-product-news.csv');
+    }
+
+    public function test_formula_safe_export_round_trips_distinct_valid_formula_prefix_addresses(): void
+    {
+        $list = NewsletterList::factory()->create();
+        $this->subscription($list, SubscriptionStatus::Confirmed, ['email' => '+alice@example.org']);
+        $this->subscription($list, SubscriptionStatus::Confirmed, ['email' => "'+alice@example.org"]);
+        $csv = $this->content(app(ListExport::class)->stream($list));
+
+        $input = app(ParseUnsubscribeInput::class)->handle(
+            null,
+            $csv,
+            'email',
+            UnsubscribeSyncMode::KeepSupplied,
+            CarbonImmutable::parse('2026-11-18T00:00:00Z'),
+            'Export round trip',
+        );
+
+        $this->assertEqualsCanonicalizing(['+alice@example.org', "'+alice@example.org"], $input->emails);
+        $this->assertStringContainsString("'+alice@example.org", $csv);
     }
 
     public function test_list_export_requires_only_existing_backend_access(): void

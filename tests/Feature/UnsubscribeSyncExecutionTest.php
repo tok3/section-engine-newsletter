@@ -69,7 +69,7 @@ class UnsubscribeSyncExecutionTest extends AdminTestCase
         $old = $this->subscription($list, 'old@example.org', SubscriptionStatus::Confirmed, '2026-10-01 09:59:59');
         $atCutoff = $this->subscription($list, 'cutoff@example.org', SubscriptionStatus::Confirmed, '2026-10-01 10:00:00');
         $new = $this->subscription($list, 'new@example.org', SubscriptionStatus::Confirmed, '2026-10-01 10:00:01');
-        $csv = "email\nkeep@example.org\nKEEP@example.org\nbad-address\n";
+        $csv = "email\nkeep@example.org\nKEEP@example.org\nnew@example.org\nNEW@example.org\nbad-address\n";
         $input = app(ParseUnsubscribeInput::class)->handle(
             null,
             $csv,
@@ -92,6 +92,84 @@ class UnsubscribeSyncExecutionTest extends AdminTestCase
         $this->assertSame(SubscriptionStatus::Unsubscribed, $old->fresh()->status);
         $this->assertSame(SubscriptionStatus::Unsubscribed, $atCutoff->fresh()->status);
         $this->assertSame(SubscriptionStatus::Confirmed, $new->fresh()->status);
+        $this->assertDatabaseMissing('section_engine_audience_events', [
+            'subscription_id' => $new->id,
+            'type' => SubscriptionEventType::UnsubscribedViaSync->value,
+        ]);
+    }
+
+    public function test_offset_cutoff_is_compared_as_the_same_utc_instant(): void
+    {
+        $list = NewsletterList::factory()->create();
+        $atCutoff = $this->subscription($list, 'at@example.org', SubscriptionStatus::Confirmed, '2026-10-01 08:00:00');
+        $afterCutoff = $this->subscription($list, 'after@example.org', SubscriptionStatus::Confirmed, '2026-10-01 09:00:00');
+        $input = app(ParseUnsubscribeInput::class)->handle(
+            'kept@example.org',
+            null,
+            null,
+            UnsubscribeSyncMode::KeepSupplied,
+            CarbonImmutable::parse('2026-10-01T10:00:00+02:00'),
+            'Offset cutoff',
+        );
+        $preview = app(PreviewUnsubscribeSync::class)->handle($list, $input);
+
+        $this->assertSame(1, $preview->willUnsubscribe);
+        $this->assertSame(1, $preview->protectedAfterCutoff);
+        app(ExecuteUnsubscribeSync::class)->handle(
+            $list,
+            $input->withPreviewToken($preview->token),
+            auth()->user(),
+            new RequestProof(null, null),
+        );
+
+        $this->assertSame(SubscriptionStatus::Unsubscribed, $atCutoff->fresh()->status);
+        $this->assertSame(SubscriptionStatus::Confirmed, $afterCutoff->fresh()->status);
+    }
+
+    public function test_preview_token_is_bound_to_the_list(): void
+    {
+        $first = NewsletterList::factory()->create();
+        $second = NewsletterList::factory()->create();
+        $contact = Contact::factory()->create(['email' => 'target@example.org']);
+        Subscription::factory()->create(['contact_id' => $contact->id, 'list_id' => $first->id, 'status' => SubscriptionStatus::Confirmed, 'confirmed_at' => '2026-10-01 10:00:00']);
+        $secondTarget = Subscription::factory()->create(['contact_id' => $contact->id, 'list_id' => $second->id, 'status' => SubscriptionStatus::Confirmed, 'confirmed_at' => '2026-10-01 10:00:00']);
+        $input = app(ParseUnsubscribeInput::class)->handle('target@example.org', null, null, UnsubscribeSyncMode::UnsubscribeSupplied, null, 'Scoped preview');
+        $token = app(PreviewUnsubscribeSync::class)->handle($first, $input)->token;
+
+        $this->expectException(ValidationException::class);
+        try {
+            app(ExecuteUnsubscribeSync::class)->handle($second, $input->withPreviewToken($token), auth()->user(), new RequestProof(null, null));
+        } finally {
+            $this->assertSame(SubscriptionStatus::Confirmed, $secondTarget->fresh()->status);
+        }
+    }
+
+    public function test_execution_requires_a_fresh_preview_when_new_targets_become_eligible(): void
+    {
+        $list = NewsletterList::factory()->create();
+        $approvedTarget = $this->subscription($list, 'approved@example.org', SubscriptionStatus::Confirmed, '2026-10-01 10:00:00');
+        $newTarget = $this->subscription($list, 'new@example.org', SubscriptionStatus::Pending);
+        $input = app(ParseUnsubscribeInput::class)->handle(
+            "approved@example.org\nnew@example.org",
+            null,
+            null,
+            UnsubscribeSyncMode::UnsubscribeSupplied,
+            null,
+            'Changing targets',
+        );
+        $token = app(PreviewUnsubscribeSync::class)->handle($list, $input)->token;
+        $newTarget->forceFill(['status' => SubscriptionStatus::Confirmed, 'confirmed_at' => now()])->save();
+
+        try {
+            app(ExecuteUnsubscribeSync::class)->handle($list, $input->withPreviewToken($token), auth()->user(), new RequestProof(null, null));
+            $this->fail('A changed candidate set must require another preview.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('preview_token', $exception->errors());
+        }
+
+        $this->assertSame(SubscriptionStatus::Confirmed, $approvedTarget->fresh()->status);
+        $this->assertSame(SubscriptionStatus::Confirmed, $newTarget->fresh()->status);
+        $this->assertDatabaseCount('section_engine_audience_events', 0);
     }
 
     public function test_execution_requires_an_unchanged_preview_token_and_confirmation_input(): void

@@ -3,6 +3,7 @@
 namespace Tok3\SectionEngineAudience\Services;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use Tok3\SectionEngineAudience\Data\UnsubscribeSyncInput;
 use Tok3\SectionEngineAudience\Enums\UnsubscribeSyncMode;
@@ -92,6 +93,7 @@ final class ParseUnsubscribeInput
         $csv = str_starts_with($csv, "\xEF\xBB\xBF") ? substr($csv, 3) : $csv;
         $firstLine = preg_split('/\R/u', $csv, 2)[0] ?? '';
         $delimiter = $this->delimiter($firstLine);
+        $this->assertValidCsvStructure($csv, $delimiter);
         $stream = fopen('php://temp', 'w+');
         if ($stream === false) {
             throw $this->invalid('csv', 'The CSV input could not be read.');
@@ -101,6 +103,7 @@ final class ParseUnsubscribeInput
         fgetcsv($stream, separator: $delimiter, escape: '');
         $headers = $this->columns($csv);
         $column = is_string($emailColumn) ? array_search($emailColumn, $headers ?: [], true) : false;
+        $escapedColumn = $emailColumn === 'email' ? array_search('_audience_email_formula_escaped', $headers ?: [], true) : false;
         if ($column === false) {
             fclose($stream);
 
@@ -123,6 +126,14 @@ final class ParseUnsubscribeInput
                 $blankRows++;
 
                 continue;
+            }
+            if ($escapedColumn !== false && ($row[$escapedColumn] ?? null) === '1') {
+                if (! str_starts_with($value, "'") || preg_match('/^[=+\-@]/u', substr($value, 1)) !== 1) {
+                    fclose($stream);
+
+                    throw $this->invalid('csv', 'The Audience email escape marker is invalid.');
+                }
+                $value = substr($value, 1);
             }
             $values[] = $value;
         }
@@ -147,6 +158,72 @@ final class ParseUnsubscribeInput
         return $best;
     }
 
+    private function assertValidCsvStructure(string $csv, string $delimiter): void
+    {
+        $inQuotes = false;
+        $atFieldStart = true;
+        $afterQuote = false;
+        $length = strlen($csv);
+
+        for ($index = 0; $index < $length; $index++) {
+            $character = $csv[$index];
+            if ($inQuotes) {
+                if ($character !== '"') {
+                    continue;
+                }
+                if (($csv[$index + 1] ?? null) === '"') {
+                    $index++;
+
+                    continue;
+                }
+                $inQuotes = false;
+                $afterQuote = true;
+
+                continue;
+            }
+
+            if ($afterQuote) {
+                if ($character === $delimiter) {
+                    $afterQuote = false;
+                    $atFieldStart = true;
+
+                    continue;
+                }
+                if ($character === "\r" || $character === "\n") {
+                    $afterQuote = false;
+                    $atFieldStart = true;
+
+                    continue;
+                }
+                if ($character === ' ' || ($character === "\t" && $delimiter !== "\t")) {
+                    continue;
+                }
+
+                throw $this->invalid('csv', 'The CSV contains a malformed quoted record.');
+            }
+
+            if ($atFieldStart && $character === '"') {
+                $inQuotes = true;
+                $atFieldStart = false;
+
+                continue;
+            }
+            if ($character === $delimiter || $character === "\r" || $character === "\n") {
+                $atFieldStart = true;
+
+                continue;
+            }
+            if ($character === '"') {
+                throw $this->invalid('csv', 'The CSV contains a malformed quoted record.');
+            }
+            $atFieldStart = false;
+        }
+
+        if ($inQuotes) {
+            throw $this->invalid('csv', 'The CSV contains an unterminated quoted record.');
+        }
+    }
+
     /** @param array<int, string> $values
      * @return array{array<int, string>, int, int}
      */
@@ -158,7 +235,7 @@ final class ParseUnsubscribeInput
         $invalidRows = 0;
         foreach ($values as $value) {
             $email = Contact::normalizeEmail($value);
-            if (filter_var($email, FILTER_VALIDATE_EMAIL) === false || mb_strlen($email) > 254) {
+            if (Validator::make(['email' => $email], ['email' => ['required', 'string', 'max:254', 'email:rfc']])->fails()) {
                 $invalidRows++;
 
                 continue;

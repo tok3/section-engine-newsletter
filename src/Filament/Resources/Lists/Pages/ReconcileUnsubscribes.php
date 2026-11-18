@@ -14,7 +14,9 @@ use Filament\Resources\Pages\Page;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Illuminate\Contracts\Auth\Authenticatable;
-use Symfony\Component\HttpFoundation\File\UploadedFile;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Validation\ValidationException;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Tok3\SectionEngineAudience\Data\RequestProof;
 use Tok3\SectionEngineAudience\Data\UnsubscribeSyncInput;
 use Tok3\SectionEngineAudience\Enums\UnsubscribeSyncMode;
@@ -72,31 +74,34 @@ class ReconcileUnsubscribes extends Page
                 ->options([
                     UnsubscribeSyncMode::UnsubscribeSupplied->value => __('section-engine-audience::sync.modes.unsubscribe_supplied'),
                     UnsubscribeSyncMode::KeepSupplied->value => __('section-engine-audience::sync.modes.keep_supplied'),
-                ])->required()->live(),
+                ])->required()->live()->afterStateUpdated(fn () => $this->invalidatePreview()),
             Textarea::make('pasted_addresses')
                 ->label(__('section-engine-audience::sync.pasted_addresses'))
-                ->helperText(__('section-engine-audience::sync.source_choice_help')),
+                ->helperText(__('section-engine-audience::sync.source_choice_help'))
+                ->live()->afterStateUpdated(fn () => $this->invalidatePreview()),
             FileUpload::make('csv_file')
                 ->label(__('section-engine-audience::sync.csv_file'))
                 ->acceptedFileTypes(['text/csv', 'text/plain', 'application/csv'])
                 ->storeFiles(false)
-                ->live(),
+                ->live()->afterStateUpdated(fn () => $this->invalidatePreview()),
             Select::make('email_column')
                 ->label(__('section-engine-audience::sync.email_column'))
                 ->options(fn (Get $get): array => $this->columnOptions($get('csv_file')))
                 ->visible(fn (Get $get): bool => filled($get('csv_file')))
-                ->required(fn (Get $get): bool => filled($get('csv_file'))),
+                ->required(fn (Get $get): bool => filled($get('csv_file')))
+                ->live()->afterStateUpdated(fn () => $this->invalidatePreview()),
             DateTimePicker::make('cutoff')
                 ->label(__('section-engine-audience::sync.cutoff'))
                 ->helperText(__('section-engine-audience::sync.cutoff_help'))
                 ->visible(fn (Get $get): bool => $get('mode') === UnsubscribeSyncMode::KeepSupplied->value)
-                ->required(fn (Get $get): bool => $get('mode') === UnsubscribeSyncMode::KeepSupplied->value),
+                ->required(fn (Get $get): bool => $get('mode') === UnsubscribeSyncMode::KeepSupplied->value)
+                ->live()->afterStateUpdated(fn () => $this->invalidatePreview()),
             Textarea::make('source_note')
                 ->label(__('section-engine-audience::sync.source_note'))
-                ->required()->maxLength(1000),
+                ->required()->maxLength(1000)
+                ->live()->afterStateUpdated(fn () => $this->invalidatePreview()),
             Toggle::make('confirmed')
                 ->label(__('section-engine-audience::sync.confirmation'))
-                ->accepted()->required()
                 ->visible(fn (): bool => $this->previewToken !== null),
         ])->statePath('data');
     }
@@ -113,6 +118,11 @@ class ReconcileUnsubscribes extends Page
 
     public function executeSync(ParseUnsubscribeInput $parser, ExecuteUnsubscribeSync $executor): void
     {
+        if (($this->data['confirmed'] ?? false) !== true) {
+            throw ValidationException::withMessages([
+                'data.confirmed' => __('section-engine-audience::sync.confirmation_required'),
+            ]);
+        }
         $state = $this->form->getState();
         $input = $this->inputFromState($parser, $state)->withPreviewToken((string) $this->previewToken);
         $admin = auth()->user();
@@ -159,7 +169,19 @@ class ReconcileUnsubscribes extends Page
     {
         $file = is_array($state) ? collect($state)->first() : $state;
 
+        if ($file instanceof TemporaryUploadedFile) {
+            return $file->get();
+        }
+
         return $file instanceof UploadedFile ? $file->getContent() : null;
+    }
+
+    private function invalidatePreview(): void
+    {
+        $this->preview = null;
+        $this->previewToken = null;
+        $this->result = null;
+        $this->data['confirmed'] = false;
     }
 
     private function list(): NewsletterList

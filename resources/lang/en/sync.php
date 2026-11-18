@@ -16,6 +16,7 @@ return [
     'cutoff_help' => 'Only subscriptions confirmed at or before this time can be unsubscribed.',
     'source_note' => 'Source and note',
     'confirmation' => 'I reviewed the preview and confirm these unsubscribes.',
+    'confirmation_required' => 'Confirm the current preview before executing the unsubscribes.',
     'impact_warning' => 'Reconciliation changes confirmed subscriptions. Always review the preview first. Contacts are never deleted.',
     'preview_action' => 'Calculate preview',
     'preview_heading' => 'Preview',

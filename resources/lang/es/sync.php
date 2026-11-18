@@ -16,6 +16,7 @@ return [
     'cutoff_help' => 'Solo se pueden dar de baja suscripciones confirmadas hasta este momento inclusive.',
     'source_note' => 'Origen y nota',
     'confirmation' => 'He revisado la vista previa y confirmo estas bajas.',
+    'confirmation_required' => 'Confirma la vista previa actual antes de ejecutar las bajas.',
     'impact_warning' => 'La conciliación cambia suscripciones confirmadas. Revisa siempre la vista previa. Los contactos nunca se eliminan.',
     'preview_action' => 'Calcular vista previa',
     'preview_heading' => 'Vista previa',

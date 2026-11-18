@@ -3,7 +3,6 @@
 namespace Tok3\SectionEngineAudience\Services;
 
 use Illuminate\Contracts\Auth\Authenticatable;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Tok3\SectionEngine\Support\SectionEngineAccess;
@@ -12,15 +11,15 @@ use Tok3\SectionEngineAudience\Data\UnsubscribeSyncInput;
 use Tok3\SectionEngineAudience\Data\UnsubscribeSyncResult;
 use Tok3\SectionEngineAudience\Enums\SubscriptionEventType;
 use Tok3\SectionEngineAudience\Enums\SubscriptionStatus;
-use Tok3\SectionEngineAudience\Enums\UnsubscribeSyncMode;
 use Tok3\SectionEngineAudience\Events\SubscriptionUnsubscribed;
 use Tok3\SectionEngineAudience\Models\NewsletterList;
-use Tok3\SectionEngineAudience\Models\Subscription;
 
 final readonly class ExecuteUnsubscribeSync
 {
     public function __construct(
         private PreviewUnsubscribeSync $previewer,
+        private UnsubscribeSyncCandidates $candidates,
+        private UnsubscribeSyncPreviewToken $tokens,
         private SectionEngineAccess $access,
     ) {}
 
@@ -31,15 +30,22 @@ final readonly class ExecuteUnsubscribeSync
         RequestProof $proof,
     ): UnsubscribeSyncResult {
         abort_unless($this->access->allows($admin), 403);
-        if ($input->previewToken === null || ! hash_equals($this->previewer->tokenFor($input), $input->previewToken)) {
+        if ($input->previewToken === null || ! $this->tokens->matchesScope($list, $input, $input->previewToken)) {
             throw ValidationException::withMessages([
                 'preview_token' => 'Preview the unchanged input before executing reconciliation.',
             ]);
         }
 
         $preview = $this->previewer->handle($list, $input);
-        $changed = DB::transaction(function () use ($list, $input, $admin, $proof): array {
-            $subscriptions = $this->candidates($list, $input)->lockForUpdate()->get();
+        $inputHash = $input->fingerprint();
+        $changed = DB::transaction(function () use ($list, $input, $inputHash, $admin, $proof): array {
+            $subscriptions = $this->candidates->query($list, $input)->lockForUpdate()->get();
+            $candidateIds = $subscriptions->pluck('id')->map(fn ($id): int => (int) $id)->all();
+            if ($candidateIds !== [] && ! $this->tokens->matchesCandidates((string) $input->previewToken, $candidateIds)) {
+                throw ValidationException::withMessages([
+                    'preview_token' => 'The affected subscriptions changed. Calculate a new preview before executing reconciliation.',
+                ]);
+            }
             $changed = [];
             foreach ($subscriptions as $subscription) {
                 $subscription->forceFill([
@@ -58,7 +64,7 @@ final readonly class ExecuteUnsubscribeSync
                         'actor_id' => (string) $admin->getAuthIdentifier(),
                         'source_note' => $input->sourceNote,
                         'mode' => $input->mode->value,
-                        'input_hash' => $input->fingerprint(),
+                        'input_hash' => $inputHash,
                     ],
                 ]);
                 $changed[] = $subscription;
@@ -78,21 +84,5 @@ final readonly class ExecuteUnsubscribeSync
             unknownAddresses: $preview->unknownAddresses,
             alreadyUnsubscribed: $preview->alreadyUnsubscribed,
         );
-    }
-
-    /** @return Builder<Subscription> */
-    private function candidates(NewsletterList $list, UnsubscribeSyncInput $input): Builder
-    {
-        $query = $list->subscriptions()->getQuery()->where('status', SubscriptionStatus::Confirmed);
-        if ($input->mode === UnsubscribeSyncMode::UnsubscribeSupplied) {
-            return $query->whereHas('contact', fn (Builder $contact): Builder => $contact->whereIn('email', $input->emails));
-        }
-
-        $query->where('confirmed_at', '<=', $input->cutoff);
-        if ($input->emails !== []) {
-            $query->whereDoesntHave('contact', fn (Builder $contact): Builder => $contact->whereIn('email', $input->emails));
-        }
-
-        return $query;
     }
 }

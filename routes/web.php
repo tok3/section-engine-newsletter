@@ -8,6 +8,7 @@ use Tok3\SectionEngineAudience\Http\Controllers\AccessController;
 use Tok3\SectionEngineAudience\Http\Controllers\ClaimConfirmationController;
 use Tok3\SectionEngineAudience\Http\Controllers\ClaimRequestController;
 use Tok3\SectionEngineAudience\Http\Controllers\ConfirmController;
+use Tok3\SectionEngineAudience\Http\Controllers\ListExportController;
 use Tok3\SectionEngineAudience\Http\Controllers\OfferPageController;
 use Tok3\SectionEngineAudience\Http\Controllers\ProofController;
 use Tok3\SectionEngineAudience\Http\Controllers\SubscribeController;
@@ -22,6 +23,7 @@ Route::middleware('web')
     });
 
 Route::middleware('web')->prefix(trim(config('audience.route_prefix', 'audience'), '/'))->name('section-engine-audience.')->group(function (): void {
+    Route::get('lists/{list}/export', ListExportController::class)->name('list-export');
     Route::get('access/{token}', AccessController::class)->name('access');
     Route::post('claim/{offer}', ClaimRequestController::class)->name('claim.request');
     Route::get('claim-confirm/{claim}/{verifier}', [ClaimConfirmationController::class, 'show'])->name('claim.confirm.show');

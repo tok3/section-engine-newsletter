@@ -30,7 +30,7 @@ final readonly class ListExport
 
             fwrite($stream, "\xEF\xBB\xBF");
             fputcsv($stream, [
-                'email', 'status', 'requested_at', 'confirmed_at', 'unsubscribed_at', 'source_tag',
+                'email', '_audience_email_formula_escaped', 'status', 'requested_at', 'confirmed_at', 'unsubscribed_at', 'source_tag',
                 'source_page_id', 'source_url', 'locale', 'contact_reference',
                 'subscription_reference', 'proof_references', 'unsubscribe_url',
             ], ',', '"', '');
@@ -46,21 +46,34 @@ final readonly class ListExport
     /** @return array<int, string> */
     private function row(ListMembership $membership): array
     {
-        return array_map($this->safe(...), [
-            $membership->email,
-            $membership->status->value,
-            $membership->requestedAt->toIso8601String(),
-            $membership->confirmedAt?->toIso8601String() ?? '',
-            $membership->unsubscribedAt?->toIso8601String() ?? '',
-            $membership->sourceTag ?? '',
-            $membership->sourcePageId === null ? '' : (string) $membership->sourcePageId,
-            $membership->sourceUrl ?? '',
-            $membership->locale,
-            $membership->contactReference,
-            $membership->subscriptionReference,
-            implode(';', $membership->proofReferences),
-            $membership->unsubscribeUrl,
-        ]);
+        [$email, $emailEscaped] = $this->safeEmail($membership->email);
+
+        return [
+            $email,
+            $emailEscaped ? '1' : '0',
+            ...array_map($this->safe(...), [
+                $membership->status->value,
+                $membership->requestedAt->toIso8601String(),
+                $membership->confirmedAt?->toIso8601String() ?? '',
+                $membership->unsubscribedAt?->toIso8601String() ?? '',
+                $membership->sourceTag ?? '',
+                $membership->sourcePageId === null ? '' : (string) $membership->sourcePageId,
+                $membership->sourceUrl ?? '',
+                $membership->locale,
+                $membership->contactReference,
+                $membership->subscriptionReference,
+                implode(';', $membership->proofReferences),
+                $membership->unsubscribeUrl,
+            ]),
+        ];
+    }
+
+    /** @return array{string, bool} */
+    private function safeEmail(string $email): array
+    {
+        return preg_match('/^[=+\-@]/u', $email) === 1
+            ? ["'".$email, true]
+            : [$email, false];
     }
 
     private function safe(string $value): string
