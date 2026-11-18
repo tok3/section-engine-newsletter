@@ -35,6 +35,7 @@ Alle Schlüssel stehen unter `section-engine-audience`:
 | `min_fill_seconds` | 3 | Mindestfüllzeit |
 | `require_checkbox` | `true` | Pflicht-Checkbox |
 | `validate_dns` | `false` | Optionaler DNS-Check zusätzlich zu RFC-E-Mail-Validierung |
+| `allow_personal_data_in_urls` | `false` | Erlaubt zusammen mit Gate und Pflichtbestätigung E-Mail-Mapping in externen Ziel-URLs |
 | `rate_limits.per_ip` | 10 | Requests pro Minute/IP |
 | `rate_limits.per_email` | 3 | Requests pro Stunde/normalisierter E-Mail und Liste |
 | `prune.pending_days` | 30 | Löschfrist unbestätigter Abonnements |

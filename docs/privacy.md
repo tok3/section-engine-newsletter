@@ -9,10 +9,13 @@ Diese Seite beschreibt die technische Speicherung. Die Textbausteine sind neutra
 - Anforderung und Bestätigung: Zeitpunkt, volle IP-Adresse und User-Agent; Abmeldung zusätzlich mit Zeitpunkt und voller IP im Abonnement.
 - Append-only-Ereignisse: angefordert, Mail tatsächlich übergeben, bestätigt, abgemeldet, erneute Anmeldung und Admin-Aktion, jeweils Zeitpunkt, volle IP, User-Agent und Herkunft. Bei Admin-Aktionen wird der Akteur im Metadatenfeld festgehalten. Der User-Agent einer Abmeldung steht im Ereignis.
 - Bestätigungstoken: in der Datenbank ausschließlich SHA-256-Hash und Ablaufzeit. Der unverhashte Token steht im versendeten Link und gegebenenfalls im geschützten Mail-/Queue-Log.
+- Angebote mit externer Weiterleitung: editorseitige HTTPS-Zielkonfiguration und optionale Parameterzuordnung. Änderungen der Zuordnung werden append-only mit Akteur, Zeitpunkt, IP und User-Agent protokolliert. Die Audits enthalten keine erzeugten URLs und keine Kontaktwerte.
 
 Die Herkunftsseiten-ID ist historisch, ohne Foreign Key. Sie bleibt auch bei endgültiger Löschung der Seite erhalten. Die Herkunfts-URL ist die dauerhafte Herkunft im Nachweis. Einwilligungstexte in vergangenen Ereignissen werden bei einer späteren Listenbearbeitung nicht überschrieben.
 
 Zusätzlich können Laravel, Webserver und Mail-/Queue-Infrastruktur eigene Sessions, Logs, Warteschlangen und Backups führen. Deren Fristen sind außerhalb dieses Pakets zu konfigurieren.
+
+E-Mail-Adressen werden standardmäßig nie an externe URLs angehängt. Dafür müssen das Config-Flag `audience.allow_personal_data_in_urls`, das Laravel-Gate `audience.map-personal-data` und eine ausdrückliche Bestätigung im Angebotsformular gemeinsam vorliegen. Audience schreibt eine so erzeugte URL nicht in eigene Logs oder Fehlerzusammenfassungen. Browser, Proxies und externe Zielsysteme können sie trotzdem protokollieren; diese Verarbeitung liegt im Betriebskonzept der Anwendung. Details stehen unter [Externe Weiterleitungen](external-links.md).
 
 ## Bestätigungsmails und Fehler
 

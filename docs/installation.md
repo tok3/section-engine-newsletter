@@ -30,6 +30,8 @@ $panel->plugin(SectionEngineAudiencePlugin::make());
 
 Zugriff erhalten ausschließlich Benutzer, für die `SectionEngineAccess::allows()` gilt. Das Paket eröffnet keinen eigenen öffentlichen Admin-Zugang. Das Plugin registriert Listen, Kontakte und das 30-Tage-Widget.
 
+Personenbezogene Daten in externen URLs bleiben standardmäßig deaktiviert. Falls der Betrieb diesen Sonderfall bewusst benötigt, `audience.allow_personal_data_in_urls` aktivieren und optional das Gate `audience.map-personal-data` in der Host-Anwendung enger definieren. Audience definiert das Gate nur, wenn die Anwendung es noch nicht bereitstellt, und bringt keine eigenen Rollen oder Policies mit. Siehe [Externe Weiterleitungen](external-links.md).
+
 ## Mail und Queue
 
 Der Standard-Laravel-Mailer wird benutzt, sofern `audience.mailer` nicht gesetzt ist. Für lokale Prüfungen:

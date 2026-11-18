@@ -6,6 +6,7 @@ use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Placeholder;
+use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
@@ -24,8 +25,12 @@ use Illuminate\Support\Str;
 use Tok3\SectionEngine\Support\LiveTagUsageFinder;
 use Tok3\SectionEngineAudience\Enums\ConsentMode;
 use Tok3\SectionEngineAudience\Enums\DeliveryType;
+use Tok3\SectionEngineAudience\Enums\ExternalMappingSource;
+use Tok3\SectionEngineAudience\Enums\ExternalRedirectMode;
 use Tok3\SectionEngineAudience\Models\NewsletterList;
 use Tok3\SectionEngineAudience\Models\Offer;
+use Tok3\SectionEngineAudience\Services\ExternalMappingConfiguration;
+use Tok3\SectionEngineAudience\Services\ExternalUrlBuilder;
 use Tok3\SectionEngineAudience\Support\AutomaticOfferPage;
 
 /** @extends AuthorizedResource<Offer> */
@@ -100,8 +105,40 @@ class OfferResource extends AuthorizedResource
                         ->helperText(self::internalDestinationWarning())
                         ->visible(fn (Get $get): bool => $get('delivery_type') === DeliveryType::InternalRedirect->value),
                     TextInput::make('delivery_config.external_url')->label(__('section-engine-audience::offers.delivery_types.external_redirect'))
-                        ->url()->visible(fn (Get $get): bool => $get('delivery_type') === DeliveryType::ExternalRedirect->value),
+                        ->url()->required(fn (Get $get): bool => $get('delivery_type') === DeliveryType::ExternalRedirect->value)
+                        ->visible(fn (Get $get): bool => $get('delivery_type') === DeliveryType::ExternalRedirect->value),
                 ]),
+            Section::make(__('section-engine-audience::offers.data_transfer'))
+                ->key('data-transfer-section', isInheritable: false)
+                ->visible(fn (Get $get): bool => $get('delivery_type') === DeliveryType::ExternalRedirect->value)
+                ->schema([
+                    Select::make('delivery_config.mode')->label(__('section-engine-audience::offers.external_mode'))->options([
+                        ExternalRedirectMode::Anonymous->value => __('section-engine-audience::offers.external_modes.anonymous'),
+                        ExternalRedirectMode::Parameterized->value => __('section-engine-audience::offers.external_modes.parameterized'),
+                    ])->default(ExternalRedirectMode::Anonymous->value)->required()->live(),
+                    Repeater::make('delivery_config.mappings')->label(__('section-engine-audience::offers.external_mappings'))
+                        ->schema([
+                            TextInput::make('parameter')->label(__('section-engine-audience::offers.mapping_parameter'))->required()->maxLength(128),
+                            Select::make('source')->label(__('section-engine-audience::offers.mapping_source'))
+                                ->options(fn (): array => app(ExternalMappingConfiguration::class)->sourceOptions())->required()->live(),
+                            TextInput::make('value')->label(__('section-engine-audience::offers.mapping_value'))
+                                ->visible(fn (Get $get): bool => $get('source') === ExternalMappingSource::Fixed->value),
+                        ])
+                        ->visible(fn (Get $get): bool => $get('delivery_config.mode') === ExternalRedirectMode::Parameterized->value)
+                        ->default([]),
+                    Placeholder::make('personal_data_warning')->key('personal-data-warning')
+                        ->content(fn (): HtmlString => new HtmlString('<strong>'.e(__('section-engine-audience::offers.personal_data_warning')).'</strong>'))
+                        ->visible(fn (Get $get): bool => self::mapsEmail($get)),
+                    Toggle::make('delivery_config.personal_data_acknowledged')
+                        ->label(__('section-engine-audience::offers.personal_data_acknowledgement'))
+                        ->helperText(__('section-engine-audience::offers.personal_data_warning'))
+                        ->accepted()->required()
+                        ->visible(fn (Get $get): bool => self::mapsEmail($get)),
+                    Placeholder::make('external_preview')->label(__('section-engine-audience::offers.external_preview'))
+                        ->content(fn (?Offer $record): string => $record && $record->delivery_type === DeliveryType::ExternalRedirect
+                            ? app(ExternalUrlBuilder::class)->preview($record)
+                            : '—'),
+                ])->collapsed(),
             Section::make(__('section-engine-audience::offers.post_confirmation'))
                 ->key('post-confirmation-section', isInheritable: false)
                 ->schema([
@@ -147,6 +184,15 @@ class OfferResource extends AuthorizedResource
             Textarea::make('copy.'.$locale.'.delivery_intro')->label(__('section-engine-audience::offers.copy.delivery_intro')),
             TextInput::make('copy.'.$locale.'.button_text')->label(__('section-engine-audience::offers.copy.button_text'))->default(fn (string $operation): ?string => $operation === 'create' ? __('section-engine-audience::offers.defaults.button_text', [], $locale) : null),
         ];
+    }
+
+    private static function mapsEmail(Get $get): bool
+    {
+        $mappings = $get('delivery_config.mappings');
+
+        return is_array($mappings) && collect($mappings)->contains(
+            fn ($mapping): bool => is_array($mapping) && ($mapping['source'] ?? null) === ExternalMappingSource::Email->value,
+        );
     }
 
     public static function automaticPageUrl(Offer $offer): string

@@ -37,6 +37,7 @@ Den Laravel-Mailer und den Scheduler einrichten. Besucher geben ihre E-Mail-Adre
 - [Installation](docs/installation.md)
 - [Einbetten und gestalten](docs/embedding.md)
 - [Listen und Kontakte verwalten](docs/admin.md)
+- [Externe Weiterleitungen](docs/external-links.md)
 - [Gespeicherte Daten und Aufbewahrung](docs/privacy.md)
 - [Entwicklerschnittstellen](docs/developer.md)
 

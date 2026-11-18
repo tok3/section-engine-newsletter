@@ -84,22 +84,19 @@ class ClaimFulfilmentTest extends TestCase
         app(FulfilClaim::class)->handle($claim);
     }
 
-    public function test_external_delivery_is_not_issued_before_its_rollout_driver_exists(): void
+    public function test_external_delivery_is_issued_after_its_rollout_driver_exists(): void
     {
         Queue::fake();
         $claim = Claim::factory()->create(['status' => ClaimStatus::Confirmed]);
         $claim->offer->update([
             'delivery_type' => DeliveryType::ExternalRedirect,
-            'delivery_config' => ['url' => 'https://example.org/resource'],
+            'delivery_config' => ['url' => 'https://example.org/resource', 'mode' => 'anonymous'],
         ]);
 
-        try {
-            app(FulfilClaim::class)->handle($claim->fresh());
-            $this->fail('External access must wait for the Rollout 5 delivery driver.');
-        } catch (DomainException) {
-            $this->assertDatabaseCount('section_engine_audience_access_grants', 0);
-            $this->assertDatabaseCount('section_engine_audience_deliveries', 0);
-            Queue::assertNothingPushed();
-        }
+        app(FulfilClaim::class)->handle($claim->fresh());
+
+        $this->assertDatabaseCount('section_engine_audience_access_grants', 1);
+        $this->assertDatabaseCount('section_engine_audience_deliveries', 1);
+        Queue::assertPushed(DeliverClaim::class, 1);
     }
 }

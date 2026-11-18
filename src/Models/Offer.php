@@ -11,6 +11,7 @@ use LogicException;
 use Tok3\SectionEngineAudience\Database\Factories\OfferFactory;
 use Tok3\SectionEngineAudience\Enums\ConsentMode;
 use Tok3\SectionEngineAudience\Enums\DeliveryType;
+use Tok3\SectionEngineAudience\Services\OfferMappingAuditor;
 
 /**
  * @property int $id
@@ -67,6 +68,7 @@ class Offer extends Model
                 throw new LogicException('List consent modes require a list.');
             }
         });
+        static::saved(fn (self $offer) => app(OfferMappingAuditor::class)->record($offer));
     }
 
     protected static function newFactory(): OfferFactory

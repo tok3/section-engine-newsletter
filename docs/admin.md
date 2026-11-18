@@ -24,4 +24,10 @@ Herkunftsseiten werden bei Anzeige über das konfigurierte Page-Modell einschlie
 
 Das Dashboard-Widget zählt Abonnements mit Anforderungszeitpunkt innerhalb der letzten 30 Tage, gruppiert nach Liste und aktuellem Tag. Wiederholte Requests sind nicht einzelne neue Teilnehmer; der aktuelle Anforderungszeitpunkt wird bei zulässiger erneuter Anforderung aktualisiert.
 
+## Externe Angebote
+
+Beim Zieltyp „Externer HTTPS-Link“ ist der anonyme Modus der sichere Standard und verändert die Ziel-URL nicht. Der Modus mit Parametern bietet ausschließlich die dokumentierten Wertquellen an. Ziel und Mapping stammen aus dem Angebotseditor; Besucherparameter können sie nicht überschreiben.
+
+E-Mail-Mapping wird nur bei freigeschaltetem Config-Flag und erlaubendem Gate angeboten. Das Formular zeigt dann dauerhaft eine Datenschutzwarnung und verlangt eine Bestätigung. Vorschau und Testmail verwenden synthetische Identitäten. Einzelheiten und die Betriebsgrenzen beschreibt [Externe Weiterleitungen](external-links.md).
+
 Exportdateien und Ausdrucke enthalten personenbezogene Daten und sind vom Betreiber passend zu verwalten. Zugriff auf Ressourcen und Nachweise setzt den dokumentierten Core-Zugang voraus.

@@ -5,6 +5,7 @@ namespace Tok3\SectionEngineAudience;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Spatie\LaravelPackageTools\Package;
 use Spatie\LaravelPackageTools\PackageServiceProvider;
@@ -18,11 +19,12 @@ class SectionEngineAudienceServiceProvider extends PackageServiceProvider
 {
     public function configurePackage(Package $package): void
     {
-        $package->name('section-engine-audience')->hasConfigFile('audience')->hasViews()->hasTranslations()->hasRoute('web')->hasMigrations('create_section_engine_audience_tables', 'add_success_text_to_section_engine_audience_lists_table', 'add_last_requested_at_to_section_engine_audience_subscriptions_table')->hasCommand(PruneCommand::class);
+        $package->name('section-engine-audience')->hasConfigFile('audience')->hasViews()->hasTranslations()->hasRoute('web')->hasMigrations('create_section_engine_audience_tables', 'add_success_text_to_section_engine_audience_lists_table', 'add_last_requested_at_to_section_engine_audience_subscriptions_table', 'create_section_engine_audience_offer_mapping_audits_table')->hasCommand(PruneCommand::class);
     }
 
     public function packageBooted(): void
     {
+        $this->configurePersonalDataGate();
         $this->app['router']->pushMiddlewareToGroup('web', PrivateNewsletterFeedback::class);
         RateLimiter::for('section-engine-audience', fn (Request $request): array => [
             Limit::perMinute(config('audience.rate_limits.per_ip'))->by('audience:ip:'.$request->ip()),
@@ -31,5 +33,12 @@ class SectionEngineAudienceServiceProvider extends PackageServiceProvider
         $this->callAfterResolving(Schedule::class, fn ($schedule) => $schedule->command('section-engine-audience:prune')->daily());
         app(LiveTagRegistry::class)->register(NewsletterLiveTagProvider::class);
         app(LiveTagRegistry::class)->register(LeadMagnetLiveTagProvider::class);
+    }
+
+    protected function configurePersonalDataGate(): void
+    {
+        if (! Gate::has('audience.map-personal-data')) {
+            Gate::define('audience.map-personal-data', fn ($user): bool => $user !== null && (bool) config('audience.allow_personal_data_in_urls', false));
+        }
     }
 }

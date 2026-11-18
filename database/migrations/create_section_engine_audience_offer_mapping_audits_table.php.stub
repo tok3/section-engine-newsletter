@@ -1,0 +1,27 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('section_engine_audience_offer_mapping_audits', function (Blueprint $table): void {
+            $table->id();
+            $table->foreignId('offer_id')->constrained('section_engine_audience_offers')->cascadeOnDelete();
+            $table->string('actor_identifier')->nullable();
+            $table->string('ip', 45)->nullable();
+            $table->text('user_agent')->nullable();
+            $table->json('before_mapping')->nullable();
+            $table->json('after_mapping')->nullable();
+            $table->timestamp('created_at');
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('section_engine_audience_offer_mapping_audits');
+    }
+};

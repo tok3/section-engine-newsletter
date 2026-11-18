@@ -65,12 +65,6 @@ final readonly class DeliveryInput
     /** @param array<string, mixed> $config */
     private static function externalRedirect(array $config): self
     {
-        $url = is_string($config['url'] ?? null) ? trim($config['url']) : '';
-        $parts = parse_url($url);
-        if (! is_array($parts) || ($parts['scheme'] ?? null) !== 'https' || blank($parts['host'] ?? null)) {
-            throw ValidationException::withMessages(['delivery_config.url' => __('section-engine-audience::offers.validation.external_url')]);
-        }
-
-        return new self(DeliveryType::ExternalRedirect, ['url' => $url]);
+        return new self(DeliveryType::ExternalRedirect, ExternalRedirectConfiguration::fromArray($config)->toArray());
     }
 }

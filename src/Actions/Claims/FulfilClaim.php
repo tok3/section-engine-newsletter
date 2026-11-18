@@ -8,7 +8,6 @@ use Illuminate\Support\Str;
 use Tok3\SectionEngineAudience\Data\DeliveryInput;
 use Tok3\SectionEngineAudience\Enums\ClaimStatus;
 use Tok3\SectionEngineAudience\Enums\DeliveryStatus;
-use Tok3\SectionEngineAudience\Enums\DeliveryType;
 use Tok3\SectionEngineAudience\Events\ClaimFulfilled;
 use Tok3\SectionEngineAudience\Jobs\DeliverClaim;
 use Tok3\SectionEngineAudience\Models\Claim;
@@ -28,10 +27,6 @@ final class FulfilClaim
 
             if ($locked->status !== ClaimStatus::Confirmed) {
                 throw new DomainException('Only a confirmed claim can be fulfilled.');
-            }
-
-            if (! in_array($locked->offer->delivery_type, [DeliveryType::PrivateFile, DeliveryType::InternalRedirect], true)) {
-                throw new DomainException('This delivery type is not available in the current rollout.');
             }
 
             $deliveryInput = DeliveryInput::validated($locked->offer->delivery_type, $locked->offer->delivery_config);

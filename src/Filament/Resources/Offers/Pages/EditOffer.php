@@ -12,11 +12,32 @@ use Tok3\SectionEngineAudience\Data\DeliveryInput;
 use Tok3\SectionEngineAudience\Enums\DeliveryType;
 use Tok3\SectionEngineAudience\Filament\Resources\OfferResource;
 use Tok3\SectionEngineAudience\Models\Offer;
+use Tok3\SectionEngineAudience\Services\ExternalMappingConfiguration;
 use Tok3\SectionEngineAudience\Services\SendOfferTestMail;
 
 class EditOffer extends EditRecord
 {
     protected static string $resource = OfferResource::class;
+
+    protected function mutateFormDataBeforeFill(array $data): array
+    {
+        if (($data['delivery_type'] ?? null) === DeliveryType::ExternalRedirect->value) {
+            $data['delivery_config']['external_url'] = $data['delivery_config']['url'] ?? null;
+        }
+
+        return $data;
+    }
+
+    protected function mutateFormDataBeforeSave(array $data): array
+    {
+        if (($data['delivery_type'] ?? null) === DeliveryType::ExternalRedirect->value) {
+            $data['delivery_config']['url'] = $data['delivery_config']['external_url'] ?? null;
+            unset($data['delivery_config']['external_url']);
+            $data['delivery_config'] = app(ExternalMappingConfiguration::class)->validateForEditor($data['delivery_config']);
+        }
+
+        return $data;
+    }
 
     protected function getHeaderActions(): array
     {
