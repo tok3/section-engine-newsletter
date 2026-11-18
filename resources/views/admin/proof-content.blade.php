@@ -9,3 +9,14 @@
 @endforeach
 </section>
 @endforeach
+@foreach($contact->claims as $claim)
+<section>
+    <h2>{{ $claim->offer_title_snapshot }}</h2>
+    <dl>
+        <dt>Status</dt><dd>{{ $claim->status->value }}</dd>
+        <dt>{{ __('section-engine-audience::admin.requested_at') }}</dt><dd>{{ $claim->requested_at }}</dd>
+        <dt>{{ __('section-engine-audience::admin.source') }}</dt><dd>{{ $claim->source_tag ?? '—' }}</dd>
+        <dt>{{ __('section-engine-audience::offers.deliveries') }}</dt><dd>{{ $claim->delivery?->status?->value ?? '—' }}</dd>
+    </dl>
+</section>
+@endforeach

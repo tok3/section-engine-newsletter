@@ -50,4 +50,10 @@ class NewsletterList extends Model
     {
         return $this->hasMany(Subscription::class, 'list_id');
     }
+
+    /** @return HasMany<Offer, $this> */
+    public function offers(): HasMany
+    {
+        return $this->hasMany(Offer::class, 'list_id');
+    }
 }

@@ -13,8 +13,22 @@ use Tok3\SectionEngineAudience\Enums\ConsentMode;
 use Tok3\SectionEngineAudience\Enums\DeliveryType;
 
 /**
+ * @property int $id
  * @property int|null $list_id
+ * @property string $key
+ * @property string $title
+ * @property string|null $description
  * @property ConsentMode $consent_mode
+ * @property string|null $default_source_tag
+ * @property bool $active
+ * @property array<string, mixed>|null $copy
+ * @property DeliveryType $delivery_type
+ * @property array<string, mixed> $delivery_config
+ * @property int $access_lifetime_days
+ * @property bool $automatic_page_enabled
+ * @property bool $exclude_from_search_engines
+ * @property array<int, string>|null $allowed_source_values
+ * @property NewsletterList|null $list
  */
 class Offer extends Model
 {

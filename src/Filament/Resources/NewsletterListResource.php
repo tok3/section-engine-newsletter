@@ -2,6 +2,7 @@
 
 namespace Tok3\SectionEngineAudience\Filament\Resources;
 
+use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Placeholder;
@@ -126,7 +127,11 @@ class NewsletterListResource extends AuthorizedResource
             TextColumn::make('pending_count')->label(__('section-engine-audience::newsletter.status.pending')),
             TextColumn::make('unsubscribed_count')->label(__('section-engine-audience::newsletter.status.unsubscribed')),
             TextColumn::make('snippet')->label(__('section-engine-audience::admin.copy_snippet'))->state(fn (NewsletterList $record): string => '{{ newsletter:'.$record->key.' }}')->copyable(),
-        ])->recordActions([EditAction::make(), DeleteAction::make()]);
+        ])->recordActions([
+            Action::make('new_offer')->label(__('section-engine-audience::offers.offer'))->url(fn (NewsletterList $record): string => OfferResource::getUrl('create', ['list' => $record->id])),
+            EditAction::make(),
+            DeleteAction::make(),
+        ]);
     }
 
     public static function getPages(): array

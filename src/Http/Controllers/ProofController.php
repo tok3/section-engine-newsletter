@@ -12,6 +12,6 @@ class ProofController
     {
         $service->authorize();
 
-        return view('section-engine-audience::admin.proof', ['contact' => $contact->load('subscriptions.events', 'subscriptions.list')]);
+        return view('section-engine-audience::admin.proof', ['contact' => $contact->load('subscriptions.events', 'subscriptions.list', 'claims.offer', 'claims.delivery')]);
     }
 }
