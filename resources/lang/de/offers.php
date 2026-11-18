@@ -35,6 +35,7 @@ return [
     'access_expired_title' => 'Zugriff abgelaufen',
     'access_expired' => 'Dieser Zugriffslink ist abgelaufen.',
     'request_again' => 'Angebot erneut anfordern',
+    'request_again_unavailable' => 'Dieses Angebot kann derzeit nicht erneut angefordert werden.',
     'invalid_form' => 'Dieses Formular ist nicht mehr gültig. Bitte lade die Seite neu.',
     'request_success_title' => 'Postfach prüfen',
     'request_success' => 'Falls ein weiterer Schritt nötig ist, haben wir ihn per E-Mail gesendet.',

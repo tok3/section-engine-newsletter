@@ -26,6 +26,7 @@ use Tok3\SectionEngineAudience\Enums\ConsentMode;
 use Tok3\SectionEngineAudience\Enums\DeliveryType;
 use Tok3\SectionEngineAudience\Models\NewsletterList;
 use Tok3\SectionEngineAudience\Models\Offer;
+use Tok3\SectionEngineAudience\Support\AutomaticOfferPage;
 
 /** @extends AuthorizedResource<Offer> */
 class OfferResource extends AuthorizedResource
@@ -150,13 +151,7 @@ class OfferResource extends AuthorizedResource
 
     public static function automaticPageUrl(Offer $offer): string
     {
-        $segments = [trim((string) config('audience.offer_page_prefix', 'angebot'), '/')];
-        if ($offer->list_id !== null) {
-            $segments[] = $offer->list->key;
-        }
-        $segments[] = $offer->key;
-
-        return url(implode('/', $segments));
+        return app(AutomaticOfferPage::class)->url($offer);
     }
 
     public static function usageHtml(Offer $offer): HtmlString

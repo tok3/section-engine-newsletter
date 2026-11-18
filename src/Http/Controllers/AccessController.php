@@ -9,10 +9,11 @@ use Tok3\SectionEngine\Support\ThemePageResponse;
 use Tok3\SectionEngineAudience\Delivery\DeliveryRegistry;
 use Tok3\SectionEngineAudience\Models\AccessGrant;
 use Tok3\SectionEngineAudience\Support\AccessToken;
+use Tok3\SectionEngineAudience\Support\AutomaticOfferPage;
 
 final class AccessController
 {
-    public function __invoke(string $token, DeliveryRegistry $deliveries, ThemePageResponse $themePage): Response
+    public function __invoke(string $token, DeliveryRegistry $deliveries, ThemePageResponse $themePage, AutomaticOfferPage $automaticPage): Response
     {
         $grant = AccessGrant::query()
             ->with('claim.offer')
@@ -20,7 +21,7 @@ final class AccessController
             ->firstOrFail();
 
         if ($grant->expires_at->isPast()) {
-            return $this->secure($this->expired($grant, $themePage));
+            return $this->secure($this->expired($grant, $themePage, $automaticPage));
         }
 
         $grant->forceFill(['last_accessed_at' => now()])->save();
@@ -34,17 +35,14 @@ final class AccessController
         return $this->secure($response);
     }
 
-    private function expired(AccessGrant $grant, ThemePageResponse $themePage): IlluminateResponse
+    private function expired(AccessGrant $grant, ThemePageResponse $themePage, AutomaticOfferPage $automaticPage): IlluminateResponse
     {
         $claim = $grant->claim;
-        $offerPath = implode('/', array_map(
-            fn (string $part): string => trim($part, '/'),
-            [(string) config('audience.offer_page_prefix', 'angebot'), $claim->offer_key_snapshot],
-        ));
         $html = view('section-engine-audience::pages.access-expired', [
             'message' => __('section-engine-audience::offers.access_expired', [], $claim->locale),
             'requestAgain' => __('section-engine-audience::offers.request_again', [], $claim->locale),
-            'offerUrl' => url($offerPath),
+            'requestAgainUnavailable' => __('section-engine-audience::offers.request_again_unavailable', [], $claim->locale),
+            'offerUrl' => $automaticPage->availableUrl($claim->offer),
         ])->render();
 
         return $themePage->make(
