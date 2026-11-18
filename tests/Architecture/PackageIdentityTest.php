@@ -4,6 +4,7 @@ namespace Tok3\SectionEngineAudience\Tests\Architecture;
 
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
+use Symfony\Component\Process\Process;
 use Tok3\SectionEngineAudience\Tests\TestCase;
 
 class PackageIdentityTest extends TestCase
@@ -38,5 +39,37 @@ class PackageIdentityTest extends TestCase
         $this->assertTrue(Schema::hasTable('section_engine_audience_lists'));
         $this->assertFalse(Schema::hasTable('section_engine_'.'newsletter_lists'));
         $this->assertSame('tok3-section-engine-audience', app($audiencePlugin)->getId());
+    }
+
+    public function test_composer_archive_excludes_the_local_phpunit_cache(): void
+    {
+        $root = dirname(__DIR__, 2);
+        $archiveDirectory = sys_get_temp_dir().'/section-engine-audience-archive-'.bin2hex(random_bytes(8));
+        mkdir($archiveDirectory);
+
+        try {
+            $archive = new Process(['composer', 'archive', '--format=tar', '--dir='.$archiveDirectory], $root);
+            $archive->mustRun();
+            $archivePath = glob($archiveDirectory.'/*.tar')[0] ?? null;
+
+            $this->assertNotNull($archivePath, $archive->getOutput().$archive->getErrorOutput());
+
+            $cacheEntries = [];
+            $phar = new \PharData($archivePath);
+
+            foreach (new \RecursiveIteratorIterator($phar) as $file) {
+                if (str_contains($file->getPathname(), '/.phpunit.cache/')) {
+                    $cacheEntries[] = $file->getPathname();
+                }
+            }
+
+            $this->assertSame([], $cacheEntries);
+        } finally {
+            foreach (glob($archiveDirectory.'/*') ?: [] as $file) {
+                unlink($file);
+            }
+
+            rmdir($archiveDirectory);
+        }
     }
 }
