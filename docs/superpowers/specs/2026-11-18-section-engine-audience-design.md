@@ -286,6 +286,9 @@ Each active offer with "automatic page" enabled is reachable at
 `{prefix}` is configurable (default `angebot`). The page renders title, intro and
 form inside the site theme through Section Engine Core's Theme Page response. The
 offer screen shows the full link with a copy button. No page building is required.
+Each offer has an operator-facing **"Suchmaschinen ausschließen"** switch. It is
+off by default, so automatic offer pages are indexable; when enabled, that offer's
+automatic page emits `noindex,nofollow`.
 
 **Source attribution:** an optional parameter (default `?quelle=`) is stored as
 source tag only if its value is in the offer's allowed list (or matches a
@@ -359,7 +362,8 @@ and result pages, operator-first documentation.
 - External targets are editor-configured HTTPS only, never visitor input.
 - Rate limits, anti-enumeration, CSRF, honeypot, minimum fill time retained;
   per-address resend cooldown added.
-- Result and access pages use private/no-store caching and a strict referrer policy.
+- Confirmation, result, and access pages always emit `noindex,nofollow`, use
+  private/no-store caching, and apply a strict referrer policy.
 - **Erasure (default):** deletes contact, subscriptions, consent events, claims,
   deliveries and access tokens.
   **Optional suppression entry:** if enabled in config, a keyed hash of the email

@@ -36,6 +36,7 @@
 - Access tokens and confirmation verifiers are high-entropy and stored only as keyed hashes. One access token is reusable until its configured expiry; expiry leads back to the offer request flow.
 - Offer access defaults to seven days through `audience.access_lifetime_days` and remains overridable per offer; claim resend cooldown defaults to ten minutes per normalized address/offer.
 - Automatic pages use Core `ThemePageResponse::make(...)`. The prefix is `audience.offer_page_prefix`, default `angebot`.
+- Automatic offer pages are indexable by default. Each offer has a **Suchmaschinen ausschließen** flag that emits `noindex,nofollow` only when enabled; confirmation, result, and access pages always emit `noindex,nofollow` with private/no-store caching.
 - Source attribution reads the configurable parameter `audience.source_parameter`, default `quelle`. Values are accepted only when they are at most 64 characters and either exactly listed on the offer or match nullable `audience.source_pattern`; all other values are ignored.
 - Optional erasure suppression stores only a keyed HMAC of the normalized email when `audience.retain_suppression_hashes` is true; the default is false.
 - Deactivation or deletion stops new claims. Already issued access remains valid until its original expiry so an editor action does not invalidate a fulfilled promise.
@@ -125,7 +126,7 @@
 **Interfaces:**
 - Produces: `DuplicateOffer::handle(Offer $source, string $title, DeliveryInput $delivery): Offer`; generated editable global key; one-screen create/edit; copyable automatic-page URL; synthetic destination preview; Core usage display through `LiveTagUsageFinder`.
 
-- [ ] Write failing admin tests for all three consent modes and explanations, conditional list rules, private-disk validation, internal target warning, collapsed advanced fields, copy link, tag/usage display, test mail, activation warnings, the specified navigation, and generic localized copy.
+- [ ] Write failing admin tests for all three consent modes and explanations, conditional list rules, private-disk validation, internal target warning, collapsed advanced fields, the default-off **Suchmaschinen ausschließen** switch, copy link, tag/usage display, test mail, activation warnings, the specified navigation, and generic localized copy.
 - [ ] Write failing overview/audit tests for requested, confirmed, fulfilled, and failed claims grouped by offer/list/source tag/source page, while keeping list consent, claim confirmation, delivery, and sync-unsubscribe proof visibly distinct.
 - [ ] Write failing duplication tests proving **Neue Folge aus diesem Angebot** copies list, consent mode, copy, presentation, source settings, and lifetime while requiring a new title and file/target and generating a new key.
 - [ ] Run the three focused suites; expect failures for missing resources/actions.
@@ -148,7 +149,7 @@
 
 - [ ] Write failing tests proving an eligible confirmed claim receives access synchronously, only one fulfilment/delivery exists, the returned link can be rendered immediately, and delivery mail queues only after commit.
 - [ ] Write failing tests for repeated `FulfilClaim` calls, queue retries, worker restarts, failure records with sanitized messages, and retry without duplicate mail.
-- [ ] Write failing access tests for repeated use before expiry, expiry/re-request copy, hash-only storage, purpose scope, private/no-store caching, strict referrer policy, safe download headers, non-public disk enforcement, and deactivated/deleted offers retaining already-issued access.
+- [ ] Write failing access tests for repeated use before expiry, expiry/re-request copy, hash-only storage, purpose scope, mandatory `noindex,nofollow`, private/no-store caching, strict referrer policy, safe download headers, non-public disk enforcement, and deactivated/deleted offers retaining already-issued access.
 - [ ] Write failing internal-target tests proving the access route redirects but the target itself is deliberately not protected.
 - [ ] Run focused suites; expect failures for missing fulfilment/drivers.
 - [ ] Add failing event tests for `ClaimFulfilled`, `DeliverySucceeded`, and `DeliveryFailed`; every event must dispatch after commit with no raw token.
@@ -173,7 +174,7 @@
 
 - [ ] Write a failing decision-table test for unknown contacts; required-list new/pending/unsubscribed/confirmed contacts; optional-list checked/unchecked contacts; no-list contacts; verified/unverified contacts; and the identical public response.
 - [ ] Pin the locked optional-list rule: verified contacts receive direct resource fulfilment while an independently pending list DOI is requested or renewed.
-- [ ] Write failing tests for one-pending-claim renewal, old-verifier invalidation, fulfilled-claim replacement, resend cooldown per address/offer, concurrent requests, GET read-only behaviour, repeated/scanner GETs, repeated confirmation POSTs, POST proof, immediate result-button rendering, and anti-enumeration.
+- [ ] Write failing tests for one-pending-claim renewal, old-verifier invalidation, fulfilled-claim replacement, resend cooldown per address/offer, concurrent requests, GET read-only behaviour, repeated/scanner GETs, repeated confirmation POSTs, POST proof, immediate result-button rendering, mandatory `noindex,nofollow` plus private/no-store on confirmation/result responses, and anti-enumeration.
 - [ ] Add failing after-commit event tests for `ClaimRequested` and `ClaimConfirmed`, and proof tests covering request, sent mail, confirmation, direct delivery, and admin actions without exposing raw tokens.
 - [ ] Run focused suites; expect failures for absent actions/controllers.
 - [ ] Implement request/confirmation transactions and after-commit mail dispatch, reusing Task 6 fulfilment and existing normalization, honeypot, minimum-fill, CSRF, locale, rate-limit, and proof patterns.
@@ -193,7 +194,7 @@
 - Consumes: Core `LiveTokenRenderContext` and `ThemePageResponse::make(string $title, string|HtmlString $html, ?string $locale = null, array $options = [])`.
 
 - [ ] Write failing provider tests for picker groups **Angebote / Lead-Magneten**, active offers, variants, escaping, preview, and Core usage discovery without disturbing `newsletter`.
-- [ ] Write failing route/theme tests for list and no-list URLs, disabled/inactive/mismatched offers, configurable prefix, localized theme rendering, copyable URL, and no-JavaScript submission.
+- [ ] Write failing route/theme tests for list and no-list URLs, disabled/inactive/mismatched offers, configurable prefix, localized theme rendering, copyable URL, indexable-by-default pages, per-offer `noindex,nofollow`, and no-JavaScript submission.
 - [ ] Write failing `?quelle=` tests for exact allow-list matches, configured-pattern matches, unknown/overlong/control-character values, absent values, and attempts to select offer/list/delivery by query parameter.
 - [ ] Write failing accessibility tests for labels, described errors, live status, focus, and both presentation variants.
 - [ ] Run focused suites; expect failures for missing provider/routes/views.
@@ -279,7 +280,7 @@
 - [ ] Add documentation assertions/architecture tests proving no Editorial dependency, no consumer-side Node build, no package license check, no old package identity, and no internal planning docs in the Composer archive.
 - [ ] Run `composer validate --strict`, `composer test`, `npm test`, `composer format:check`, `composer analyse`, archive inspection, and supported PHP/Laravel/Testbench matrix jobs; all must pass.
 - [ ] Install the built archive in a clean fixture with Section Engine Core and Filament only; migrate, boot the panel, render both Live Tags, and verify published views/config/routes.
-- [ ] In non-production, use real configured mail/private disk/theme page/HTTPS target to smoke-test list signup and each offer delivery type, repeated access, expiry, failures, source attribution, export, and both reconciliation modes.
+- [ ] In `/Users/tobias/Sites/camindu` (Laravel 13, Filament 5, Core 1.10), use real SMTP delivery to an actual mailbox and a non-public local disk to smoke-test list signup and each offer delivery type, themed pages, repeated access, expiry, failures, source attribution, export, and both reconciliation modes; do not use a log mailer.
 - [ ] Inspect queues, database proof, HTTP headers, storage, and logs for idempotency and absence of raw secrets/unintended PII.
 - [ ] Fix only failures covered by a new regression test, rerun the full matrix, and commit each independently reviewable fix conventionally.
 - [ ] Commit documentation as `docs: document section engine audience` when verification is green.
@@ -291,7 +292,7 @@
 **Files:** Camindu consumer project only for its install/config/content checklist; no Camindu-specific package files.
 
 - [ ] Install the verified Composer archive/version into Camindu with Core and Filament, configure mailer, non-public disk, automatic-page prefix, source rules, retention, and the personal-data flag (off unless deliberately required).
-- [ ] Create the first real list and offer through Filament, including consent mode/copy, source allow-list, private file or target, and **Neue Folge aus diesem Angebot** where the use case is a series.
+- [ ] Create the first real PDF offer **KI-Inventur-Check** through Filament in `list_required` mode (**Newsletter als Gegenleistung**); determine the PDF content, localized copy, source allow-list, and success criteria in Camindu's mini-design phase.
 - [ ] Verify the copyable automatic page, `leadmagnet` picker entry, Core usage discovery, new/verified/unsubscribed contact paths, repeated access, transactional mail, export, and reconciliation preview/execution.
 - [ ] Keep consumer-specific copy/checklists in Camindu. Any package defect returns to Audience as a failing regression test and separate commit before Camindu proceeds.
 - [ ] Record product-use acceptance and rollback evidence in Camindu; do not push or tag Audience without explicit authorization.
@@ -303,7 +304,7 @@
 **Files:** Leibnizer consumer projects and legacy repository metadata only; package remains generic.
 
 - [ ] Inventory development/live lists, tags, settings, templates, and whether any real contacts appeared after the original audit.
-- [ ] Export real contacts if any; back up legacy tables and define rollback before changing the consumer.
+- [ ] Confirm the expectation that there are no real contacts. If contacts exist, Tobias owns the one-time CSV transfer and validation; back up legacy tables and define rollback before changing the consumer.
 - [ ] Install Audience fresh, recreate lists/config/copy, update provider/package references while retaining existing `{{ newsletter:… }}` content, and transfer contacts by CSV only if needed.
 - [ ] Run pure-list parity plus mail, unsubscribe, erasure, admin, Core picker/usage, and theme smoke tests in development, then repeat the approved deployment checks in live.
 - [ ] After explicit destructive approval and a verified rollback window, remove old `section_engine_newsletter_*` tables.
@@ -319,9 +320,9 @@
 - [x] Revision-2 exclusions remain outside all implementation tasks.
 - [x] Private files, internal targets, external redirects, access reuse/expiry, fulfilment/delivery idempotency, erasure/suppression, events, retention, observability, docs, and Core-only installation have owners and verification steps.
 
-## Open questions before execution
+## Resolved rollout inputs
 
-1. Should automatic offer pages emit `noindex,nofollow` by default, or remain indexable? Revision 2 specifies private/no-store result and access pages but does not decide offer-page indexing.
-2. Which mail transport, non-public disk, themed page, and HTTPS test target will be used for Rollout 7's real non-production smoke test?
-3. What is Camindu's first concrete list/offer: asset or destination, consent mode, localized copy, source allow-list, and success owner?
-4. At Leibnizer cut-over, are there still zero real contacts? If not, who owns the one-time CSV transfer and validation before legacy tables may be removed?
+1. Automatic offer pages are indexable by default and use the per-offer **Suchmaschinen ausschließen** switch; confirmation, result, and access pages are always `noindex,nofollow` and private/no-store.
+2. Rollout 7 runs in `/Users/tobias/Sites/camindu` with Laravel 13, Filament 5, Core 1.10, real SMTP delivery, and a non-public local disk.
+3. Camindu's first offer is the PDF **KI-Inventur-Check** in `list_required` mode; its content and copy are decided in the consumer mini-design phase.
+4. Leibnizer is expected to have no real contacts at cut-over; if that changed, Tobias owns the one-time CSV transfer and validation.
