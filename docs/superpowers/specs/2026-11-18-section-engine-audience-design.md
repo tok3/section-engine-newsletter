@@ -1,678 +1,457 @@
-# Section Engine Audience – Product and Package Design
+# Section Engine Audience – Product and Package Design (Revision 2)
 
-**Status:** Draft for Tobias's approval
-**Date:** 2026-11-18
+**Status:** Approved direction after senior review, 2026-11-18
+**Supersedes:** Draft of 2026-11-18 (Revision 1)
 **New package:** `tok3/section-engine-audience`
 **New namespace:** `Tok3\SectionEngineAudience`
 **Working repository:** the existing `section-engine-newsletter` repository and its Git history
-**Legacy release:** `tok3/section-engine-newsletter` v1.4.0, frozen after the transition
+**Legacy release:** `tok3/section-engine-newsletter` v1.4.0, frozen
 **Depends on:** Laravel 11–13, Filament 5, and Section Engine Core only
 
 ## Intent
 
 Turn the proven Section Engine Newsletter signup collector into a standalone,
-editor-operated audience and lead-magnet plugin. A non-technical site operator
-must be able to create an offer, attach a file, page, video, or external target,
-optionally connect a separately presented newsletter consent to it, insert it
-into an ordinary Section Engine page, and publish it without asking a developer
-or administrator to wire individual offers.
+editor-operated audience and lead-magnet plugin. A non-technical operator must
+be able to create a topic list, add an offer (for example a PDF for one video
+episode), copy a ready-to-use link, and publish it — without building pages and
+without asking a developer.
 
-The package collects contacts and defensible double-opt-in proof. It delivers
-the specifically requested resource after confirmation. It does not become a
-newsletter campaign or bulk-mailing engine.
+The package collects contacts and defensible double-opt-in proof and delivers
+the specifically requested resource. It does not send newsletters or campaigns.
 
-## Product decision
+## Changes from Revision 1 (review decisions)
 
-The paid product is named **Section Engine Audience**. Its public Composer
-package is `tok3/section-engine-audience`; its PHP namespace is
-`Tok3\SectionEngineAudience`. The Filament navigation is labelled
-**Kontakte & Angebote** in German and **Contacts & Offers** in English.
-
-Audience 1.0 contains no runtime license server, license key check, or remote
-phone-home behaviour. Commercial distribution and repository access are handled
-outside the installed package so the runtime still depends only on Core and
-Filament.
-
-The old `tok3/section-engine-newsletter` repository remains available at its
-last legacy release, v1.4.0, but receives no parallel feature development or
-backports after Audience replaces it. It may later be published free or
-archived, but that distribution decision does not create a second maintained
-product line.
-
-Audience is built from the existing repository and full Git history. When the
-new package is ready, the history is pushed to a new repository and the old
-repository is marked as replaced. Development does not begin as an unrelated
-copy-and-paste codebase.
+1. **Offer consent modes** are configurable per offer (required list, optional
+   list, no list) with plain-language explanation in the UI. The package provides
+   the mechanism; the operator decides how to use it.
+2. **Fulfilment and access are separated.** Fulfilment happens once per claim;
+   the access link is reusable until it expires. After expiry the visitor simply
+   requests the offer again.
+3. **Already verified contacts receive the resource directly** by email when no
+   new consent is needed — no second confirmation click.
+4. **Internal destinations are not access-protected** in 1.0; the UI says so.
+5. **Erasure:** default deletes everything; optional hashed suppression entry.
+6. **Claim renewal rule and per-address resend cooldown** are defined.
+7. **No own permission system.** All backend users may use all features. The only
+   sensitive feature (personal data in external URLs) is disabled by config and
+   guarded by an overridable Laravel gate.
+8. **Prepared connections / secure handoff are removed from 1.0.** No target system
+   exists. External redirects are anonymous or parameterized only.
+9. **Automatic offer pages** with copyable links; no page building required.
+10. **Source attribution via whitelisted URL parameter.**
+11. **List export** (CSV) and **"Abmeldungen abgleichen"** (unsubscribe sync from an
+    external mailer). No general contact import.
+12. **Rollout:** Camindu is the first consumer. Leibnizer stays on Newsletter
+    v1.4.0 for now and switches soon by fresh installation. The legacy package
+    receives no fixes.
+13. **Licensing:** no license check in code; the package stays distribution-neutral.
 
 ## Confirmed context and constraints
 
-- The only consumers of the current Newsletter package are Leibnizer development
-  and Leibnizer live.
-- There are no real collected leads. Existing data is development/test data and
-  does not require a production data migration.
-- Leibnizer is the demonstrator and first practical consumer of Audience.
-- Audience depends on Section Engine Core, never on Section Engine Editorial.
-- Ordinary Section Engine Smart Sections, HTML sections, Live Token snippets,
-  Plugin Tag insertion, usage discovery, and Theme Page responses are the CMS
-  integration points.
-- Any future Editorial integration is a separate bridge that depends on both
-  packages. Neither package imports the other.
-- Package features, labels, routes, storage, and documentation stay generic.
-  Nothing in Audience is Leibnizer- or Camindu-specific.
-- The normal installation is Composer-first and must not require a consumer-side
-  Node or frontend build.
-- The operator-facing workflow is self-service. Technical setup is allowed only
-  once for genuinely secure third-party connections; editors then reuse those
-  prepared connections without seeing secrets.
+- Current Newsletter consumers: Leibnizer development and Leibnizer live. There are
+  no real collected leads that must be preserved. If any appear before the switch,
+  they are transferred by CSV.
+- Camindu is the first Audience consumer and product-use test.
+- Audience depends on Section Engine Core, never on Section Engine Editorial. Any
+  future Editorial integration is a separate bridge package.
+- Section Engine Core has **no permission/role system**. Audience does not add one.
+- Features, labels, routes, storage, and documentation stay generic (nothing
+  Leibnizer- or Camindu-specific).
+- Composer-first installation without a consumer-side Node build.
+- Everyday work is self-service. Technical setup happens once (config, mail, disk).
 
 ## Goals
 
-1. Preserve the current, tested list, contact, double-opt-in, unsubscribe,
-   consent-proof, export, localization, and accessible-form behaviour.
-2. Add reusable offers that can deliver a private file, internal destination,
-   video destination, or external link after confirmation.
-3. Treat every offer request as its own claim, independently of whether the
-   contact selected or previously confirmed a newsletter list.
-4. Give editors an end-to-end Filament workflow with generated keys, previews,
-   test actions, copyable tags, and Section Engine's existing Plugin Tag picker.
-5. Support three external handoff levels: anonymous link, configurable URL
-   parameters, and prepared secure connection.
-6. Use safe defaults while retaining an explicit escape hatch for imperfect
-   third-party systems that only accept query parameters.
-7. Keep bulk newsletters, campaigns, and marketing automation outside the
-   package.
+1. Preserve the tested list, contact, double-opt-in, unsubscribe, consent-proof,
+   export, localization, and accessible-form behaviour of Newsletter v1.4.0.
+2. Add offers that deliver a private file, an internal destination, or an external
+   link after confirmation.
+3. Treat every offer request as its own claim.
+4. Make offer creation a one-screen task: title, file/target, save, copy link.
+5. Support series of offers under one topic list (e.g. one PDF per video episode).
+6. Keep bulk sending, campaigns and marketing automation outside the package, while
+   providing clean export and unsubscribe sync for external mailers.
 
-## Non-goals
+## Non-goals (1.0)
 
-- No campaign composer, mailing schedule, mass delivery, bounce processing, or
-  newsletter analytics.
-- No Mailchimp, Brevo, or CRM synchronization in the first Audience release.
-- No public user accounts, member library, paid access, course progress, or
-  organization accounts.
-- No DRM. A recipient can still copy a downloaded file or share content after
-  gaining access.
-- No arbitrary code, PHP callbacks, Blade expressions, or JavaScript entered by
-  editors as delivery actions.
-- No promise that an arbitrary external site can identify a visitor without
-  supporting parameters or an integration contract.
-- No Editorial dependency and no automatic article-specific placement.
-- No indefinite maintenance of both Newsletter and Audience.
-- No protected-members-area semantics for ordinary internal Section Engine
-  pages in 1.0. An internal destination remains public unless a future Core
-  access-control seam explicitly protects it.
+- No campaign composer, scheduling, mass or drip sending, bounce processing, or
+  newsletter analytics. (Planned as a **separate package** later, with pluggable
+  transports such as own SMTP, Mandrill, Postmark, SES.)
+- No Mailchimp/Brevo/CRM API synchronization.
+- No general contact import.
+- No public accounts, member area, **download library**, paid access.
+- No **cookie-based recognition** of known contacts.
+- No **prepared connections / server-to-server handoff**.
+- No access-protected internal pages.
+- No permission/role system.
+- No DRM, no editor-entered code, no Editorial dependency.
+- No license enforcement in code.
+- No maintenance of Newsletter v1.4.0.
 
 ## Anti-goals
 
-The project fails even if it technically works when any of these are true:
+The project fails even if it technically works when:
 
-- An editor must ask a developer to create or embed each new lead magnet.
-- A list, source tag, offer, and delivery action are conflated into one mutable
-  string.
-- Raw email addresses are added to external URLs by default.
-- A confirmation or delivery can run twice because of retries or repeated clicks.
+- An editor needs a developer or must build a page to publish a new lead magnet.
+- List, source tag, offer, and delivery action are conflated into one mutable string.
+- Raw email addresses are added to external URLs without the operator having
+  deliberately enabled that feature.
+- A claim is fulfilled twice (duplicate delivery mail, duplicate records) because of
+  retries or repeated clicks.
 - Removing Audience breaks ordinary Section Engine pages.
-- Existing Newsletter behaviour regresses while the package is rebranded.
-- Supporting an insecure external service silently lowers the safe defaults for
-  all other installations.
-
-## Approaches considered
-
-### 1. Expand `section-engine-newsletter` in place
-
-This keeps the smallest technical diff, but the name describes only one part of
-the product and implies campaign sending that the package deliberately does not
-provide. It would also make a later paid-product rename more expensive.
-
-### 2. Keep Newsletter and build a paid lead-magnet add-on
-
-This creates a tidy theoretical split but requires two packages, two release
-streams, cross-package lifecycle rules, and duplicate support for a product with
-only two controlled consumers. It works against the desired simple installation
-and is rejected for now.
-
-### 3. Replace Newsletter with Audience using the same history — selected
-
-Audience absorbs the proven Newsletter domain, introduces offers and deliveries,
-and becomes the single maintained paid plugin. The legacy package is frozen.
-This gives the cleanest product story and keeps one codebase.
+- Newsletter v1.4.0 behaviour regresses.
 
 ## Domain language
 
-- **Contact:** one normalized email identity known to the installation.
-- **List:** an audience purpose with localized newsletter consent and
-  confirmation copy.
+- **Contact:** one normalized email identity.
+- **Verified contact:** a contact who has confirmed at least one subscription or
+  claim by clicking a confirmation link (or whose address was verified through a
+  delivered claim) and has not been erased.
+- **List:** a topic/audience purpose with localized consent and confirmation copy
+  (e.g. "Haushaltstricks", "KI für Einsteiger"). Lists are independent consents.
 - **Subscription:** a contact's consent state for one list.
 - **Consent event:** append-only proof of request, mail, confirmation,
-  unsubscribe, or admin action.
-- **Offer:** the editor-managed promise shown on a page, such as a PDF, skill,
-  video, or external experience.
-- **Claim:** one contact requesting one offer from one source. Claim
-  confirmation verifies the requested delivery and is separate from newsletter
-  consent. Claims are independent and repeatable even when a list subscription
-  is already confirmed.
-- **Access grant:** the time-limited permission minted once when a claim is
-  confirmed. The recipient may use it repeatedly until it expires.
-- **Delivery:** one idempotent action for a confirmed claim, such as issuing an
-  access grant or sending its delivery mail.
-- **Connection:** reusable technical configuration for a prepared external
-  system. Editors choose it; only authorized administrators manage secrets.
-- **Handoff:** a short-lived, single-use identity transfer minted for one access
-  attempt under one claim and connection.
-- **Source tag:** optional attribution/segmentation metadata. It never selects or
-  implements an action.
+  unsubscribe, sync-unsubscribe, or admin action.
+- **Offer:** an editor-managed resource (PDF, internal page, external link),
+  optionally attached to one list.
+- **Consent mode:** how an offer relates to its list (see below).
+- **Claim:** one contact requesting one offer from one source.
+- **Fulfilment:** the one-time act of granting access to a confirmed claim and
+  sending the delivery mail.
+- **Access link:** reusable, expiring link to the resource of a fulfilled claim.
+- **Source tag:** attribution metadata only; never selects an action.
 
 ## Package and compatibility strategy
 
-Audience starts at version `1.0.0`. The package is rebranded throughout:
-Composer name, PHP namespace, provider and plugin classes, configuration key,
-translation namespace, routes, commands, view namespace, CSS hooks, table
-prefixes, documentation, and test namespace.
+Audience starts at `1.0.0` and is rebranded throughout (Composer name, namespace,
+provider/plugin classes, config key, translations, routes, commands, views, CSS
+hooks, table prefix `section_engine_audience_*`, docs, tests). Development happens
+in the existing repository; before release the full history is pushed to a new
+`section-engine-audience` remote and the old repository is marked as superseded.
 
-The existing repository remains the working directory during development. Before
-release, the full history is pushed to a new `section-engine-audience` remote.
-The old remote is left at Newsletter v1.4.0 and marked as superseded.
+No automatic migration of legacy Newsletter data. Consumers recreate lists through
+setup; any real contacts are transferred via CSV. Old tables are removed only in an
+explicit rollout step per consumer.
 
-Because there are no real leads, Audience creates a clean
-`section_engine_audience_*` schema. It does not need an automatic migration of
-legacy Newsletter records. The Leibnizer list and copy are recreated through its
-existing setup flow. Old Newsletter tables are removed only after the new plugin
-is verified in each consumer; removal is a separate explicit rollout step.
-
-The pure list-signup provider keeps the familiar `newsletter` prefix so existing
-saved page content can continue to render after the package swap:
+Live Tag providers:
 
 ```text
-{{ newsletter:leibnizer }}
+{{ newsletter:leibnizer }}                       pure list signup (kept for compatibility)
 {{ newsletter:leibnizer tag=artikel variant=compact }}
+{{ leadmagnet:folge-2 }}                         offer form
+{{ leadmagnet:folge-2 variant=compact }}
 ```
 
-Audience adds a first-class offer provider:
-
-```text
-{{ leadmagnet:ki-inventur-check }}
-{{ leadmagnet:trainingsplan variant=compact }}
-```
-
-Editors normally never type these strings. `insertOptions()` exposes active
-lists under **Newsletter-Anmeldungen** and active offers under
-**Angebote / Lead-Magneten** in Section Engine's existing **Plugin-Tag
-einfügen** action. Each offer screen also shows a copyable tag and plain-language
-instructions.
+Active lists and offers appear in Section Engine's **Plugin-Tag einfügen** picker
+under **Newsletter-Anmeldungen** and **Angebote / Lead-Magneten**. Embedding via tag
+is optional; every offer can also be published through its automatic offer page.
 
 ## Data model
 
-The exact migration types and indexes are left to the implementation plan, but
-the domain boundaries are fixed.
+Exact column types and indexes are left to the implementation plan.
 
-### Lists, contacts, subscriptions, and consent events
+### Lists, contacts, subscriptions, consent events
 
-The current Newsletter schema is ported under the Audience prefix with the
-current behavioural guarantees:
+Ported from Newsletter v1.4.0 under the Audience prefix with unchanged guarantees:
+soft-deletable lists with localized copy; normalized contacts that can be
+permanently erased; unique subscription per contact and list with pending /
+confirmed / unsubscribed state and consent snapshots; append-only consent events;
+anti-enumeration public responses.
 
-- lists are soft-deletable and own localized consent, success, and confirmation
-  copy;
-- contacts normalize email addresses and can be permanently erased;
-- subscriptions are unique per contact and list and carry pending, confirmed,
-  or unsubscribed state plus consent snapshots and proof metadata;
-- consent events are append-only during normal operation. Permanent contact
-  erasure follows the configured evidence-retention policy: proof is either
-  deleted with the contact or detached, data-minimized, and pseudonymized for a
-  documented retention period. A retained proof row has no required foreign key
-  back to the erased contact;
-- public responses do not reveal whether an address already exists.
-
-Contacts receive an opaque public reference generated independently of their
-database ID and email address. The reference may be passed for attribution but
-does not reveal the email.
+Contacts get an opaque public reference independent of ID and email.
 
 ### Offers
 
-An offer may reference one newsletter list but is not required to do so. It has
-one of three consent modes:
-
-1. **Claim only** — the address is used to verify and deliver the requested
-   resource; no newsletter subscription is created.
-2. **Optional newsletter** — the offer shows a separate, unselected newsletter
-   checkbox. This is the safe default when a list is selected.
-3. **Newsletter required** — an advanced operator-selected mode for a deliberately
-   coupled offer. Saving it requires an explicit compliance acknowledgement and
-   the UI explains that the operator is responsible for an appropriate legal
-   basis and wording.
-
-The split is deliberate. Claim confirmation is always required for a gated
-resource; newsletter consent is a separate purpose unless the operator
-explicitly selects the advanced coupled mode. This is a product safeguard, not
-legal advice. Article 7(4) GDPR requires particular scrutiny when a service is
-conditional on consent to processing that is not necessary for that service;
-the operator documentation links to the official
-[GDPR text](https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/).
-
 An offer contains:
 
-- generated unique key and editable human title;
-- optional description and source/segment default;
-- active state;
-- default and compact presentation variants;
-- localized form heading, explanatory copy, call-to-action label,
-  confirmation-mail copy, confirmed-result copy, and delivery-mail copy;
-- delivery type and validated delivery configuration;
-- optional list, consent mode, access lifetime, and delivery behaviour;
-- timestamps and soft deletion.
+- generated, editable unique key (globally unique, used in tags and URLs) and title;
+- optional list (`null` allowed only in consent mode "no list");
+- **consent mode**:
+  - `list_required` — "Newsletter als Gegenleistung": subscribing to the list is the
+    condition for receiving the resource. The form copy states this explicitly.
+  - `list_optional` — the resource is delivered in any case; a separate, unticked
+    checkbox offers the list subscription.
+  - `no_list` — delivery only; the email address is verified, no list subscription.
+  Each mode shows a short plain-language explanation in the admin UI. The package
+  does not judge which mode an operator uses.
+- optional description, default source tag, active state;
+- presentation variants (default, compact);
+- localized copy: heading, intro, CTA, consent text, confirmation mail, result
+  page, delivery mail (sensible defaults, overrides optional);
+- delivery type and validated configuration;
+- access lifetime (default 7 days, configurable per offer);
+- automatic offer page enabled (default on);
+- allowed source values for URL attribution (optional);
+- timestamps, soft deletion.
 
-Initial delivery types are:
+### Delivery types
 
-1. **Private file** — uploaded to a configured private disk and delivered through
-   an expiring package route.
-2. **Internal destination** — a configured same-site URL or Section Engine page,
-   reached through an Audience access link and redirected to a clean URL. The
-   destination itself remains public and the Filament UI labels it accordingly;
-   Audience 1.0 does not pretend that the redirect protects the target page.
-3. **External redirect** — anonymous, parameterized, or connection-backed as
-   described below.
+1. **Private file** — uploaded in the offer form to a configured **non-public disk**
+   and served through an expiring package route with safe headers. Files must never
+   be reachable via a stable public URL.
+   *Note:* Section Engine Core's asset manager currently has no private storage
+   areas. Reusing it is a later option once Core offers private areas; it is not
+   part of 1.0 and must not be worked around.
+2. **Internal destination** — same-site URL or Section Engine page. The access route
+   validates the access link and redirects. **The target page itself is not
+   protected**; the admin UI states this plainly.
+3. **External redirect** — HTTPS target configured by the editor:
+   - anonymous (no identity added), or
+   - with parameters via a visual mapping table (fixed text, contact public
+     reference, offer key, list key, source tag, claim reference, and — only if
+     enabled, see Security — email).
+   Preview with synthetic values; test mode never uses real contact data.
 
-Video is not a separate storage engine. It is represented by an internal video
-page or an external destination such as Vimeo. Provider-specific video APIs are
-out of scope for the first release.
+Video is represented by an internal page or an external destination (e.g. Vimeo,
+YouTube). No provider APIs.
 
 ### Claims
 
-An offer has at most one pending claim per contact at a time. A repeated form
-submission while that claim is pending renews it: Audience rotates the verifier,
-invalidates the previous verifier, updates only request metadata that belongs to
-the claim, and observes a resend cooldown. After a claim is confirmed, expired,
-or failed, a later request creates a new distinct claim. A claim records:
+A claim records contact, offer, optional subscription, status (pending, confirmed,
+fulfilled, failed, expired), source page/URL, locale, source tag, offer/list
+snapshots, hashed confirmation verifier, timestamps, request/confirmation proof,
+and a fulfilment idempotency key.
 
-- contact, optional list subscription, and offer;
-- pending, confirmed, fulfilled, failed, or expired status;
-- source page ID, source URL, locale, source tag, and exact offer/list snapshots;
-- cryptographically random confirmation verifier stored only as a hash;
-- expiry, confirmation, fulfilment, and failure timestamps;
-- request and confirmation proof needed for the flow;
-- an idempotency key for fulfilment.
+**Renewal rule:** at most one *pending* claim per contact and offer. A new request
+while one is pending renews it (new verifier, old one invalid) instead of creating
+a second. A fulfilled claim is never reopened; a new request after fulfilment
+creates a new claim.
 
-A contact with an already confirmed list subscription still receives a fresh
-offer-access confirmation email and must click it. Confirming that claim does not
-rewrite or duplicate the original list consent proof. It confirms the specific
-resource request and mints its access grant exactly once.
+**Resend cooldown:** per email address and offer, configurable (e.g. one mail per
+10 minutes), in addition to endpoint rate limits. The public response stays
+identical whether or not a mail was sent.
 
-Public abuse controls combine endpoint/IP throttling with an offer-and-address
-cooldown keyed by a secret-keyed, non-plaintext normalized-address fingerprint.
-Rapid duplicate submissions do not create multiple pending claims or multiple
-confirmation mails.
+### Access links
 
-### Access grants
-
-The confirmation POST synchronously confirms the claim and creates or reveals
-its access grant in the same transaction. The result page can therefore show a
-working resource link immediately. A grant has a random hash-only verifier,
-scope, issue time, expiry, revocation state, and last-used metadata.
-
-Creating the grant is once-only and idempotent. Using the access link is
-repeatable until expiry so a recipient can return from the confirmation or
-delivery mail. Repeated access does not repeat consent changes or delivery
-effects. For a prepared external connection, each valid access click mints a
-fresh short-lived handoff rather than reusing a claim-level handoff.
+A fulfilled claim has an access token (high-entropy, stored only as hash) valid
+until the offer's access lifetime ends. It can be used **any number of times**
+within that period. After expiry the result page explains that the visitor can
+request the offer again with their email address.
 
 ### Deliveries
 
-Delivery records are append-oriented operational records linked to a claim. They
-store delivery type, queued/running/succeeded/failed status, attempt count,
-timestamps, and a sanitized failure summary. They do not duplicate contact PII
-unnecessarily.
+Operational records per claim: type, status (queued/running/succeeded/failed),
+attempt count, timestamps, sanitized failure summary. No unnecessary PII.
+The plan may choose one row per attempt or one aggregate plus attempts.
 
-Access-grant issuance is synchronous inside confirmation so the result page is
-never dependent on a queue race. Delivery mail and external operational work run
-after database commit and are queueable. Each delivery channel has its own
-idempotency key: repeated confirmation posts, browser refreshes, mail scanners,
-queue retries, and worker restarts cannot duplicate the effect.
+## Flows
 
-### Connections and handoffs
+### Request decision
 
-A connection is reusable configuration for a known external system. It stores a
-name, connection type, allowed destination origins, encrypted credentials or
-secrets when required, allowed outgoing fields, timeout/retry policy, and active
-state. Editing secrets is restricted separately from using the connection in an
-offer.
+When a visitor submits an offer form (or the automatic offer page):
 
-A handoff belongs to an access grant, claim, and connection. It uses a
-cryptographically random, short-lived, single-use verifier stored only as a
-hash. Successful redemption is recorded and consumes the verifier. Audience 1.0
-ships the generic contract plus a reference receiver fixture and conformance
-tests; it does not claim compatibility with a named third-party provider.
+| Situation | Result |
+|---|---|
+| Contact unknown | DOI mail covering the address and — depending on consent mode — the list consent and the resource |
+| `list_required`, contact not confirmed for this list (new, pending, or unsubscribed) | DOI mail for list consent + resource; an unsubscribed contact is never silently resubscribed |
+| `list_required`, contact confirmed for this list | **Direct delivery mail**, no further click |
+| `list_optional` / `no_list`, contact verified, no new list consent requested | **Direct delivery mail** |
+| `list_optional`, checkbox ticked and contact not confirmed for the list | DOI mail for the list consent; resource delivery follows confirmation (or is sent directly if the contact is already verified — plan decides, must stay unambiguous) |
 
-## Signup and fulfilment flows
+The public response is identical in all cases.
+
+### Confirmation (DOI path)
+
+1. GET shows a confirmation page; it changes nothing.
+2. POST confirms subscription (if applicable) and claim atomically, records proof,
+   **grants access synchronously** (creates the access token) within the same
+   transaction.
+3. After commit, the delivery mail is queued.
+4. The result page shows the resource button immediately.
+
+### Direct delivery path
+
+The claim is created as confirmed-by-mailbox, access is granted, and the delivery
+mail is queued after commit. The existing list consent proof is not modified.
+
+### Idempotency
+
+Repeated confirmation POSTs, refreshes, mail-scanner GETs, queue retries and worker
+restarts can never produce a second fulfilment or second delivery mail for the
+same claim.
 
 ### Pure list signup
 
-The existing Newsletter flow is preserved: accessible form, encrypted context,
-CSRF, rate limiting, honeypot, minimum fill time, generic public response,
-GET confirmation preview, POST confirmation, append-only proof, signed
-unsubscribe, and pruning.
+Unchanged from Newsletter v1.4.0.
 
-### First claim for a new contact
+## Automatic offer pages
 
-1. Section Engine renders `{{ leadmagnet:offer-key }}`.
-2. The form derives its list and delivery behaviour from the offer; visitors
-   cannot manipulate them.
-3. The visitor submits an email address, the required claim notice, and—when
-   configured—a separate optional or required newsletter consent.
-4. Audience creates the contact and pending claim in one transaction. It creates
-   or renews a pending list subscription only when newsletter consent was
-   selected or required.
-5. The confirmation email states the promised resource and presents any selected
-   newsletter purpose separately and clearly.
-6. GET displays a confirmation page but does not confirm or deliver.
-7. POST confirms the claim, mints the access grant, and—if applicable—confirms
-   the selected list subscription atomically while recording distinct proof for
-   each purpose.
-8. The result page offers the working access link immediately.
-9. After commit, Audience dispatches the configured delivery mail and other
-   queueable side effects. The same access grant lets the recipient return until
-   its configured expiry.
+Each active offer with "automatic page" enabled is reachable at
 
-### Claim by an already confirmed contact
+```text
+/{prefix}/{list-key}/{offer-key}     offers with a list
+/{prefix}/{offer-key}                offers without a list
+```
 
-1. Public response remains indistinguishable from a new contact.
-2. A new claim and claim verifier are created without changing the confirmed
-   subscription or original consent proof.
-3. The recipient clicks the fresh claim confirmation.
-4. Audience confirms only that claim and issues its access grant.
+`{prefix}` is configurable (default `angebot`). The page renders title, intro and
+form inside the site theme through Section Engine Core's Theme Page response. The
+offer screen shows the full link with a copy button. No page building is required.
 
-### Unsubscribed contact
+**Source attribution:** an optional parameter (default `?quelle=`) is stored as
+source tag only if its value is in the offer's allowed list (or matches a
+configured pattern); otherwise it is ignored. Visitors can never select an offer,
+list or delivery action through parameters.
 
-An unsubscribed contact may complete a claim-only offer without being
-resubscribed. In optional-newsletter mode the newsletter box remains unselected;
-if the visitor actively selects it, a new list double opt-in is required. In
-newsletter-required mode, a new list double opt-in is required before the claim
-is confirmed. A resource request never silently resubscribes the address.
+## Lists: export and unsubscribe sync
 
-## External redirect and identity transfer
+**Export (per list):** CSV with email, status, subscription and confirmation dates,
+source tag, locale, and consent proof references. Intended for external mailers.
 
-Audience exposes three editor-selectable levels.
+**Abmeldungen abgleichen (per list):** paste addresses or upload a CSV and choose
+the email column. Two modes:
 
-### 1. Simple external link
+- **A – "Diese Adressen abmelden".**
+- **B – "Nur diese behalten, alle anderen abmelden"** — applies only to contacts
+  confirmed **before** a chosen cut-off date (typically the export date), so new
+  subscribers since the export are never removed.
 
-The editor enters an HTTPS destination. No contact identity is added. This fits
-an unlisted video or any destination that does not need to identify the visitor.
-
-### 2. External link with parameters
-
-The editor uses a visual mapping table rather than writing template syntax. Each
-row has:
-
-- target parameter name;
-- value source: fixed text, contact public reference, email, offer key, list key,
-  source tag, or claim reference;
-- example value and resulting URL preview.
-
-Passing email or other PII is never preselected. Selecting a sensitive field
-shows a persistent warning explaining that URLs may be retained by the browser,
-destination logs, analytics, and referrers. The editor explicitly acknowledges
-the warning before saving. The system permits the mapping because some
-third-party forms, booking tools, and improvised sites offer no safer contract.
-
-Destination URLs are restricted to editor-configured HTTP(S) values and cannot
-be supplied by visitors. Audience validates the URL and renders a test action
-with synthetic values; test mode never inserts a real contact's data.
-
-### 3. Prepared connection
-
-An authorized administrator configures a connection once. Editors then choose
-the connection and an allowed target path without seeing credentials.
-
-The generic secure flow is:
-
-1. A valid Audience access click creates a fresh short-lived handoff verifier for
-   the confirmed claim and access grant.
-2. The browser is redirected with only the opaque code.
-3. The destination exchanges the code server-to-server using the configured
-   connection contract.
-4. Audience returns only the fields allowed by that connection and claim.
-5. The code is consumed and cannot be redeemed again.
-
-Provider-specific adapters may be added later behind a connection contract.
-The first release needs the generic connection and redemption seam, not a catalog
-of third-party providers. The contract is proven against the package's reference
-receiver fixture before release.
-
-When the destination does not support parameters, signatures, an API, or a code
-exchange, Audience cannot make it identify the contact. The UI states that limit
-plainly and falls back to an anonymous redirect.
+Both modes show a preview with counts before execution, **unsubscribe** (never
+delete), and record a consent event `unsubscribed_via_sync` with source note and
+admin user. Unknown addresses in the input are ignored and reported.
 
 ## Filament information architecture
-
-The plugin registers one navigation group:
 
 ```text
 Kontakte & Angebote
 ├── Übersicht
 ├── Kontakte
-├── Listen
-├── Angebote
-├── Auslieferungen
-└── Verbindungen
+├── Listen          (each list has an "Angebote" section, export, Abmeldungen abgleichen)
+├── Angebote        (all offers across lists)
+└── Auslieferungen
 ```
 
-Audience defines Laravel policy abilities for viewing the module, managing
-contacts/lists, managing offers, exporting contacts, viewing deliveries, mapping
-sensitive fields, and managing connections/secrets. The host application maps
-those abilities to its roles; Audience does not require Filament Shield.
-`Verbindungen` is visible only to users authorized to manage integration
-credentials. Other offer editors may select active connections, but only users
-with the sensitive-mapping ability may place email or other direct PII in URL
-parameters.
+### Offer workflow
 
-### Offer creation workflow
+Default path: inside a list → **Neues Angebot** → title, upload PDF (or choose
+target) → save → copy link. Everything else is collapsed:
 
-The offer form uses progressive disclosure:
+1. Grundlagen: title, key, active, description.
+2. Liste & Einwilligung: list and consent mode with explanation.
+3. Was wird ausgeliefert?: file, internal destination, external link.
+4. Nach der Bestätigung: access lifetime, delivery mail, button text.
+5. Datenübergabe: only for external links (anonymous or parameter mapping).
+6. Texte & Sprachen: overrides.
+7. Veröffentlichen: automatic page link (copy), allowed source values, tag for
+   manual embedding, preview, send test mail, Core usage discovery.
 
-1. **Grundlagen:** title, generated key, active state, description.
-2. **Kontakt & Einwilligung:** choose claim-only, optional-newsletter, or the
-   advanced required-newsletter mode; choose a list where applicable and an
-   optional default source tag.
-3. **Was wird ausgeliefert?:** file upload, internal destination, or external
-   redirect.
-4. **Nach der Bestätigung:** immediate result, delivery email, link lifetime,
-   and button text.
-5. **Datenübergabe:** hidden for file/internal delivery; anonymous, parameter
-   mapping, or prepared connection for external delivery.
-6. **Texte & Sprachen:** sensible localized defaults with optional overrides.
-7. **Einbauen:** preview, send-test flow, copyable tag, Plugin Tag instructions,
-   and saved usages from Section Engine Core.
-
-The default path asks only for title, consent mode, and content/target. Advanced
-copy, identity mapping, lifetimes, and connection choices stay collapsed until
-needed.
+**"Neue Folge aus diesem Angebot"** duplicates an offer (list, mode, copy,
+settings) and only asks for title and new file/target — for series such as one PDF
+per video episode.
 
 ### Self-service requirements
 
-- Keys are generated from titles, validated, and editable before first use.
-- File uploads use clear type/size validation and show the stored filename.
-- Every destination has a preview and a synthetic-data test.
-- Active offers appear automatically in Section Engine's Plugin Tag picker.
-- The offer detail shows live, draft, archived, library, and token usages through
-  Core usage discovery.
-- Destructive actions show their effect on active embeds and existing claims.
-- Editor preview renders a disabled but representative form.
-- All forms and result pages work without JavaScript and remain accessible.
-- Documentation is written for operators first, developers second.
+Generated keys, clear file validation, preview and synthetic test for every
+destination, automatic appearance in the Plugin Tag picker, usage display from
+Core, impact warnings before destructive actions, JavaScript-free accessible forms
+and result pages, operator-first documentation.
 
-## Security and privacy design
+## Security and privacy
 
-- Email and internal database IDs never appear in generated URLs by default.
-- Direct PII query mapping is an explicit advanced escape hatch with a visible
-  warning and audit metadata.
-- Confirmation, access, and handoff verifiers are high-entropy random values;
-  only hashes are stored. They expire, are scoped to one purpose, and are
-  consumed where the flow requires single use.
-- GET never changes consent state or triggers irreversible fulfilment. POST
-  confirmation performs state changes. Mail-scanner opens remain harmless.
-- Private files live outside a public executable path. Downloads validate the
-  claim and return safe content headers.
-- External target configuration accepts only HTTP(S), is protected by Filament
-  authorization, and is never taken from visitor input.
-- Server-to-server calls have explicit connect/request timeouts, bounded retries,
-  sanitized error reporting, and test fakes.
-- Connection secrets use encrypted storage and are hidden from serialization and
-  ordinary editors.
-- Public endpoints are rate-limited and retain the current anti-enumeration,
-  CSRF, honeypot, and minimum-fill protections.
-- Sensitive result pages use private/no-store caching and an appropriate
-  referrer policy.
-- Erasing a contact removes operational claims, access grants, deliveries, and
-  handoffs through deliberate cascades. The configured evidence policy separately
-  controls list-consent and claim-confirmation proof: delete it, or detach and
-  minimize it for a defined retention period. Retained evidence remains
-  pseudonymous data and is not described as anonymous. Package documentation
-  explains the choices without presenting legal advice.
+- Email and internal IDs never appear in generated URLs by default.
+- **Email in external URLs** requires both: config flag
+  `audience.allow_personal_data_in_urls` (default `false`) and the Laravel gate
+  `audience.map-personal-data` (default: allowed for every backend user once the
+  flag is on; host apps may override it). When enabled, selecting the field shows a
+  persistent warning and requires acknowledgement; the mapping is audited.
+- All verifiers/tokens are high-entropy, hash-only, purpose-scoped and expiring.
+- GET never changes state; POST confirms.
+- Private files only on non-public disks; downloads validate the access token.
+- External targets are editor-configured HTTPS only, never visitor input.
+- Rate limits, anti-enumeration, CSRF, honeypot, minimum fill time retained;
+  per-address resend cooldown added.
+- Result and access pages use private/no-store caching and a strict referrer policy.
+- **Erasure (default):** deletes contact, subscriptions, consent events, claims,
+  deliveries and access tokens.
+  **Optional suppression entry:** if enabled in config, a keyed hash of the email
+  is kept so the address is not re-added by sync or accidental re-entry; it holds
+  no other data. Documentation explains the options without legal advice.
+- **Unsubscribe:** proof is retained and anonymized after the configured period
+  (existing behaviour).
 
 ## Mail boundaries
 
-Audience sends only transactional messages caused by an individual action:
+Only transactional mail caused by an individual action: confirmation mail,
+delivery mail, optional admin failure notice. Application mailer by default,
+optional package mailer, locale-aware, publishable views, queued.
 
-- list/claim confirmation;
-- confirmed resource delivery;
-- optional operational failure notification to an administrator.
+## Events and extension seams
 
-It never selects a list and sends a campaign. Transactional messages support the
-application mailer, optional package mailer, locale, publishable views, and queues.
+After-commit events: `ContactCreated`, `SubscriptionRequested`,
+`SubscriptionConfirmed`, `SubscriptionUnsubscribed`, `ClaimRequested`,
+`ClaimConfirmed`, `ClaimFulfilled`, `DeliverySucceeded`, `DeliveryFailed`,
+`ContactDeleted`.
 
-The official outbound-newsletter path is CSV export to an operator-chosen mail
-system. Exports include list purpose, subscription state, confirmation and
-unsubscribe timestamps, and the relevant consent snapshot/reference so the
-operator can distinguish usable subscriptions from mere claim contacts. Bulk
-sending remains outside the Audience package; a later adapter or separate
-campaign package may consume the export/events without moving campaign logic
-into Audience.
+Delivery drivers use a package contract so that later packages (secure handoff,
+library, bulk sender) can extend Audience without modifying it. Data needed by a
+later bulk-sending package (list membership, unsubscribe state, unsubscribe URL
+generation) is exposed through a documented service, not only through tables.
 
-## Domain events and extension seams
-
-Events are dispatched only after successful transaction commit and carry the
-smallest useful domain object:
-
-- `ContactCreated`
-- `SubscriptionRequested`
-- `SubscriptionConfirmed`
-- `SubscriptionUnsubscribed`
-- `ClaimRequested`
-- `ClaimConfirmed`
-- `AccessGranted`
-- `DeliverySucceeded`
-- `DeliveryFailed`
-- `ContactDeleted`
-
-Delivery drivers and connection adapters use package contracts. The package
-ships only the drivers promised by this design. Consumer applications can add a
-driver or listen to events without modifying Audience.
-
-If implementation discovers a missing Section Engine Core seam, work stops with
-`BLOCKED_BY_CORE_SEAM: <description>` rather than patching Core from this package
-or adding a private workaround.
+If a missing Core seam is discovered: stop with
+`BLOCKED_BY_CORE_SEAM: <description>`; no private workaround.
 
 ## Retention and observability
 
-- Unconfirmed subscriptions and claims are pruned after configurable periods.
-- Expired handoffs are removed promptly.
-- Unsubscribed consent proof follows the existing configurable anonymization
-  policy.
-- Pending-claim renewal and confirmation-mail cooldowns are observable per offer
-  without exposing full addresses in logs.
-- Delivery history retains operational status without copying unnecessary PII.
-- The dashboard reports requested, confirmed, fulfilled, and failed claims by
-  offer, list, source tag, and source page.
-- Audit views distinguish list consent from offer-claim confirmation and delivery.
+Configurable pruning of unconfirmed subscriptions and claims and expired access
+tokens. Dashboard: requested, confirmed, fulfilled, failed claims by offer, list,
+source tag, and source page. Audit view separates list consent, claim
+confirmation, delivery and sync unsubscribes.
 
-## Documentation deliverables
+## Documentation
 
-- README and installation/replacement guide.
-- Operator guide: lists, contacts, offers, delivery types, insertion, testing,
-  exports, and troubleshooting.
-- External redirect guide explaining anonymous, parameter, and connection modes.
-- Privacy/data inventory and retention guide.
-- CSV/export guide that distinguishes newsletter subscriptions from claim-only
-  contacts.
-- Developer guide for events, delivery drivers, connections, and code redemption.
-- Leibnizer migration checklist kept in the Leibnizer project, not in the generic
-  package documentation.
-- The legacy Newsletter README points to Audience and states its maintenance
-  status.
+README and installation guide; operator guide (lists, offers, consent modes,
+automatic pages, series, export, unsubscribe sync, testing, troubleshooting);
+external link guide; privacy/data inventory and retention guide; developer guide
+(events, delivery drivers, extension points). Consumer-specific checklists stay in
+the consumer projects. Legacy Newsletter README points to Audience.
 
-## Rollout sequence
+## Rollout
 
-1. Freeze and tag the existing Newsletter baseline at v1.4.0.
-2. Rebrand the working repository and port every existing test before adding
-   behaviour.
-3. Prove feature parity for pure newsletter signup under Audience.
-4. Add offers, claims, access grants, private-file/internal delivery, and the
-   `leadmagnet` Live Tag provider.
+1. Tag Newsletter v1.4.0 as frozen baseline (no further fixes).
+2. Rebrand the repository and port every existing test before new behaviour.
+3. Prove parity of pure list signup under Audience.
+4. Add offers, consent modes, claims, fulfilment/access, private file and internal
+   delivery, `leadmagnet` provider, automatic offer pages.
 5. Add external anonymous and parameterized redirects.
-6. Add the connection/handoff contract, reference receiver fixture, and generic
-   redemption flow.
-7. Replace Newsletter with Audience in Leibnizer development; update provider,
-   setup command, config, styles, and package references while keeping existing
-   newsletter tags functional.
-8. Run the complete package and Leibnizer verification matrices and perform
-   real mail, file, internal-page, and redirect smoke tests in a non-production
-   environment.
-9. Replace the package in Leibnizer live, verify, and only then remove obsolete
-   Newsletter tables and archive the legacy repository.
-10. Install Audience in Camindu and build its first real lead magnet as the first
-    product-use test outside Leibnizer.
+6. Add list export and "Abmeldungen abgleichen".
+7. Package verification matrix plus real mail, file, page and redirect smoke tests
+   in a non-production environment.
+8. Install Audience in Camindu and build the first real lead magnet.
+9. Switch Leibnizer to Audience by fresh installation (transfer contacts via CSV if
+   any), verify, remove old tables, archive the legacy repository.
 
 ## Acceptance criteria
 
-- A non-technical editor can create and publish a PDF lead magnet without editing
-  code, configuration, or a database.
-- An active offer is insertable from an ordinary Section Engine Smart/HTML
-  Section or Live Token editor and is discoverable from the offer admin screen.
-- A new contact can confirm a claim and receive the promised resource without
-  being silently subscribed to a newsletter.
-- Optional newsletter consent is separate and unselected by default; the
-  advanced required-newsletter mode requires an operator acknowledgement.
-- An already confirmed contact can request another resource without altering the
-  original consent proof and without duplicate delivery.
-- An unsubscribed contact can receive a claim-only resource; resubscription
-  always requires a fresh, explicit list double opt-in.
-- Private files are not accessible through a stable public path.
-- External redirects work anonymously, with explicit mapped parameters, and
-  through a prepared single-use handoff connection.
-- Raw email is never added to a URL unless an authorized editor explicitly maps
-  it after a warning.
-- Repeated clicks may reuse an unexpired access grant but cannot duplicate grant
-  issuance, mail delivery, consent changes, or handoff redemption.
-- Pure Newsletter behaviour from v1.4.0 remains covered and works from Audience.
-- Audience installs with Section Engine Core and Filament alone; Editorial is
-  absent from its dependency graph and testbench.
-- Leibnizer development and live can move to Audience without preserving test
-  leads or maintaining the old package in parallel.
+- A non-technical editor creates a list and a PDF offer and copies a working link
+  without building a page, editing code, config, or database.
+- "Neue Folge aus diesem Angebot" creates the next offer of a series in one step.
+- An offer is also insertable via Plugin Tag picker and discoverable via Core usages.
+- All three consent modes work and are explained in the UI.
+- A new contact confirms and receives the resource; a contact already confirmed for
+  the offer's list receives a further offer directly by mail without a new click.
+- An unsubscribed contact must re-confirm before a `list_required` resource.
+- Access links work repeatedly until expiry; afterwards re-request works.
+- Repeated clicks and queue retries never fulfil a claim twice.
+- Private files are never reachable through a stable public path.
+- Email never appears in an external URL unless the config flag is enabled and the
+  editor acknowledged the warning.
+- List export and both unsubscribe-sync modes work with preview, and never delete.
+- Newsletter v1.4.0 behaviour is covered and works from Audience.
+- Audience installs with Section Engine Core and Filament only; Editorial is absent
+  from dependencies and testbench.
 
-## Independent review disposition
+## Later (explicitly out of 1.0, foundations must allow it)
 
-Claude independently reviewed this design on 2026-11-18 in the dedicated
-Section Engine project chat **Designprüfung Section Engine Audience**. The review
-identified ten architecture questions. This revision resolves them as follows:
+- Separate bulk/drip sending package with pluggable transports.
+- Download library for verified contacts.
+- Cookie-based recognition of known contacts.
+- Prepared connections with single-use server-to-server handoff.
+- Files from Core's asset manager once Core offers private areas.
+- Access-protected internal pages (requires a Core seam).
+- Roles/permissions beyond the config flag and gate.
+- Mailer API synchronization (e.g. unsubscribe webhooks).
 
-1. claim confirmation and newsletter consent are separate, with claim-only,
-   optional-newsletter, and explicitly acknowledged required-newsletter modes;
-2. once-only fulfilment is separated from repeatable time-limited access;
-3. an internal destination is explicitly public in 1.0, not a false content gate;
-4. erasure and evidence retention use an explicit detach/minimize-or-delete policy;
-5. CSV export is the official outbound path and bulk sending stays outside Audience;
-6. one pending claim is renewed with cooldown protection; later requests create
-   distinct claims;
-7. Laravel policy abilities separate ordinary offer editing, PII mapping, exports,
-   and connection-secret management without a Shield dependency;
-8. the generic handoff remains in 1.0 and is proven with a reference receiver and
-   contract tests rather than an invented provider claim;
-9. Leibnizer development and live were verified as the two controlled v1.4.0
-   consumers, so the replacement rollout remains necessary; and
-10. Audience 1.0 has no runtime license enforcement.
+## Builder calls left open
 
-## Builder calls intentionally left open
-
-The implementation plan may choose exact class/file boundaries, index order,
-Filament component composition, enum backing values, queue names, route names,
-and test-file partitioning as long as it preserves this design. It may also
-choose whether delivery records are immutable rows per attempt or one aggregate
-row plus append-only attempts, provided idempotency and auditability remain clear.
-
+Class/file boundaries, indexes, Filament composition, enum values, queue and route
+names, test partitioning, delivery record shape, and the exact `list_optional`
+direct-delivery ordering — as long as this design is preserved.
