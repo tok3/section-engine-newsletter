@@ -84,13 +84,22 @@ final readonly class RequestClaim
                     'confirmed_ip' => $direct ? $proof->ip : null,
                     'confirmed_user_agent' => $direct ? $proof->userAgent : null,
                 ]);
-            } elseif (! $withinCooldown) {
+            } elseif ($direct) {
+                $claim->forceFill([
+                    'status' => ClaimStatus::Confirmed,
+                    'confirmation_token_hash' => null,
+                    'confirmation_expires_at' => null,
+                    'confirmed_at' => $now,
+                    'confirmed_ip' => $proof->ip,
+                    'confirmed_user_agent' => $proof->userAgent,
+                ])->save();
+            } elseif ($verifier !== null) {
                 $claim->forceFill([
                     'source_page_id' => $input->sourcePageId,
                     'source_url' => $input->sourceUrl,
                     'locale' => $input->locale,
                     'source_tag' => $input->sourceTag ?: $offer->default_source_tag,
-                    'confirmation_token_hash' => ClaimVerifier::hash((string) $verifier),
+                    'confirmation_token_hash' => ClaimVerifier::hash($verifier),
                     'confirmation_expires_at' => now()->addHours((int) config('audience.confirmation_ttl_hours')),
                     'requested_at' => $now,
                     'requested_ip' => $proof->ip,

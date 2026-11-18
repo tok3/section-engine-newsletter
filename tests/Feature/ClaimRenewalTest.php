@@ -4,12 +4,14 @@ namespace Tok3\SectionEngineAudience\Tests\Feature;
 
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tok3\SectionEngineAudience\Actions\Claims\ConfirmClaim;
 use Tok3\SectionEngineAudience\Actions\Claims\RequestClaim;
 use Tok3\SectionEngineAudience\Data\OfferRequestData;
 use Tok3\SectionEngineAudience\Data\RequestProof;
 use Tok3\SectionEngineAudience\Enums\ClaimStatus;
 use Tok3\SectionEngineAudience\Mail\ConfirmClaimMail;
+use Tok3\SectionEngineAudience\Models\NewsletterList;
 use Tok3\SectionEngineAudience\Models\Offer;
 use Tok3\SectionEngineAudience\Tests\TestCase;
 
@@ -87,5 +89,44 @@ class ClaimRenewalTest extends TestCase
         $this->assertCount(1, $claims->pluck('id')->unique());
         $this->assertDatabaseCount('section_engine_audience_claims', 1);
         Mail::assertQueued(ConfirmClaimMail::class, 1);
+    }
+
+    /** @return array<string, array{bool}> */
+    public static function directDeliveryTimings(): array
+    {
+        return [
+            'inside cooldown' => [false],
+            'after cooldown' => [true],
+        ];
+    }
+
+    #[DataProvider('directDeliveryTimings')]
+    public function test_pending_claim_is_fulfilled_when_another_offer_has_since_confirmed_the_shared_list(bool $afterCooldown): void
+    {
+        Mail::fake();
+        Queue::fake();
+        config(['audience.queue' => 'sync', 'audience.claim_resend_cooldown_minutes' => 10]);
+        $list = NewsletterList::factory()->create();
+        $firstOffer = Offer::factory()->create(['list_id' => $list->id, 'key' => 'episode-one']);
+        $secondOffer = Offer::factory()->create(['list_id' => $list->id, 'key' => 'episode-two']);
+        $input = new OfferRequestData('shared-list@example.org', 'en', null, 'https://example.org/source', null, true, 'I consent');
+        $proof = new RequestProof('192.0.2.34', 'Shared list browser');
+
+        $first = app(RequestClaim::class)->handle($firstOffer, $input, $proof);
+        $second = app(RequestClaim::class)->handle($secondOffer, $input, $proof);
+        $secondVerifier = Mail::queued(ConfirmClaimMail::class)->last()->verifier;
+        app(ConfirmClaim::class)->handle($second->claim, $secondVerifier, $proof);
+        if ($afterCooldown) {
+            $this->travel(11)->minutes();
+        }
+
+        $renewed = app(RequestClaim::class)->handle($firstOffer, $input, $proof);
+
+        $this->assertSame($first->claim->id, $renewed->claim->id);
+        $this->assertSame(ClaimStatus::Fulfilled, $renewed->claim->fresh()->status);
+        $this->assertNotNull($renewed->access);
+        $this->assertNull($renewed->claim->fresh()->confirmation_token_hash);
+        $this->assertNull($renewed->claim->fresh()->confirmation_expires_at);
+        $this->assertSame(1, $renewed->claim->events()->where('type', 'confirmed_via_existing_proof')->count());
     }
 }
