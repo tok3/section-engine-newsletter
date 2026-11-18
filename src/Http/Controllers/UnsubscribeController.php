@@ -21,7 +21,7 @@ class UnsubscribeController
             'buttonLabel' => __('section-engine-audience::newsletter.unsubscribe', [], $subscription->source_locale),
         ])->render();
 
-        return $themePage->make($title, $html, $subscription->source_locale, ['robots' => 'noindex, nofollow']);
+        return $this->secure($themePage->make($title, $html, $subscription->source_locale, ['robots' => 'noindex, nofollow']));
     }
 
     public function unsubscribe(Request $request, Subscription $subscription, UnsubscribeSubscription $service, ThemePageResponse $themePage, SafeSourceUrl $safeSourceUrl): Response
@@ -51,6 +51,15 @@ class UnsubscribeController
             'returnLabel' => __('section-engine-audience::newsletter.return_to_site', [], $subscription->source_locale),
         ])->render();
 
-        return $themePage->make($title, $html, $subscription->source_locale, ['robots' => 'noindex, nofollow']);
+        return $this->secure($themePage->make($title, $html, $subscription->source_locale, ['robots' => 'noindex, nofollow']));
+    }
+
+    private function secure(Response $response): Response
+    {
+        $response->headers->set('Cache-Control', 'no-store, private');
+        $response->headers->set('Referrer-Policy', 'no-referrer');
+        $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
+
+        return $response;
     }
 }

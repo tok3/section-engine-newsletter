@@ -223,7 +223,14 @@ class ConfirmationTest extends SubscribeTest
         $this->postJson('/audience/subscribe', $this->formPayload())->assertOk();
         $mail = Mail::sent(ConfirmSubscriptionMail::class)->first();
         $url = '/audience/confirm/'.$mail->subscriptionId.'/'.$mail->token;
-        $this->get($url)->assertOk()->assertSee('data-test-theme-layout', false)->assertSee('<meta name="robots" content="noindex, nofollow">', false)->assertSee('method="post"', false);
+        $this->get($url)
+            ->assertOk()
+            ->assertHeader('Cache-Control', 'no-store, private')
+            ->assertHeader('Referrer-Policy', 'no-referrer')
+            ->assertHeader('X-Robots-Tag', 'noindex, nofollow')
+            ->assertSee('data-test-theme-layout', false)
+            ->assertSee('<meta name="robots" content="noindex, nofollow">', false)
+            ->assertSee('method="post"', false);
         $this->assertSame(SubscriptionStatus::Pending, Subscription::first()->status);
         $this->withServerVariables(['REMOTE_ADDR' => '2001:db8::9'])->withHeader('User-Agent', 'Confirm browser')->post($url)
             ->assertRedirect('http://localhost/example#newsletter-news')->assertSessionHas('section-engine-audience.confirmed', 'news');
@@ -277,7 +284,14 @@ class ConfirmationTest extends SubscribeTest
     {
         foreach (['https://elsewhere.example/articles', null] as $sourceUrl) {
             [, $url] = $this->confirmation($sourceUrl);
-            $this->post($url)->assertOk()->assertSee('data-test-theme-layout', false)->assertSee('Subscription confirmed')->assertSee('From now on you will get the newsletter by email.');
+            $this->post($url)
+                ->assertOk()
+                ->assertHeader('Cache-Control', 'no-store, private')
+                ->assertHeader('Referrer-Policy', 'no-referrer')
+                ->assertHeader('X-Robots-Tag', 'noindex, nofollow')
+                ->assertSee('data-test-theme-layout', false)
+                ->assertSee('Subscription confirmed')
+                ->assertSee('From now on you will get the newsletter by email.');
         }
     }
 

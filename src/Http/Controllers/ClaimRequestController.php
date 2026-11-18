@@ -33,11 +33,22 @@ final class ClaimRequestController
             'message' => __('section-engine-audience::offers.request_success'),
         ];
         if ($request->expectsJson()) {
-            return response()->json($payload)->header('Cache-Control', 'no-store, private');
+            return response()->json($payload)
+                ->header('Cache-Control', 'no-store, private')
+                ->header('Referrer-Policy', 'no-referrer')
+                ->header('X-Robots-Tag', 'noindex, nofollow');
         }
 
         $target = $safeSourceUrl->get((string) $request->offerContext['url']) ?? url('/');
+        $instance = (int) $request->offerContext['instance'];
+        $anchor = 'leadmagnet-'.$model->key.($instance === 0 ? '' : '-'.$instance);
 
-        return redirect()->to($target)->with('section-engine-audience.claim.'.(string) $request->offerContext['form_id'], $payload);
+        return redirect()->to(preg_replace('/#.*$/', '', $target).'#'.$anchor)
+            ->with('section-engine-audience.claim.'.(string) $request->offerContext['form_id'], $payload + ['context' => $request->offerContext])
+            ->withHeaders([
+                'Cache-Control' => 'no-store, private',
+                'Referrer-Policy' => 'no-referrer',
+                'X-Robots-Tag' => 'noindex, nofollow',
+            ]);
     }
 }

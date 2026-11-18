@@ -8,9 +8,18 @@ use Tok3\SectionEngineAudience\Http\Controllers\AccessController;
 use Tok3\SectionEngineAudience\Http\Controllers\ClaimConfirmationController;
 use Tok3\SectionEngineAudience\Http\Controllers\ClaimRequestController;
 use Tok3\SectionEngineAudience\Http\Controllers\ConfirmController;
+use Tok3\SectionEngineAudience\Http\Controllers\OfferPageController;
 use Tok3\SectionEngineAudience\Http\Controllers\ProofController;
 use Tok3\SectionEngineAudience\Http\Controllers\SubscribeController;
 use Tok3\SectionEngineAudience\Http\Controllers\UnsubscribeController;
+
+Route::middleware('web')
+    ->prefix(trim((string) config('audience.offer_page_prefix', 'angebot'), '/'))
+    ->name('section-engine-audience.offer-page.')
+    ->group(function (): void {
+        Route::get('{list}/{offer}', [OfferPageController::class, 'listed'])->name('listed');
+        Route::get('{offer}', [OfferPageController::class, 'unlisted'])->name('unlisted');
+    });
 
 Route::middleware('web')->prefix(trim(config('audience.route_prefix', 'audience'), '/'))->name('section-engine-audience.')->group(function (): void {
     Route::get('access/{token}', AccessController::class)->name('access');

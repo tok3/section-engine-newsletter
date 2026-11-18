@@ -58,7 +58,7 @@ class AccessLinkTest extends TestCase
             ->assertSee('data-test-theme-layout', false)
             ->assertSee('<meta name="robots" content="noindex, nofollow">', false)
             ->assertSee('Request this offer again')
-            ->assertSee('/audience/angebot/inventory-check', false);
+            ->assertSee('/angebot/inventory-check', false);
 
         $this->assertPrivateAccessHeaders($response);
     }

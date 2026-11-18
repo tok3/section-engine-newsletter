@@ -49,6 +49,9 @@ return [
     'claim_expired' => 'Dieser Bestätigungslink ist abgelaufen.',
     'claim_invalid_title' => 'Ungültige Bestätigung',
     'claim_invalid' => 'Dieser Bestätigungslink ist ungültig.',
+    'preview' => 'Angebotsvorschau: :offer',
+    'required_consent_label' => 'Ich stimme zu und fordere dieses Angebot an.',
+    'optional_consent_label' => 'Ich möchte zusätzlich diese Liste abonnieren.',
     'copy' => ['heading' => 'Überschrift', 'intro' => 'Einleitung', 'cta' => 'Formular-Button', 'consent_text' => 'Einwilligungstext', 'confirmation_subject' => 'Bestätigungsbetreff', 'confirmation_intro' => 'Bestätigungstext', 'result_text' => 'Ergebnistext', 'delivery_subject' => 'Auslieferungsbetreff', 'delivery_intro' => 'Auslieferungstext', 'button_text' => 'Ressourcen-Button'],
     'defaults' => ['heading' => 'Angebot anfordern', 'intro' => 'Trage deine E-Mail-Adresse ein, um dieses Angebot zu erhalten.', 'cta' => 'Angebot anfordern', 'confirmation_subject' => 'Bitte bestätige deine Anfrage', 'delivery_subject' => 'Dein angefordertes Angebot', 'button_text' => 'Angebot öffnen'],
     'validation' => [

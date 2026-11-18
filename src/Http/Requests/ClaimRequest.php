@@ -3,6 +3,7 @@
 namespace Tok3\SectionEngineAudience\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Validation\Validator;
 use Tok3\SectionEngineAudience\Data\OfferRequestData;
@@ -70,6 +71,31 @@ final class ClaimRequest extends FormRequest
                 $validator->errors()->add('context', __('section-engine-audience::offers.invalid_form'));
             }
         });
+    }
+
+    protected function failedValidation(\Illuminate\Contracts\Validation\Validator $validator): void
+    {
+        if ($this->expectsJson() || $this->offerContext === []) {
+            parent::failedValidation($validator);
+        }
+
+        $offer = (string) ($this->offerContext['offer'] ?? $this->route('offer'));
+        $instance = (int) ($this->offerContext['instance'] ?? 0);
+        $anchor = 'leadmagnet-'.$offer.($instance === 0 ? '' : '-'.$instance);
+        $target = preg_replace('/#.*$/', '', (string) $this->offerContext['url']).'#'.$anchor;
+        throw new HttpResponseException(
+            redirect()->to($target)
+                ->with('section-engine-audience.claim.'.(string) $this->offerContext['form_id'], [
+                    'context' => $this->offerContext,
+                    'errors' => $validator->errors()->toArray(),
+                    'email' => $this->input('email'),
+                ])
+                ->withHeaders([
+                    'Cache-Control' => 'no-store, private',
+                    'Referrer-Policy' => 'no-referrer',
+                    'X-Robots-Tag' => 'noindex, nofollow',
+                ]),
+        );
     }
 
     public function offerData(): OfferRequestData

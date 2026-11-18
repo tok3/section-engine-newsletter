@@ -54,14 +54,14 @@ class ConfirmController
             'confirmLabel' => __('section-engine-audience::newsletter.confirm_button', [], $subscription->source_locale),
         ])->render();
 
-        return $themePage->make(
+        return $this->secure($themePage->make(
             $expired
                 ? __('section-engine-audience::newsletter.expired_title', [], $subscription->source_locale)
                 : __('section-engine-audience::newsletter.confirm_title', [], $subscription->source_locale),
             $html,
             $subscription->source_locale,
             ['status' => $expired ? 410 : 200, 'robots' => 'noindex, nofollow'],
-        );
+        ));
     }
 
     public function confirm(Request $request, Subscription $subscription, string $token, ThemePageResponse $themePage, SafeSourceUrl $safeSourceUrl): Response|RedirectResponse
@@ -117,11 +117,20 @@ class ConfirmController
 
     private function resultPage(ThemePageResponse $themePage, string $title, string $message, string $locale, int $status = 200): Response
     {
-        return $themePage->make(
+        return $this->secure($themePage->make(
             $title,
             view('section-engine-audience::pages.result', compact('title', 'message'))->render(),
             $locale,
             ['status' => $status, 'robots' => 'noindex, nofollow'],
-        );
+        ));
+    }
+
+    private function secure(Response $response): Response
+    {
+        $response->headers->set('Cache-Control', 'no-store, private');
+        $response->headers->set('Referrer-Policy', 'no-referrer');
+        $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
+
+        return $response;
     }
 }

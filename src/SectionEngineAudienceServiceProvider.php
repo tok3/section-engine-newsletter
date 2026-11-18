@@ -11,6 +11,7 @@ use Spatie\LaravelPackageTools\PackageServiceProvider;
 use Tok3\SectionEngine\Support\LiveTagRegistry;
 use Tok3\SectionEngineAudience\Console\PruneCommand;
 use Tok3\SectionEngineAudience\Http\Middleware\PrivateNewsletterFeedback;
+use Tok3\SectionEngineAudience\LiveTags\LeadMagnetLiveTagProvider;
 use Tok3\SectionEngineAudience\LiveTags\NewsletterLiveTagProvider;
 
 class SectionEngineAudienceServiceProvider extends PackageServiceProvider
@@ -29,5 +30,6 @@ class SectionEngineAudienceServiceProvider extends PackageServiceProvider
         ]);
         $this->callAfterResolving(Schedule::class, fn ($schedule) => $schedule->command('section-engine-audience:prune')->daily());
         app(LiveTagRegistry::class)->register(NewsletterLiveTagProvider::class);
+        app(LiveTagRegistry::class)->register(LeadMagnetLiveTagProvider::class);
     }
 }

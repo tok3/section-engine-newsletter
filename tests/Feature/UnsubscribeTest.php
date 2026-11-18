@@ -14,10 +14,21 @@ class UnsubscribeTest extends SubscribeTest
     {
         $subscription = Subscription::factory()->create(['status' => 'confirmed', 'source_url' => 'http://localhost/articles']);
         $url = URL::signedRoute('section-engine-audience.unsubscribe.show', ['subscription' => $subscription]);
-        $this->get($url)->assertOk()->assertSee('data-test-theme-layout', false)->assertSee('<meta name="robots" content="noindex, nofollow">', false)->assertSee('method="post"', false);
+        $this->get($url)
+            ->assertOk()
+            ->assertHeader('Cache-Control', 'no-store, private')
+            ->assertHeader('Referrer-Policy', 'no-referrer')
+            ->assertHeader('X-Robots-Tag', 'noindex, nofollow')
+            ->assertSee('data-test-theme-layout', false)
+            ->assertSee('<meta name="robots" content="noindex, nofollow">', false)
+            ->assertSee('method="post"', false);
         $this->assertSame(SubscriptionStatus::Confirmed, $subscription->fresh()->status);
         $this->withServerVariables(['REMOTE_ADDR' => '2001:db8::77'])->withHeader('User-Agent', 'Unsubscribe browser')->post($url)
-            ->assertOk()->assertSee('data-test-theme-layout', false)->assertSee('<meta name="robots" content="noindex, nofollow">', false)
+            ->assertOk()
+            ->assertHeader('Cache-Control', 'no-store, private')
+            ->assertHeader('Referrer-Policy', 'no-referrer')
+            ->assertHeader('X-Robots-Tag', 'noindex, nofollow')
+            ->assertSee('data-test-theme-layout', false)->assertSee('<meta name="robots" content="noindex, nofollow">', false)
             ->assertSee('href="http://localhost/articles"', false);
         $this->assertSame(SubscriptionStatus::Unsubscribed, $subscription->fresh()->status);
         $this->assertDatabaseHas('section_engine_audience_events', ['type' => 'unsubscribed', 'ip' => '2001:db8::77', 'user_agent' => 'Unsubscribe browser']);

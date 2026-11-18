@@ -39,7 +39,7 @@ final class AccessController
         $claim = $grant->claim;
         $offerPath = implode('/', array_map(
             fn (string $part): string => trim($part, '/'),
-            [(string) config('audience.route_prefix', 'audience'), (string) config('audience.offer_page_prefix', 'angebot'), $claim->offer_key_snapshot],
+            [(string) config('audience.offer_page_prefix', 'angebot'), $claim->offer_key_snapshot],
         ));
         $html = view('section-engine-audience::pages.access-expired', [
             'message' => __('section-engine-audience::offers.access_expired', [], $claim->locale),

@@ -2,20 +2,17 @@
 
 namespace Tok3\SectionEngineAudience\LiveTags;
 
-use Illuminate\Http\Request;
 use Tok3\SectionEngine\Contracts\LiveTagProvider;
 use Tok3\SectionEngine\Support\LiveTag;
 use Tok3\SectionEngine\Support\LiveTokenRenderContext;
 use Tok3\SectionEngineAudience\Http\Middleware\PrivateNewsletterFeedback;
 use Tok3\SectionEngineAudience\Models\NewsletterList;
+use Tok3\SectionEngineAudience\Support\FormAssets;
 use Tok3\SectionEngineAudience\Support\FormContext;
 use Tok3\SectionEngineAudience\Support\ListTextDefaults;
 
 class NewsletterLiveTagProvider implements LiveTagProvider
 {
-    /** @var \WeakMap<Request, array{script: bool, styles: bool}>|null */
-    private static ?\WeakMap $assets = null;
-
     public function prefix(): string
     {
         return 'newsletter';
@@ -35,14 +32,7 @@ class NewsletterLiveTagProvider implements LiveTagProvider
         }
         $variants = config('audience.views.variants');
         $variant = array_key_exists($tag->option('variant', 'default'), $variants) ? $tag->option('variant', 'default') : 'default';
-        $assets = self::$assets ??= new \WeakMap;
-        $state = $assets[request()] ?? ['script' => false, 'styles' => false];
-        $includeScript = ! $context->editorPreview && ! $state['script'];
-        $includeStyles = (bool) config('audience.styles', true) && ! $state['styles'];
-        $assets[request()] = [
-            'script' => $state['script'] || $includeScript,
-            'styles' => $state['styles'] || $includeStyles,
-        ];
+        ['includeScript' => $includeScript, 'includeStyles' => $includeStyles] = app(FormAssets::class)->consume($context->editorPreview);
         if (! $context->editorPreview && session('section-engine-audience.confirmed') === $list->key) {
             return view('section-engine-audience::form.confirmed', [
                 'locale' => $context->locale,
