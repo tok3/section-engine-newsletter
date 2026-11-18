@@ -16,6 +16,7 @@ return [
     'resend_cooldown_minutes' => 10,
     'claim_resend_cooldown_minutes' => 10,
     'access_lifetime_days' => 7,
+    'delivery_lease_minutes' => 10,
     'offer_page_prefix' => 'angebot',
     'source_parameter' => 'quelle',
     'source_pattern' => null,

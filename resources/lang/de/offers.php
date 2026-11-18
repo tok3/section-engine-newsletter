@@ -31,6 +31,10 @@ return [
     'test_mail_text' => 'Dies ist die Vorschau für „:offer“.',
     'test_mail_button' => 'Synthetischen Testlink öffnen',
     'test_mail_synthetic' => 'Diese Testmail enthält keine echten Kontaktdaten.',
+    'delivery_intro' => 'Dein angefordertes Angebot „:offer“ ist bereit.',
+    'access_expired_title' => 'Zugriff abgelaufen',
+    'access_expired' => 'Dieser Zugriffslink ist abgelaufen.',
+    'request_again' => 'Angebot erneut anfordern',
     'copy' => ['heading' => 'Überschrift', 'intro' => 'Einleitung', 'cta' => 'Formular-Button', 'consent_text' => 'Einwilligungstext', 'confirmation_subject' => 'Bestätigungsbetreff', 'confirmation_intro' => 'Bestätigungstext', 'result_text' => 'Ergebnistext', 'delivery_subject' => 'Auslieferungsbetreff', 'delivery_intro' => 'Auslieferungstext', 'button_text' => 'Ressourcen-Button'],
     'defaults' => ['heading' => 'Angebot anfordern', 'intro' => 'Trage deine E-Mail-Adresse ein, um dieses Angebot zu erhalten.', 'cta' => 'Angebot anfordern', 'confirmation_subject' => 'Bitte bestätige deine Anfrage', 'delivery_subject' => 'Dein angefordertes Angebot', 'button_text' => 'Angebot öffnen'],
     'validation' => [

@@ -6,11 +6,14 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
+use Tok3\SectionEngineAudience\Enums\ClaimStatus;
 use Tok3\SectionEngineAudience\Events\ContactDeleted;
 use Tok3\SectionEngineAudience\Events\SubscriptionConfirmed;
 use Tok3\SectionEngineAudience\Events\SubscriptionRequested;
 use Tok3\SectionEngineAudience\Events\SubscriptionUnsubscribed;
 use Tok3\SectionEngineAudience\Mail\ConfirmSubscriptionMail;
+use Tok3\SectionEngineAudience\Models\AccessGrant;
+use Tok3\SectionEngineAudience\Models\Claim;
 use Tok3\SectionEngineAudience\Models\Subscription;
 use Tok3\SectionEngineAudience\Models\SubscriptionEvent;
 
@@ -68,6 +71,29 @@ class RetentionTest extends SubscribeTest
         $this->assertNull($event->fresh()->user_agent);
         $this->assertSame($snapshot, $subscription->fresh()->consent_text_snapshot);
         $this->assertNotNull($recent->fresh()->ip);
+    }
+
+    public function test_prune_removes_only_due_unconfirmed_claims_and_expired_access_grants(): void
+    {
+        $oldPending = Claim::factory()->create(['requested_at' => now()->subDays(31)]);
+        $freshPending = Claim::factory()->create(['requested_at' => now()->subDays(29)]);
+        $confirmed = Claim::factory()->create([
+            'status' => ClaimStatus::Confirmed,
+            'requested_at' => now()->subDays(90),
+            'confirmed_at' => now()->subDays(89),
+        ]);
+        $dueGrant = AccessGrant::factory()->create(['expires_at' => now()->subDays(31)]);
+        $recentGrant = AccessGrant::factory()->create(['expires_at' => now()->subDays(29)]);
+
+        $this->artisan('section-engine-audience:prune')->assertSuccessful();
+
+        $this->assertNull($oldPending->fresh());
+        $this->assertNotNull($freshPending->fresh());
+        $this->assertNotNull($confirmed->fresh());
+        $this->assertNull($dueGrant->fresh());
+        $this->assertNotNull($recentGrant->fresh());
+        $this->assertSame(ClaimStatus::Expired, $dueGrant->claim->fresh()->status);
+        $this->assertNotNull($dueGrant->claim->fresh()->expired_at);
     }
 
     public function test_prune_is_scheduled_daily(): void

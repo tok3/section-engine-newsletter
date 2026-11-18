@@ -2,6 +2,7 @@
 
 namespace Tok3\SectionEngineAudience\Models;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -10,6 +11,27 @@ use Tok3\SectionEngineAudience\Database\Factories\ClaimFactory;
 use Tok3\SectionEngineAudience\Enums\ClaimStatus;
 use Tok3\SectionEngineAudience\Enums\ConsentMode;
 
+/**
+ * @property int $id
+ * @property int $contact_id
+ * @property int $offer_id
+ * @property int|null $subscription_id
+ * @property ClaimStatus $status
+ * @property string|null $pending_key
+ * @property string $locale
+ * @property string $offer_key_snapshot
+ * @property string $offer_title_snapshot
+ * @property string|null $confirmation_token_hash
+ * @property CarbonImmutable|null $confirmation_expires_at
+ * @property CarbonImmutable $requested_at
+ * @property string|null $fulfilment_key
+ * @property CarbonImmutable|null $fulfilled_at
+ * @property CarbonImmutable|null $expired_at
+ * @property Contact $contact
+ * @property Offer $offer
+ * @property AccessGrant|null $accessGrant
+ * @property Delivery|null $delivery
+ */
 class Claim extends Model
 {
     /** @use HasFactory<ClaimFactory> */

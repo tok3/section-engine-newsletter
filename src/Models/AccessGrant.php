@@ -2,11 +2,20 @@
 
 namespace Tok3\SectionEngineAudience\Models;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Tok3\SectionEngineAudience\Database\Factories\AccessGrantFactory;
 
+/**
+ * @property int $id
+ * @property int $claim_id
+ * @property string $token_hash
+ * @property CarbonImmutable $expires_at
+ * @property CarbonImmutable|null $last_accessed_at
+ * @property Claim $claim
+ */
 class AccessGrant extends Model
 {
     /** @use HasFactory<AccessGrantFactory> */
