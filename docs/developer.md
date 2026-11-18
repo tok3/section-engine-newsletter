@@ -19,6 +19,12 @@ Unter `Tok3\SectionEngineAudience\Events`:
 
 Events werden nach erfolgreichem Transaktions-Commit ausgelöst. Wiederholtes Bestätigen/Abmelden erzeugt keinen weiteren Zustandswechsel. Eine zulässige Pending-Mailwiederholung ist kein neuer Statuswechsel. Listener dürfen personenbezogene Daten nicht unbedacht dauerhaft kopieren; der Löschumfang des Pakets umfasst keine fremden Listener-Daten.
 
+## Listen-Schnittstellen
+
+`ListMembershipReader::confirmed(NewsletterList $list, ?CarbonImmutable $confirmedBefore = null)` liefert bestätigte Mitgliedschaften in begrenzten Datenbank-Chunks als unveränderliche `ListMembership`-DTOs, niemals als Eloquent-Modelle. Der optionale Stichtag ist einschließlich. Die DTO-Felder umfassen Adresse, Status und Zeitpunkte, Herkunft, Sprache, öffentliche Kontakt- und Abonnementreferenz, Ereignisreferenzen sowie einen signierten Abmeldelink. `UnsubscribeUrlGenerator::for()` erzeugt denselben menschenlesbaren, signierten Bestätigungsweg für spätere Versandpakete.
+
+`ListExport::stream()` erzeugt den geschützten, UTF-8-kodierten CSV-Export pro Liste. Er enthält alle Status zur administrativen Nachvollziehbarkeit; Sender verwenden dagegen ausschließlich `ListMembershipReader::confirmed()`. Referenzen wie `subscription:123` und `event:456` sind stabile Domain-Referenzen für den Abgleich mit dem Audience-Nachweis, keine öffentliche Zugriffsberechtigung.
+
 ## Konfiguration
 
 Alle Schlüssel stehen unter `section-engine-audience`:

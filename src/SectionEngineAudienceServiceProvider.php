@@ -11,12 +11,19 @@ use Spatie\LaravelPackageTools\Package;
 use Spatie\LaravelPackageTools\PackageServiceProvider;
 use Tok3\SectionEngine\Support\LiveTagRegistry;
 use Tok3\SectionEngineAudience\Console\PruneCommand;
+use Tok3\SectionEngineAudience\Contracts\ListMembershipReader;
 use Tok3\SectionEngineAudience\Http\Middleware\PrivateNewsletterFeedback;
 use Tok3\SectionEngineAudience\LiveTags\LeadMagnetLiveTagProvider;
 use Tok3\SectionEngineAudience\LiveTags\NewsletterLiveTagProvider;
+use Tok3\SectionEngineAudience\Services\ListAudience;
 
 class SectionEngineAudienceServiceProvider extends PackageServiceProvider
 {
+    public function packageRegistered(): void
+    {
+        $this->app->bind(ListMembershipReader::class, ListAudience::class);
+    }
+
     public function configurePackage(Package $package): void
     {
         $package->name('section-engine-audience')->hasConfigFile('audience')->hasViews()->hasTranslations()->hasRoute('web')->hasMigrations('create_section_engine_audience_tables', 'add_success_text_to_section_engine_audience_lists_table', 'add_last_requested_at_to_section_engine_audience_subscriptions_table', 'create_section_engine_audience_offer_mapping_audits_table')->hasCommand(PruneCommand::class);
