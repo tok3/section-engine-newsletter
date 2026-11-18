@@ -9,5 +9,6 @@
 - Frontend-Formulare sind barrierefrei (Labels, Fehler per `aria-describedby`, Status per `aria-live`, Fokusführung) und funktionieren ohne JavaScript.
 - Jede Produktionsänderung erhält zuerst einen fehlschlagenden Test. Vor jedem Commit laufen die relevanten Tests, vor Abschluss die vollständige Prüfmatrix.
 - Ein Commit pro Plan-Task, Conventional Commits. Kein Push, kein Tag ohne ausdrückliche Anweisung.
+- Ausschließlich im Haupt-Repository `/Users/tobias/Sites/section-engine-newsletter` arbeiten. Für dieses Projekt keine Git-Worktrees anlegen oder verwenden; der Repository-Ordnername `section-engine-newsletter` bleibt bewusst bestehen.
 - Widerspricht der Plan dem Code oder einer Core-Schnittstelle: stoppen und melden, nicht improvisieren.
 - Interne Planungsdokumente unter `docs/superpowers/**` werden nie in öffentliche Dokumentation übernommen.
