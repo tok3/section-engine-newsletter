@@ -22,6 +22,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Tok3\SectionEngine\Support\LiveTagUsageFinder;
 use Tok3\SectionEngineAudience\Enums\ConsentMode;
 use Tok3\SectionEngineAudience\Enums\DeliveryType;
@@ -76,7 +77,7 @@ class OfferResource extends AuthorizedResource
                 ->schema([
                     TextInput::make('title')->label(__('section-engine-audience::admin.name'))->required()->maxLength(255)->live(onBlur: true)
                         ->afterStateUpdated(fn (Set $set, ?string $state): mixed => $set('key', Str::slug((string) $state))),
-                    TextInput::make('key')->label(__('section-engine-audience::admin.key'))->required()->maxLength(255)->regex('/\A[a-z0-9_-]+\z/')->unique(ignoreRecord: true),
+                    TextInput::make('key')->label(__('section-engine-audience::admin.key'))->required()->maxLength(255)->regex('/\A[a-z0-9_-]+\z/')->unique(ignoreRecord: true)->live(onBlur: true),
                     Toggle::make('active')->label(__('section-engine-audience::admin.active'))->helperText(__('section-engine-audience::offers.active_help'))->default(true),
                     Textarea::make('description')->label(__('section-engine-audience::admin.description')),
                 ]),
@@ -85,7 +86,7 @@ class OfferResource extends AuthorizedResource
                 ->schema([
                     Select::make('list_id')->label(__('section-engine-audience::admin.list'))->options(fn () => NewsletterList::query()->where('active', true)->pluck('name', 'id'))->searchable()
                         ->required(fn (Get $get): bool => $get('consent_mode') !== ConsentMode::NoList->value)
-                        ->visible(fn (Get $get): bool => $get('consent_mode') !== ConsentMode::NoList->value),
+                        ->visible(fn (Get $get): bool => $get('consent_mode') !== ConsentMode::NoList->value)->live(),
                     Select::make('consent_mode')->label(__('section-engine-audience::offers.consent_mode'))->options(self::consentModeOptions())
                         ->helperText(__('section-engine-audience::offers.consent_mode_help'))->default(ConsentMode::ListRequired->value)->required()->live(),
                 ]),
@@ -106,7 +107,7 @@ class OfferResource extends AuthorizedResource
                         ->visible(fn (Get $get): bool => $get('delivery_type') === DeliveryType::InternalRedirect->value),
                     TextInput::make('delivery_config.external_url')->label(__('section-engine-audience::offers.delivery_types.external_redirect'))
                         ->url()->required(fn (Get $get): bool => $get('delivery_type') === DeliveryType::ExternalRedirect->value)
-                        ->visible(fn (Get $get): bool => $get('delivery_type') === DeliveryType::ExternalRedirect->value),
+                        ->visible(fn (Get $get): bool => $get('delivery_type') === DeliveryType::ExternalRedirect->value)->live(onBlur: true),
                 ]),
             Section::make(__('section-engine-audience::offers.data_transfer'))
                 ->key('data-transfer-section', isInheritable: false)
@@ -118,11 +119,11 @@ class OfferResource extends AuthorizedResource
                     ])->default(ExternalRedirectMode::Anonymous->value)->required()->live(),
                     Repeater::make('delivery_config.mappings')->label(__('section-engine-audience::offers.external_mappings'))
                         ->schema([
-                            TextInput::make('parameter')->label(__('section-engine-audience::offers.mapping_parameter'))->required()->maxLength(128),
+                            TextInput::make('parameter')->label(__('section-engine-audience::offers.mapping_parameter'))->required()->maxLength(128)->live(onBlur: true),
                             Select::make('source')->label(__('section-engine-audience::offers.mapping_source'))
                                 ->options(fn (): array => app(ExternalMappingConfiguration::class)->sourceOptions())->required()->live(),
                             TextInput::make('value')->label(__('section-engine-audience::offers.mapping_value'))
-                                ->visible(fn (Get $get): bool => $get('source') === ExternalMappingSource::Fixed->value),
+                                ->visible(fn (Get $get): bool => $get('source') === ExternalMappingSource::Fixed->value)->live(onBlur: true),
                         ])
                         ->visible(fn (Get $get): bool => $get('delivery_config.mode') === ExternalRedirectMode::Parameterized->value)
                         ->default([]),
@@ -135,9 +136,7 @@ class OfferResource extends AuthorizedResource
                         ->accepted()->required()
                         ->visible(fn (Get $get): bool => self::mapsEmail($get)),
                     Placeholder::make('external_preview')->label(__('section-engine-audience::offers.external_preview'))
-                        ->content(fn (?Offer $record): string => $record && $record->delivery_type === DeliveryType::ExternalRedirect
-                            ? app(ExternalUrlBuilder::class)->preview($record)
-                            : '—'),
+                        ->content(fn (Get $get): string => self::externalPreview($get)),
                 ])->collapsed(),
             Section::make(__('section-engine-audience::offers.post_confirmation'))
                 ->key('post-confirmation-section', isInheritable: false)
@@ -188,11 +187,37 @@ class OfferResource extends AuthorizedResource
 
     private static function mapsEmail(Get $get): bool
     {
+        if ($get('delivery_config.mode') !== ExternalRedirectMode::Parameterized->value) {
+            return false;
+        }
+
         $mappings = $get('delivery_config.mappings');
 
         return is_array($mappings) && collect($mappings)->contains(
             fn ($mapping): bool => is_array($mapping) && ($mapping['source'] ?? null) === ExternalMappingSource::Email->value,
         );
+    }
+
+    private static function externalPreview(Get $get): string
+    {
+        $config = $get('delivery_config');
+        $offerKey = $get('key');
+        if (! is_array($config) || ! is_string($offerKey) || $offerKey === '') {
+            return '—';
+        }
+
+        $config['url'] = $config['external_url'] ?? null;
+        unset($config['external_url']);
+        $listId = $get('list_id');
+        $listKey = is_numeric($listId)
+            ? NewsletterList::query()->withTrashed()->find((int) $listId)?->key
+            : null;
+
+        try {
+            return app(ExternalUrlBuilder::class)->previewConfiguration($config, $offerKey, $listKey);
+        } catch (ValidationException) {
+            return '—';
+        }
     }
 
     public static function automaticPageUrl(Offer $offer): string

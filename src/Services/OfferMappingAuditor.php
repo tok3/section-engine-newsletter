@@ -9,17 +9,32 @@ use Tok3\SectionEngineAudience\Models\OfferMappingAudit;
 
 final class OfferMappingAuditor
 {
-    public function record(Offer $offer): void
+    public function recordCreated(Offer $offer): void
     {
-        if (! $offer->wasRecentlyCreated && ! $offer->wasChanged(['delivery_type', 'delivery_config'])) {
+        $this->append($offer, null, $this->snapshot($offer->delivery_type, $offer->delivery_config));
+    }
+
+    public function recordUpdated(Offer $offer): void
+    {
+        if (! $offer->wasChanged(['delivery_type', 'delivery_config'])) {
             return;
         }
 
-        $before = $offer->wasRecentlyCreated ? null : $this->snapshot(
+        $before = $this->snapshot(
             $offer->getRawOriginal('delivery_type'),
             $this->decode($offer->getRawOriginal('delivery_config')),
         );
         $after = $this->snapshot($offer->delivery_type, $offer->delivery_config);
+
+        $this->append($offer, $before, $after);
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $before
+     * @param  array<string, mixed>|null  $after
+     */
+    private function append(Offer $offer, ?array $before, ?array $after): void
+    {
         if ($before === $after || ($before === null && $after === null)) {
             return;
         }

@@ -68,7 +68,8 @@ class Offer extends Model
                 throw new LogicException('List consent modes require a list.');
             }
         });
-        static::saved(fn (self $offer) => app(OfferMappingAuditor::class)->record($offer));
+        static::created(fn (self $offer) => app(OfferMappingAuditor::class)->recordCreated($offer));
+        static::updated(fn (self $offer) => app(OfferMappingAuditor::class)->recordUpdated($offer));
     }
 
     protected static function newFactory(): OfferFactory

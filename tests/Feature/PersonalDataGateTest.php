@@ -3,6 +3,7 @@
 namespace Tok3\SectionEngineAudience\Tests\Feature;
 
 use Filament\Forms\Components\Toggle;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
@@ -110,8 +111,29 @@ class PersonalDataGateTest extends AdminTestCase
             'personal_data_acknowledged' => false,
         ]]);
 
-        $this->assertDatabaseCount('section_engine_audience_offer_mapping_audits', 2);
-        foreach (OfferMappingAudit::query()->get() as $audit) {
+        $offer->update([
+            'delivery_type' => DeliveryType::InternalRedirect,
+            'delivery_config' => ['url' => '/finished'],
+        ]);
+
+        $audits = OfferMappingAudit::query()->orderBy('id')->get();
+        $this->assertCount(3, $audits);
+        $this->assertNull($audits[0]->before_mapping);
+        $this->assertSame([
+            'mode' => 'parameterized',
+            'mappings' => [['parameter' => 'email', 'source' => 'email']],
+            'personal_data_acknowledged' => true,
+        ], $audits[0]->after_mapping);
+        $this->assertSame($audits[0]->after_mapping, $audits[1]->before_mapping);
+        $this->assertSame([
+            'mode' => 'parameterized',
+            'mappings' => [['parameter' => 'reference', 'source' => 'contact_reference']],
+            'personal_data_acknowledged' => false,
+        ], $audits[1]->after_mapping);
+        $this->assertSame($audits[1]->after_mapping, $audits[2]->before_mapping);
+        $this->assertNull($audits[2]->after_mapping);
+
+        foreach ($audits as $audit) {
             $encoded = json_encode($audit->toArray(), JSON_THROW_ON_ERROR);
             $this->assertStringNotContainsString('real.person@example.org', $encoded);
             $this->assertStringNotContainsString('https://vendor.example/resource?email=', $encoded);
@@ -119,6 +141,44 @@ class PersonalDataGateTest extends AdminTestCase
 
         $this->expectException(LogicException::class);
         OfferMappingAudit::query()->firstOrFail()->update(['actor_identifier' => 'changed']);
+    }
+
+    public function test_offer_mapping_audits_survive_attempted_parent_force_deletion(): void
+    {
+        $offer = Offer::factory()->withoutList()->create([
+            'delivery_type' => DeliveryType::ExternalRedirect,
+            'delivery_config' => [
+                'url' => 'https://vendor.example/resource',
+                'mode' => 'anonymous',
+            ],
+        ]);
+
+        try {
+            $offer->forceDelete();
+            $this->fail('Offers with mapping audits must not be force deleted.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('section_engine_audience_offers', ['id' => $offer->id]);
+            $this->assertDatabaseHas('section_engine_audience_offer_mapping_audits', ['offer_id' => $offer->id]);
+        }
+    }
+
+    public function test_anonymous_mode_hides_email_warning_even_when_repeater_state_is_retained(): void
+    {
+        config(['audience.allow_personal_data_in_urls' => true]);
+        Gate::define('audience.map-personal-data', fn (): bool => true);
+
+        Livewire::test(CreateOffer::class)
+            ->fillForm([
+                'delivery_type' => DeliveryType::ExternalRedirect->value,
+                'delivery_config' => [
+                    'external_url' => 'https://vendor.example/resource',
+                    'mode' => 'anonymous',
+                    'mappings' => [['parameter' => 'email', 'source' => 'email']],
+                    'personal_data_acknowledged' => false,
+                ],
+            ])
+            ->assertSchemaComponentHidden('personal-data-warning')
+            ->assertFormFieldHidden('delivery_config.personal_data_acknowledged');
     }
 
     public function test_runtime_email_mapping_requires_flag_and_acknowledgement(): void

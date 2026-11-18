@@ -2,18 +2,22 @@
 
 namespace Tok3\SectionEngineAudience\Tests\Feature;
 
+use Filament\Forms\Components\Placeholder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Livewire\Livewire;
 use Tok3\SectionEngineAudience\Enums\DeliveryType;
+use Tok3\SectionEngineAudience\Filament\Resources\Offers\Pages\CreateOffer;
+use Tok3\SectionEngineAudience\Filament\Resources\Offers\Pages\EditOffer;
 use Tok3\SectionEngineAudience\Mail\OfferPreviewMail;
 use Tok3\SectionEngineAudience\Models\Claim;
 use Tok3\SectionEngineAudience\Models\Contact;
 use Tok3\SectionEngineAudience\Models\Offer;
 use Tok3\SectionEngineAudience\Services\ExternalUrlBuilder;
 use Tok3\SectionEngineAudience\Services\SendOfferTestMail;
-use Tok3\SectionEngineAudience\Tests\TestCase;
+use Tok3\SectionEngineAudience\Tests\AdminTestCase;
 
-class ExternalPreviewTest extends TestCase
+class ExternalPreviewTest extends AdminTestCase
 {
     public function test_preview_uses_only_synthetic_identity_values_and_never_reads_contacts_or_claims(): void
     {
@@ -65,6 +69,34 @@ class ExternalPreviewTest extends TestCase
 
         $this->assertStringContainsString('email=synthetic%40example.test', $preview);
         $this->assertStringNotContainsString('real.person', $preview);
+    }
+
+    public function test_create_preview_uses_current_unsaved_form_state(): void
+    {
+        Livewire::test(CreateOffer::class)
+            ->fillForm([
+                'key' => 'unsaved-offer',
+                'delivery_type' => DeliveryType::ExternalRedirect->value,
+                'delivery_config' => [
+                    'external_url' => 'https://vendor.example/new-target',
+                    'mode' => 'parameterized',
+                    'mappings' => [['parameter' => 'offer', 'source' => 'offer_key']],
+                ],
+            ])
+            ->assertSchemaComponentExists('external_preview', checkComponentUsing: fn (Placeholder $component): bool => $component->getContent() === 'https://vendor.example/new-target?offer=unsaved-offer');
+    }
+
+    public function test_edit_preview_reacts_to_unsaved_target_and_mapping_changes(): void
+    {
+        $offer = $this->externalOffer();
+
+        Livewire::test(EditOffer::class, ['record' => $offer->id])
+            ->fillForm([
+                'delivery_config.external_url' => 'https://vendor.example/changed',
+                'delivery_config.mode' => 'parameterized',
+                'delivery_config.mappings' => [['parameter' => 'source', 'source' => 'source_tag']],
+            ])
+            ->assertSchemaComponentExists('external_preview', checkComponentUsing: fn (Placeholder $component): bool => $component->getContent() === 'https://vendor.example/changed?source=source_test');
     }
 
     private function externalOffer(): Offer

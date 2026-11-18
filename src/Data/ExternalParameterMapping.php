@@ -5,7 +5,6 @@ namespace Tok3\SectionEngineAudience\Data;
 use Illuminate\Validation\ValidationException;
 use Tok3\SectionEngineAudience\Enums\ExternalMappingSource;
 use Tok3\SectionEngineAudience\Models\Claim;
-use Tok3\SectionEngineAudience\Models\Offer;
 
 final readonly class ExternalParameterMapping
 {
@@ -57,13 +56,13 @@ final readonly class ExternalParameterMapping
         };
     }
 
-    public function preview(Offer $offer): string
+    public function previewValue(string $offerKey, ?string $listKey): string
     {
         return match ($this->source) {
             ExternalMappingSource::Fixed => (string) $this->value,
             ExternalMappingSource::ContactReference => 'contact_test_01HZX4YJ9Q',
-            ExternalMappingSource::OfferKey => $offer->key,
-            ExternalMappingSource::ListKey => $offer->list_id === null ? 'list_test' : $offer->list->key,
+            ExternalMappingSource::OfferKey => $offerKey,
+            ExternalMappingSource::ListKey => $listKey ?? 'list_test',
             ExternalMappingSource::SourceTag => 'source_test',
             ExternalMappingSource::ClaimReference => 'claim_test_01HZX4YJ9Q',
             ExternalMappingSource::Email => 'synthetic@example.test',

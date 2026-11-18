@@ -96,9 +96,10 @@ final readonly class ExternalRedirectConfiguration
     {
         $parts = parse_url($url);
         if ($url === ''
+            || preg_match('/[\x00-\x20\x7F]/', $url) === 1
             || ! is_array($parts)
             || mb_strtolower((string) ($parts['scheme'] ?? '')) !== 'https'
-            || blank($parts['host'] ?? null)
+            || ! self::validHost($parts['host'] ?? null)
             || array_key_exists('user', $parts)
             || array_key_exists('pass', $parts)
             || array_key_exists('fragment', $parts)) {
@@ -118,6 +119,33 @@ final readonly class ExternalRedirectConfiguration
         }
 
         return array_keys($keys);
+    }
+
+    private static function validHost(mixed $host): bool
+    {
+        if (! is_string($host) || $host === '') {
+            return false;
+        }
+
+        $ip = str_starts_with($host, '[') && str_ends_with($host, ']')
+            ? substr($host, 1, -1)
+            : $host;
+        if (filter_var($ip, FILTER_VALIDATE_IP) !== false) {
+            return true;
+        }
+
+        if (preg_match('/[^\x00-\x7F]/', $host) === 1) {
+            if (! function_exists('idn_to_ascii')) {
+                return false;
+            }
+            $asciiHost = idn_to_ascii($host, IDNA_DEFAULT, INTL_IDNA_VARIANT_UTS46);
+            if ($asciiHost === false) {
+                return false;
+            }
+            $host = $asciiHost;
+        }
+
+        return preg_match('/\A(?=.{1,253}\.?\z)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)*[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.?\z/i', $host) === 1;
     }
 
     private static function invalid(string $field, string $translation): ValidationException

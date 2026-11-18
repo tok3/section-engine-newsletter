@@ -2,6 +2,7 @@
 
 namespace Tok3\SectionEngineAudience\Tests\Feature;
 
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Validation\ValidationException;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -22,6 +23,9 @@ class ExternalRedirectTest extends TestCase
             'credentials' => ['https://editor:secret@vendor.example/resource'],
             'fragment' => ['https://vendor.example/resource#private'],
             'duplicate existing query key' => ['https://vendor.example/resource?campaign=one&campaign=two'],
+            'raw control character' => ["https://vendor.example/a\nb"],
+            'space in host' => ['https://vendor .example/resource'],
+            'malformed host label' => ['https://-vendor.example/resource'],
         ];
     }
 
@@ -80,5 +84,26 @@ class ExternalRedirectTest extends TestCase
 
         $this->assertSame('no-referrer', $response->headers->get('Referrer-Policy'));
         $this->assertStringNotContainsString('attacker.example', (string) $response->headers->get('Location'));
+    }
+
+    public function test_access_route_neutrally_rejects_an_unsafe_target_stored_after_fulfilment(): void
+    {
+        Queue::fake();
+        $claim = Claim::factory()->create(['status' => ClaimStatus::Confirmed]);
+        $claim->offer->update([
+            'delivery_type' => DeliveryType::ExternalRedirect,
+            'delivery_config' => ['url' => 'https://vendor.example/resource', 'mode' => 'anonymous'],
+        ]);
+        $issued = app(FulfilClaim::class)->handle($claim->fresh());
+        DB::table('section_engine_audience_offers')->where('id', $claim->offer_id)->update([
+            'delivery_config' => json_encode([
+                'url' => "https://vendor.example/a\nb",
+                'mode' => 'anonymous',
+            ], JSON_THROW_ON_ERROR),
+        ]);
+
+        $response = $this->get((string) $issued->url())->assertNotFound();
+
+        $this->assertNull($response->headers->get('Location'));
     }
 }

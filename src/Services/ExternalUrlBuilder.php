@@ -21,11 +21,22 @@ final class ExternalUrlBuilder
 
     public function preview(Offer $offer): string
     {
-        $configuration = ExternalRedirectConfiguration::fromArray($offer->delivery_config, syntheticPreview: true);
         $offer->loadMissing('list');
 
+        return $this->previewConfiguration(
+            $offer->delivery_config,
+            $offer->key,
+            $offer->list_id === null ? null : $offer->list->key,
+        );
+    }
+
+    /** @param array<string, mixed> $config */
+    public function previewConfiguration(array $config, string $offerKey, ?string $listKey): string
+    {
+        $configuration = ExternalRedirectConfiguration::fromArray($config, syntheticPreview: true);
+
         return $configuration->withValues(array_map(
-            fn ($mapping): string => $mapping->preview($offer),
+            fn ($mapping): string => $mapping->previewValue($offerKey, $listKey),
             $configuration->mappings,
         ));
     }
