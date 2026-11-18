@@ -21,6 +21,7 @@ class ContactErasureTest extends TestCase
         $event = SubscriptionEvent::factory()->create();
         $contact = $event->subscription->contact;
         $claim = Claim::factory()->create(['contact_id' => $contact->id]);
+        $claim->events()->create(['type' => 'requested', 'ip' => '2001:db8::90', 'user_agent' => 'Erase proof browser']);
         AccessGrant::factory()->create(['claim_id' => $claim->id]);
         Delivery::factory()->create(['claim_id' => $claim->id]);
 
@@ -30,6 +31,7 @@ class ContactErasureTest extends TestCase
         $this->assertDatabaseCount('section_engine_audience_subscriptions', 0);
         $this->assertDatabaseCount('section_engine_audience_events', 0);
         $this->assertDatabaseCount('section_engine_audience_claims', 0);
+        $this->assertDatabaseCount('section_engine_audience_claim_events', 0);
         $this->assertDatabaseCount('section_engine_audience_access_grants', 0);
         $this->assertDatabaseCount('section_engine_audience_deliveries', 0);
         $this->assertDatabaseCount('section_engine_audience_suppressions', 0);

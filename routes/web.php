@@ -5,6 +5,8 @@ use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Support\Facades\Route;
 use Tok3\SectionEngineAudience\Http\Controllers\AccessController;
+use Tok3\SectionEngineAudience\Http\Controllers\ClaimConfirmationController;
+use Tok3\SectionEngineAudience\Http\Controllers\ClaimRequestController;
 use Tok3\SectionEngineAudience\Http\Controllers\ConfirmController;
 use Tok3\SectionEngineAudience\Http\Controllers\ProofController;
 use Tok3\SectionEngineAudience\Http\Controllers\SubscribeController;
@@ -12,6 +14,9 @@ use Tok3\SectionEngineAudience\Http\Controllers\UnsubscribeController;
 
 Route::middleware('web')->prefix(trim(config('audience.route_prefix', 'audience'), '/'))->name('section-engine-audience.')->group(function (): void {
     Route::get('access/{token}', AccessController::class)->name('access');
+    Route::post('claim/{offer}', ClaimRequestController::class)->name('claim.request');
+    Route::get('claim-confirm/{claim}/{verifier}', [ClaimConfirmationController::class, 'show'])->name('claim.confirm.show');
+    Route::post('claim-confirm/{claim}/{verifier}', [ClaimConfirmationController::class, 'confirm'])->name('claim.confirm');
     Route::get('proof/{contact}', ProofController::class)->name('proof');
     Route::get('unsubscribe/{subscription}', [UnsubscribeController::class, 'show'])->middleware('signed')->name('unsubscribe.show');
     Route::post('unsubscribe/{subscription}', [UnsubscribeController::class, 'unsubscribe'])->middleware('signed')->name('unsubscribe');

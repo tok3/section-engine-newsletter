@@ -12,6 +12,7 @@ use Tok3\SectionEngineAudience\Filament\Resources\Contacts\Pages\ListContacts;
 use Tok3\SectionEngineAudience\Filament\Resources\Contacts\Pages\ViewContact;
 use Tok3\SectionEngineAudience\Filament\Widgets\SignupWidget;
 use Tok3\SectionEngineAudience\Mail\ConfirmSubscriptionMail;
+use Tok3\SectionEngineAudience\Models\Claim;
 use Tok3\SectionEngineAudience\Models\NewsletterList;
 use Tok3\SectionEngineAudience\Models\Subscription;
 use Tok3\SectionEngineAudience\Models\SubscriptionEvent;
@@ -89,9 +90,12 @@ class ContactsAdminTest extends AdminTestCase
     public function test_consent_proof_is_complete_and_access_protected(): void
     {
         $event = SubscriptionEvent::factory()->create(['user_agent' => '<proof-browser>', 'meta' => ['action' => 'original']]);
+        $claim = Claim::factory()->create(['contact_id' => $event->subscription->contact_id]);
+        $claim->events()->create(['type' => 'confirmed', 'ip' => '2001:db8::claim', 'user_agent' => '<claim-proof-browser>']);
         $url = route('section-engine-audience.proof', $event->subscription->contact);
-        $this->get($url)->assertOk()->assertSee('2001:db8::1234')->assertSee('&lt;proof-browser&gt;', false)->assertSee('original')->assertSee($event->subscription->consent_text_snapshot);
-        Livewire::test(ViewContact::class, ['record' => $event->subscription->contact_id])->assertSee('2001:db8::1234');
+        $this->get($url)->assertOk()->assertSee('2001:db8::1234')->assertSee('&lt;proof-browser&gt;', false)->assertSee('original')->assertSee($event->subscription->consent_text_snapshot)
+            ->assertSee('2001:db8::claim')->assertSee('&lt;claim-proof-browser&gt;', false);
+        Livewire::test(ViewContact::class, ['record' => $event->subscription->contact_id])->assertSee('2001:db8::1234')->assertSee('2001:db8::claim');
         auth()->logout();
         $this->get($url)->assertForbidden();
         $this->expectException(HttpException::class);

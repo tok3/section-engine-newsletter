@@ -6,6 +6,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Tok3\SectionEngineAudience\Database\Factories\ClaimFactory;
 use Tok3\SectionEngineAudience\Enums\ClaimStatus;
@@ -21,12 +22,15 @@ use Tok3\SectionEngineAudience\Enums\ConsentMode;
  * @property string $locale
  * @property string $offer_key_snapshot
  * @property string $offer_title_snapshot
+ * @property string|null $source_tag
  * @property string|null $confirmation_token_hash
  * @property CarbonImmutable|null $confirmation_expires_at
  * @property CarbonImmutable $requested_at
  * @property string|null $fulfilment_key
  * @property CarbonImmutable|null $fulfilled_at
  * @property CarbonImmutable|null $expired_at
+ * @property string|null $confirmed_ip
+ * @property string|null $confirmed_user_agent
  * @property Contact $contact
  * @property Offer $offer
  * @property AccessGrant|null $accessGrant
@@ -91,5 +95,11 @@ class Claim extends Model
     public function delivery(): HasOne
     {
         return $this->hasOne(Delivery::class);
+    }
+
+    /** @return HasMany<ClaimEvent, $this> */
+    public function events(): HasMany
+    {
+        return $this->hasMany(ClaimEvent::class)->orderBy('id');
     }
 }

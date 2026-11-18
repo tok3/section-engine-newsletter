@@ -130,6 +130,16 @@ return new class extends Migration
             $table->timestamps();
         });
 
+        Schema::create('section_engine_audience_claim_events', function (Blueprint $table): void {
+            $table->id();
+            $table->foreignId('claim_id')->constrained('section_engine_audience_claims')->cascadeOnDelete();
+            $table->string('type')->index();
+            $table->string('ip', 45)->nullable();
+            $table->text('user_agent')->nullable();
+            $table->json('meta')->nullable();
+            $table->timestamp('created_at');
+        });
+
         Schema::create('section_engine_audience_deliveries', function (Blueprint $table): void {
             $table->id();
             $table->foreignId('claim_id')->unique()->constrained('section_engine_audience_claims')->cascadeOnDelete();
@@ -152,6 +162,7 @@ return new class extends Migration
     {
         Schema::dropIfExists('section_engine_audience_suppressions');
         Schema::dropIfExists('section_engine_audience_deliveries');
+        Schema::dropIfExists('section_engine_audience_claim_events');
         Schema::dropIfExists('section_engine_audience_access_grants');
         Schema::dropIfExists('section_engine_audience_claims');
         Schema::dropIfExists('section_engine_audience_offers');

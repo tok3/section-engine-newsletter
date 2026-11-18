@@ -48,11 +48,15 @@ final class FulfilClaim
             $locked->forceFill([
                 'status' => ClaimStatus::Fulfilled,
                 'pending_key' => null,
-                'confirmation_token_hash' => null,
-                'confirmation_expires_at' => null,
                 'fulfilment_key' => hash('sha256', (string) Str::uuid()),
                 'fulfilled_at' => now(),
             ])->save();
+            $locked->events()->create([
+                'type' => 'fulfilled',
+                'ip' => $locked->confirmed_ip,
+                'user_agent' => $locked->confirmed_user_agent,
+                'meta' => ['access_expires_at' => $grant->expires_at->toISOString(), 'delivery_id' => $delivery->id],
+            ]);
 
             DB::afterCommit(function () use ($locked, $delivery, $token): void {
                 ClaimFulfilled::dispatch($locked->fresh());

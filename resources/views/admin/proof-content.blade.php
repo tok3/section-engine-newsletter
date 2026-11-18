@@ -18,5 +18,9 @@
         <dt>{{ __('section-engine-audience::admin.source') }}</dt><dd>{{ $claim->source_tag ?? '—' }}</dd>
         <dt>{{ __('section-engine-audience::offers.deliveries') }}</dt><dd>{{ $claim->delivery?->status?->value ?? '—' }}</dd>
     </dl>
+    <h3>{{ __('section-engine-audience::admin.history') }}</h3>
+    @foreach($claim->events as $event)
+        <pre>{{ json_encode($event->toArray(), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}</pre>
+    @endforeach
 </section>
 @endforeach

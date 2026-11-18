@@ -61,6 +61,10 @@ final class DispatchDelivery
                     'failed_at' => now(),
                     'failure_summary' => 'Delivery failed ('.class_basename($exception).').',
                 ])->save();
+                $failed->claim->events()->create([
+                    'type' => 'delivery_failed',
+                    'meta' => ['delivery_id' => $failed->id, 'attempt_count' => $failed->attempt_count, 'failure_summary' => $failed->failure_summary],
+                ]);
                 DB::afterCommit(fn () => DeliveryFailed::dispatch($failed->fresh()));
             });
 
@@ -75,6 +79,10 @@ final class DispatchDelivery
                 'failed_at' => null,
                 'failure_summary' => null,
             ])->save();
+            $succeeded->claim->events()->create([
+                'type' => 'delivery_succeeded',
+                'meta' => ['delivery_id' => $succeeded->id, 'attempt_count' => $succeeded->attempt_count],
+            ]);
             DB::afterCommit(fn () => DeliverySucceeded::dispatch($succeeded->fresh()));
         });
     }
