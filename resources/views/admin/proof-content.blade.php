@@ -1,5 +1,5 @@
-<h1>{{ __('section-engine-audience::admin.proof') }}: {{ $subscriber->email }}</h1>
-@foreach($subscriber->subscriptions as $subscription)
+<h1>{{ __('section-engine-audience::admin.proof') }}: {{ $contact->email }}</h1>
+@foreach($contact->subscriptions as $subscription)
 <section><h2>{{ $subscription->list->name }} · {{ $subscription->status->label() }}</h2>
 <p>{!! app(\Tok3\SectionEngineAudience\Support\SourcePage::class)->html($subscription) !!}</p>
 <pre>{{ json_encode($subscription->toArray(), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}</pre>

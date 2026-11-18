@@ -1,4 +1,4 @@
-@if(config('section-engine-audience.styles', true))@include('section-engine-audience::form.styles')@endif
+@if(config('audience.styles', true))@include('section-engine-audience::form.styles')@endif
 <section class="sea-newsletter sea-newsletter--page">
     <h1 class="sea-newsletter__title" tabindex="-1" autofocus>{{ $title ?? $message }}</h1>
     @isset($title)

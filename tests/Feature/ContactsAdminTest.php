@@ -8,34 +8,34 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
 use Symfony\Component\HttpKernel\Exception\HttpException;
-use Tok3\SectionEngineAudience\Filament\Resources\Subscribers\Pages\ListSubscribers;
-use Tok3\SectionEngineAudience\Filament\Resources\Subscribers\Pages\ViewSubscriber;
+use Tok3\SectionEngineAudience\Filament\Resources\Contacts\Pages\ListContacts;
+use Tok3\SectionEngineAudience\Filament\Resources\Contacts\Pages\ViewContact;
 use Tok3\SectionEngineAudience\Filament\Widgets\SignupWidget;
 use Tok3\SectionEngineAudience\Mail\ConfirmSubscriptionMail;
 use Tok3\SectionEngineAudience\Models\NewsletterList;
 use Tok3\SectionEngineAudience\Models\Subscription;
 use Tok3\SectionEngineAudience\Models\SubscriptionEvent;
-use Tok3\SectionEngineAudience\Services\ManageSubscribers;
+use Tok3\SectionEngineAudience\Services\ManageContacts;
 use Tok3\SectionEngineAudience\Support\SourcePage;
 use Tok3\SectionEngineAudience\Tests\AdminTestCase;
 use Tok3\SectionEngineAudience\Tests\Fixtures\AlternatePage;
 
-class SubscribersAdminTest extends AdminTestCase
+class ContactsAdminTest extends AdminTestCase
 {
     public function test_manual_add_uses_resolved_default_locale(): void
     {
         config([
             'section-engine.locales.default' => 'de',
-            'section-engine-audience.default_locale' => null,
+            'audience.default_locale' => null,
         ]);
 
-        Livewire::test(ListSubscribers::class)
+        Livewire::test(ListContacts::class)
             ->mountAction('add')
             ->assertActionDataSet(['locale' => 'de']);
 
-        config(['section-engine-audience.default_locale' => 'en']);
+        config(['audience.default_locale' => 'en']);
 
-        Livewire::test(ListSubscribers::class)
+        Livewire::test(ListContacts::class)
             ->mountAction('add')
             ->assertActionDataSet(['locale' => 'en']);
     }
@@ -44,10 +44,10 @@ class SubscribersAdminTest extends AdminTestCase
     {
         Mail::fake();
         $list = NewsletterList::factory()->create();
-        Livewire::test(ListSubscribers::class)->callAction('add', ['email' => ' Manual@Example.org ', 'list_id' => $list->id, 'locale' => 'en', 'tag' => 'test'])->assertHasNoActionErrors();
+        Livewire::test(ListContacts::class)->callAction('add', ['email' => ' Manual@Example.org ', 'list_id' => $list->id, 'locale' => 'en', 'tag' => 'test'])->assertHasNoActionErrors();
         $subscription = Subscription::firstOrFail();
         $this->assertSame('pending', $subscription->status->value);
-        $this->assertSame('manual@example.org', $subscription->subscriber->email);
+        $this->assertSame('manual@example.org', $subscription->contact->email);
         Mail::assertSent(ConfirmSubscriptionMail::class);
         $this->assertDatabaseHas('section_engine_audience_events', ['type' => 'admin_action']);
         $this->assertSame(1, $subscription->events()->where('type', 'admin_action')->first()->meta['actor_id']);
@@ -57,19 +57,19 @@ class SubscribersAdminTest extends AdminTestCase
     {
         $target = Subscription::factory()->create(['status' => 'confirmed', 'tag' => 'topic', 'source_page_id' => 44, 'requested_at' => '2026-11-01']);
         $other = Subscription::factory()->create(['status' => 'pending']);
-        Subscription::factory()->create(['subscriber_id' => $target->subscriber_id, 'status' => 'pending']);
+        Subscription::factory()->create(['contact_id' => $target->contact_id, 'status' => 'pending']);
         $filter = ['list_id' => $target->list_id, 'status' => 'confirmed', 'tag' => 'topic', 'source_page_id' => '44', 'from' => '2026-10-31', 'until' => '2026-11-02'];
-        $table = Livewire::test(ListSubscribers::class)->filterTable('subscription', $filter)->assertCanSeeTableRecords([$target->subscriber])->assertCanNotSeeTableRecords([$other->subscriber]);
+        $table = Livewire::test(ListContacts::class)->filterTable('subscription', $filter)->assertCanSeeTableRecords([$target->contact])->assertCanNotSeeTableRecords([$other->contact]);
         $table->callAction('csv')->assertFileDownloaded('audience-contacts.csv');
         foreach (['list_id' => 99999, 'status' => 'pending', 'tag' => 'other', 'source_page_id' => 55, 'from' => '2026-11-02', 'until' => '2026-10-30'] as $field => $value) {
-            Livewire::test(ListSubscribers::class)->filterTable('subscription', array_replace($filter, [$field => $value]))->assertCanNotSeeTableRecords([$target->subscriber]);
+            Livewire::test(ListContacts::class)->filterTable('subscription', array_replace($filter, [$field => $value]))->assertCanNotSeeTableRecords([$target->contact]);
         }
-        $response = app(ManageSubscribers::class)->csv($table->instance()->getFilteredTableQuery(), $filter);
+        $response = app(ManageContacts::class)->csv($table->instance()->getFilteredTableQuery(), $filter);
         ob_start();
         $response->sendContent();
         $csv = ob_get_clean();
-        $this->assertStringContainsString($target->subscriber->email, $csv);
-        $this->assertStringNotContainsString($other->subscriber->email, $csv);
+        $this->assertStringContainsString($target->contact->email, $csv);
+        $this->assertStringNotContainsString($other->contact->email, $csv);
         $this->assertSame(2, count(array_filter(explode("\n", trim($csv)))));
     }
 
@@ -77,11 +77,11 @@ class SubscribersAdminTest extends AdminTestCase
     {
         $event = SubscriptionEvent::factory()->create();
         $subscription = $event->subscription;
-        Livewire::test(ListSubscribers::class)->callTableAction('unsubscribe', $subscription->subscriber, ['subscription_id' => $subscription->id]);
+        Livewire::test(ListContacts::class)->callTableAction('unsubscribe', $subscription->contact, ['subscription_id' => $subscription->id]);
         $this->assertSame('unsubscribed', $subscription->fresh()->status->value);
         $this->assertDatabaseHas('section_engine_audience_events', ['type' => 'admin_action']);
-        Livewire::test(ListSubscribers::class)->callTableAction('delete', $subscription->subscriber);
-        foreach (['subscribers', 'subscriptions', 'events'] as $table) {
+        Livewire::test(ListContacts::class)->callTableAction('delete', $subscription->contact);
+        foreach (['contacts', 'subscriptions', 'events'] as $table) {
             $this->assertDatabaseCount('section_engine_audience_'.$table, 0);
         }
     }
@@ -89,13 +89,13 @@ class SubscribersAdminTest extends AdminTestCase
     public function test_consent_proof_is_complete_and_access_protected(): void
     {
         $event = SubscriptionEvent::factory()->create(['user_agent' => '<proof-browser>', 'meta' => ['action' => 'original']]);
-        $url = route('section-engine-audience.proof', $event->subscription->subscriber);
+        $url = route('section-engine-audience.proof', $event->subscription->contact);
         $this->get($url)->assertOk()->assertSee('2001:db8::1234')->assertSee('&lt;proof-browser&gt;', false)->assertSee('original')->assertSee($event->subscription->consent_text_snapshot);
-        Livewire::test(ViewSubscriber::class, ['record' => $event->subscription->subscriber_id])->assertSee('2001:db8::1234');
+        Livewire::test(ViewContact::class, ['record' => $event->subscription->contact_id])->assertSee('2001:db8::1234');
         auth()->logout();
         $this->get($url)->assertForbidden();
         $this->expectException(HttpException::class);
-        app(ManageSubscribers::class)->erase($event->subscription->subscriber);
+        app(ManageContacts::class)->erase($event->subscription->contact);
     }
 
     public function test_source_page_reference_survives_archive_and_force_deletion(): void

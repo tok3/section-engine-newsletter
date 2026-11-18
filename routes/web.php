@@ -9,8 +9,8 @@ use Tok3\SectionEngineAudience\Http\Controllers\ProofController;
 use Tok3\SectionEngineAudience\Http\Controllers\SubscribeController;
 use Tok3\SectionEngineAudience\Http\Controllers\UnsubscribeController;
 
-Route::middleware('web')->prefix(trim(config('section-engine-audience.route_prefix', 'audience'), '/'))->name('section-engine-audience.')->group(function (): void {
-    Route::get('proof/{subscriber}', ProofController::class)->name('proof');
+Route::middleware('web')->prefix(trim(config('audience.route_prefix', 'audience'), '/'))->name('section-engine-audience.')->group(function (): void {
+    Route::get('proof/{contact}', ProofController::class)->name('proof');
     Route::get('unsubscribe/{subscription}', [UnsubscribeController::class, 'show'])->middleware('signed')->name('unsubscribe.show');
     Route::post('unsubscribe/{subscription}', [UnsubscribeController::class, 'unsubscribe'])->middleware('signed')->name('unsubscribe');
     Route::post('unsubscribe/{subscription}/one-click', [UnsubscribeController::class, 'oneClick'])

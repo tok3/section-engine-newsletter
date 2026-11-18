@@ -33,12 +33,12 @@ class NewsletterLiveTagProvider implements LiveTagProvider
             return $context->editorPreview || config('section-engine.design_mode')
                 ? '<mark data-section-engine-audience-missing="'.e($tag->argument).'">'.e($tag->placeholder).'</mark>' : '';
         }
-        $variants = config('section-engine-audience.views.variants');
+        $variants = config('audience.views.variants');
         $variant = array_key_exists($tag->option('variant', 'default'), $variants) ? $tag->option('variant', 'default') : 'default';
         $assets = self::$assets ??= new \WeakMap;
         $state = $assets[request()] ?? ['script' => false, 'styles' => false];
         $includeScript = ! $context->editorPreview && ! $state['script'];
-        $includeStyles = (bool) config('section-engine-audience.styles', true) && ! $state['styles'];
+        $includeStyles = (bool) config('audience.styles', true) && ! $state['styles'];
         $assets[request()] = [
             'script' => $state['script'] || $includeScript,
             'styles' => $state['styles'] || $includeStyles,

@@ -26,13 +26,13 @@ class PackageIdentityTest extends TestCase
         $this->assertSame('tok3/section-engine-audience', $composer['name']);
         $this->assertSame('src/', $composer['autoload']['psr-4'][$audienceNamespace]);
         $this->assertSame([$audienceProvider], $composer['extra']['laravel']['providers']);
-        $this->assertFileExists($root.'/config/section-engine-audience.php');
+        $this->assertFileExists($root.'/config/audience.php');
         $this->assertFileExists($root.'/src/SectionEngineAudienceServiceProvider.php');
         $this->assertFileExists($root.'/src/SectionEngineAudiencePlugin.php');
         $this->assertTrue(class_exists($audienceProvider));
         $this->assertTrue(class_exists($audiencePlugin));
         $this->assertFalse(class_exists($newsletterNamespace.'SectionEngine'.'NewsletterServiceProvider'));
-        $this->assertIsArray(config('section-engine-audience'));
+        $this->assertIsArray(config('audience'));
         $this->assertNull(config('section-engine-'.'newsletter'));
         $this->assertTrue(Route::has('section-engine-audience.subscribe'));
         $this->assertFalse(Route::has('section-engine-'.'newsletter.subscribe'));

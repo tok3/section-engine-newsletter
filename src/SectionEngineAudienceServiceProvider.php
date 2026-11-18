@@ -17,15 +17,15 @@ class SectionEngineAudienceServiceProvider extends PackageServiceProvider
 {
     public function configurePackage(Package $package): void
     {
-        $package->name('section-engine-audience')->hasConfigFile()->hasViews()->hasTranslations()->hasRoute('web')->hasMigrations('create_section_engine_audience_tables', 'add_success_text_to_section_engine_audience_lists_table', 'add_last_requested_at_to_section_engine_audience_subscriptions_table')->hasCommand(PruneCommand::class);
+        $package->name('section-engine-audience')->hasConfigFile('audience')->hasViews()->hasTranslations()->hasRoute('web')->hasMigrations('create_section_engine_audience_tables', 'add_success_text_to_section_engine_audience_lists_table', 'add_last_requested_at_to_section_engine_audience_subscriptions_table')->hasCommand(PruneCommand::class);
     }
 
     public function packageBooted(): void
     {
         $this->app['router']->pushMiddlewareToGroup('web', PrivateNewsletterFeedback::class);
         RateLimiter::for('section-engine-audience', fn (Request $request): array => [
-            Limit::perMinute(config('section-engine-audience.rate_limits.per_ip'))->by('audience:ip:'.$request->ip()),
-            Limit::perHour(config('section-engine-audience.rate_limits.per_email'))->by('audience:email:'.hash('sha256', mb_strtolower(trim((string) $request->input('email'))).'|'.$request->attributes->get('newsletter_list'))),
+            Limit::perMinute(config('audience.rate_limits.per_ip'))->by('audience:ip:'.$request->ip()),
+            Limit::perHour(config('audience.rate_limits.per_email'))->by('audience:email:'.hash('sha256', mb_strtolower(trim((string) $request->input('email'))).'|'.$request->attributes->get('newsletter_list'))),
         ]);
         $this->callAfterResolving(Schedule::class, fn ($schedule) => $schedule->command('section-engine-audience:prune')->daily());
         app(LiveTagRegistry::class)->register(NewsletterLiveTagProvider::class);

@@ -12,7 +12,7 @@ use Tok3\SectionEngineAudience\Enums\SubscriptionStatus;
 
 /**
  * @property int $id
- * @property int $subscriber_id
+ * @property int $contact_id
  * @property int $list_id
  * @property SubscriptionStatus $status
  * @property string|null $tag
@@ -54,10 +54,10 @@ class Subscription extends Model
         return SubscriptionFactory::new();
     }
 
-    /** @return BelongsTo<Subscriber, $this> */
-    public function subscriber(): BelongsTo
+    /** @return BelongsTo<Contact, $this> */
+    public function contact(): BelongsTo
     {
-        return $this->belongsTo(Subscriber::class);
+        return $this->belongsTo(Contact::class);
     }
 
     /** @return BelongsTo<NewsletterList, $this> */

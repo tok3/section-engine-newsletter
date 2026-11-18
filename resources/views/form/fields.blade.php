@@ -3,7 +3,7 @@
 @if(isset($feedback['form_id']))<span id="newsletter-{{ $feedback['form_id'] }}"></span>@endif
 <div class="sea-newsletter sea-newsletter--{{ $variant }}" id="newsletter-{{ $data['list'] }}-{{ $data['instance'] }}" lang="{{ $data['locale'] }}">
     @if($preview)<small class="sea-newsletter__preview">{{ __('section-engine-audience::newsletter.preview', ['list' => $list->name], $data['locale']) }}{{ $data['tag'] ? ', Tag: '.$data['tag'] : '' }}</small>@endif
-    <form class="sea-newsletter__form" id="{{ $id }}" action="{{ url(trim(config('section-engine-audience.route_prefix'), '/').'/subscribe') }}" method="post" data-sea-newsletter-form data-error-message="{{ __('section-engine-audience::newsletter.network_error', [], $data['locale']) }}">
+    <form class="sea-newsletter__form" id="{{ $id }}" action="{{ url(trim(config('audience.route_prefix'), '/').'/subscribe') }}" method="post" data-sea-newsletter-form data-error-message="{{ __('section-engine-audience::newsletter.network_error', [], $data['locale']) }}">
         <input type="hidden" name="_token" value="{{ csrf_token() }}" @disabled($preview)>
         <input type="hidden" name="context" value="{{ $encryptedContext }}" @disabled($preview)>
         <div class="sea-newsletter__honeypot" aria-hidden="true">
@@ -16,7 +16,7 @@
             <div class="sea-newsletter__error" id="{{ $id }}-email-error" data-error="email">{{ implode(' ', $feedback['errors']['email'] ?? []) }}</div>
         </div>
         <p class="sea-newsletter__consent" id="{{ $id }}-consent-text">{{ $consent }}</p>
-        @if(config('section-engine-audience.require_checkbox'))
+        @if(config('audience.require_checkbox'))
             <div class="sea-newsletter__field sea-newsletter__field--checkbox">
                 <input class="sea-newsletter__checkbox" id="{{ $id }}-consent" type="checkbox" name="consent" value="1" required @if(isset($feedback['errors']['consent'])) aria-invalid="true" autofocus @endif aria-describedby="{{ $id }}-consent-text {{ $id }}-consent-error" @disabled($preview)>
                 <label class="sea-newsletter__label" for="{{ $id }}-consent">{{ $checkboxLabel }}</label>

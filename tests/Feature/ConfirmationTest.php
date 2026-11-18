@@ -211,7 +211,7 @@ class ConfirmationTest extends SubscribeTest
     public function test_mail_is_queued_on_the_configured_connection_and_mailer(): void
     {
         Mail::fake();
-        config(['section-engine-audience.queue' => 'redis', 'section-engine-audience.mailer' => 'log']);
+        config(['audience.queue' => 'redis', 'audience.mailer' => 'log']);
         $this->postJson('/audience/subscribe', $this->formPayload())->assertOk();
         Mail::assertQueued(ConfirmSubscriptionMail::class, fn ($mail) => $mail->connection === 'redis' && $mail->mailer === 'log');
         Mail::assertNothingSent();

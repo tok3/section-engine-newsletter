@@ -36,9 +36,9 @@ class SubscribeRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'email' => ['required', 'string', 'max:254', config('section-engine-audience.validate_dns') ? 'email:rfc,dns' : 'email:rfc'],
+            'email' => ['required', 'string', 'max:254', config('audience.validate_dns') ? 'email:rfc,dns' : 'email:rfc'],
             'website' => ['nullable', 'string', 'max:0'],
-            'consent' => config('section-engine-audience.require_checkbox') ? ['accepted'] : ['nullable'],
+            'consent' => config('audience.require_checkbox') ? ['accepted'] : ['nullable'],
         ];
     }
 
@@ -73,7 +73,7 @@ class SubscribeRequest extends FormRequest
     {
         $validator->after(function ($validator): void {
             $age = now()->timestamp - $this->formContext['rendered_at'];
-            if ($age < config('section-engine-audience.min_fill_seconds') || $age > config('section-engine-audience.context_ttl_hours') * 3600) {
+            if ($age < config('audience.min_fill_seconds') || $age > config('audience.context_ttl_hours') * 3600) {
                 $validator->errors()->add('context', __('section-engine-audience::newsletter.invalid_form'));
             }
             if (! NewsletterList::query()->where('key', $this->formContext['list'])->where('active', true)->exists()) {

@@ -15,7 +15,7 @@ Unter `Tok3\SectionEngineAudience\Events`:
 - `SubscriptionRequested`: neues oder erneut angemeldetes Abonnement; öffentliche Property `subscription`.
 - `SubscriptionConfirmed`: tatsächlicher Übergang Pending → Confirmed; `subscription`.
 - `SubscriptionUnsubscribed`: tatsächlicher Übergang → Unsubscribed; `subscription`.
-- `SubscriberDeleted`: endgültig gelöschter Teilnehmer; `subscriber` enthält den gerade gelöschten Modelzustand.
+- `ContactDeleted`: endgültig gelöschter Teilnehmer; `contact` enthält den gerade gelöschten Modelzustand.
 
 Events werden nach erfolgreichem Transaktions-Commit ausgelöst. Wiederholtes Bestätigen/Abmelden erzeugt keinen weiteren Zustandswechsel. Eine zulässige Pending-Mailwiederholung ist kein neuer Statuswechsel. Listener dürfen personenbezogene Daten nicht unbedacht dauerhaft kopieren; der Löschumfang des Pakets umfasst keine fremden Listener-Daten.
 

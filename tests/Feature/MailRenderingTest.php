@@ -19,9 +19,9 @@ class MailRenderingTest extends TestCase
     {
         config([
             'app.name' => 'Host Site',
-            'section-engine-audience.mail.brand_name' => 'Example Dispatch',
-            'section-engine-audience.mail.logo_url' => $logoUrl,
-            'section-engine-audience.mail.footer' => ['en' => 'English legal footer', 'de' => 'Deutscher Rechtshinweis', 'es' => 'Aviso legal en español'],
+            'audience.mail.brand_name' => 'Example Dispatch',
+            'audience.mail.logo_url' => $logoUrl,
+            'audience.mail.footer' => ['en' => 'English legal footer', 'de' => 'Deutscher Rechtshinweis', 'es' => 'Aviso legal en español'],
         ]);
         $token = str_repeat('m', 64);
         $list = NewsletterList::factory()->create([

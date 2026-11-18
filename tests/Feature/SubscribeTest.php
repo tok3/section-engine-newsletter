@@ -31,8 +31,8 @@ class SubscribeTest extends TestCase
         $this->withServerVariables(['REMOTE_ADDR' => '2001:db8::1234'])->withHeader('User-Agent', 'Consent browser')->postJson('/audience/subscribe', $payload)
             ->assertOk()
             ->assertJsonPath('message', "We've sent an email to new@example.org. You are only subscribed once you confirm there.");
-        $subscription = Subscription::with('subscriber', 'events')->firstOrFail();
-        $this->assertSame('new@example.org', $subscription->subscriber->email);
+        $subscription = Subscription::with('contact', 'events')->firstOrFail();
+        $this->assertSame('new@example.org', $subscription->contact->email);
         $this->assertSame(SubscriptionStatus::Pending, $subscription->status);
         $this->assertSame(64, strlen($subscription->confirmation_token_hash));
         $this->assertSame('topic', $subscription->tag);
@@ -73,7 +73,7 @@ class SubscribeTest extends TestCase
 
     public function test_json_success_uses_list_override_with_default_locale_fallback(): void
     {
-        config(['section-engine-audience.default_locale' => 'de']);
+        config(['audience.default_locale' => 'de']);
         NewsletterList::factory()->create([
             'key' => 'news',
             'success_text' => ['de' => 'Eigener Hinweis'],
@@ -101,7 +101,7 @@ class SubscribeTest extends TestCase
         foreach ([['website' => 'spam'], ['context' => 'tampered'], ['email' => 'invalid'], ['consent' => null]] as $change) {
             $this->postJson('/audience/subscribe', array_replace($payload, $change))->assertUnprocessable();
         }
-        $this->assertDatabaseCount('section_engine_audience_subscribers', 0);
+        $this->assertDatabaseCount('section_engine_audience_contacts', 0);
         $this->assertDatabaseCount('section_engine_audience_events', 0);
     }
 
@@ -112,12 +112,12 @@ class SubscribeTest extends TestCase
         $this->postJson('/audience/subscribe', $payload)->assertUnprocessable();
         $this->travel(169)->hours();
         $this->postJson('/audience/subscribe', $payload)->assertUnprocessable();
-        $this->assertDatabaseCount('section_engine_audience_subscribers', 0);
+        $this->assertDatabaseCount('section_engine_audience_contacts', 0);
     }
 
     public function test_per_email_and_ip_rate_limits_return_generic_success_without_writes(): void
     {
-        config(['section-engine-audience.rate_limits.per_email' => 1, 'section-engine-audience.rate_limits.per_ip' => 2]);
+        config(['audience.rate_limits.per_email' => 1, 'audience.rate_limits.per_ip' => 2]);
         $payload = $this->formPayload();
         $generic = $this->postJson('/audience/subscribe', $payload)->assertOk()->json();
         $count = SubscriptionEvent::count();
@@ -129,12 +129,12 @@ class SubscribeTest extends TestCase
             json_decode(str_replace('new@example.org', 'third@example.org', json_encode($generic)), true),
             $this->postJson('/audience/subscribe', array_replace($payload, ['email' => 'third@example.org']))->assertOk()->json(),
         );
-        $this->assertDatabaseCount('section_engine_audience_subscribers', 2);
+        $this->assertDatabaseCount('section_engine_audience_contacts', 2);
     }
 
     public function test_redirect_is_bound_to_the_submitted_form_and_checkbox_can_be_optional(): void
     {
-        config(['section-engine-audience.require_checkbox' => false]);
+        config(['audience.require_checkbox' => false]);
         $payload = $this->formPayload();
         unset($payload['consent']);
         $context = json_decode(Crypt::decryptString($payload['context']), true);

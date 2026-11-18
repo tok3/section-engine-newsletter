@@ -16,27 +16,27 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\HtmlString;
 use Tok3\SectionEngineAudience\Enums\SubscriptionStatus;
+use Tok3\SectionEngineAudience\Models\Contact;
 use Tok3\SectionEngineAudience\Models\NewsletterList;
-use Tok3\SectionEngineAudience\Models\Subscriber;
 use Tok3\SectionEngineAudience\Models\Subscription;
-use Tok3\SectionEngineAudience\Services\ManageSubscribers;
+use Tok3\SectionEngineAudience\Services\ManageContacts;
 use Tok3\SectionEngineAudience\Support\SourcePage;
 
-/** @extends AuthorizedResource<Subscriber> */
-class SubscriberResource extends AuthorizedResource
+/** @extends AuthorizedResource<Contact> */
+class ContactResource extends AuthorizedResource
 {
-    protected static ?string $model = Subscriber::class;
+    protected static ?string $model = Contact::class;
 
     protected static ?string $slug = 'audience-contacts';
 
     public static function getModelLabel(): string
     {
-        return __('section-engine-audience::admin.subscriber');
+        return __('section-engine-audience::admin.contact');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return __('section-engine-audience::admin.subscribers');
+        return __('section-engine-audience::admin.contacts');
     }
 
     public static function infolist(Schema $schema): Schema
@@ -51,7 +51,7 @@ class SubscriberResource extends AuthorizedResource
             TextColumn::make('subscriptions.list.name')->label(__('section-engine-audience::admin.lists')),
             TextColumn::make('subscriptions.status')->label(__('section-engine-audience::admin.status'))->badge()->formatStateUsing(fn (SubscriptionStatus $state): string => $state->label())->color(fn (SubscriptionStatus $state): string => $state->color()),
             TextColumn::make('subscriptions.tag')->label(__('section-engine-audience::admin.tag')),
-            TextColumn::make('sources')->label(__('section-engine-audience::admin.source'))->html()->state(fn (Subscriber $record): HtmlString => new HtmlString($record->subscriptions->map(fn ($subscription): string => app(SourcePage::class)->html($subscription)->toHtml())->implode('<br>'))),
+            TextColumn::make('sources')->label(__('section-engine-audience::admin.source'))->html()->state(fn (Contact $record): HtmlString => new HtmlString($record->subscriptions->map(fn ($subscription): string => app(SourcePage::class)->html($subscription)->toHtml())->implode('<br>'))),
             TextColumn::make('subscriptions.requested_at')->label(__('section-engine-audience::admin.requested_at'))->dateTime(),
             TextColumn::make('subscriptions.confirmed_at')->label(__('section-engine-audience::admin.confirmed_at'))->dateTime(),
             TextColumn::make('subscriptions.unsubscribed_at')->label(__('section-engine-audience::admin.unsubscribed_at'))->dateTime(),
@@ -63,19 +63,19 @@ class SubscriberResource extends AuthorizedResource
                 TextInput::make('source_page_id')->label(__('section-engine-audience::admin.source_page_id'))->numeric(),
                 DatePicker::make('from')->label(__('section-engine-audience::admin.from')),
                 DatePicker::make('until')->label(__('section-engine-audience::admin.until')),
-            ])->query(fn (Builder $query, array $data): Builder => $query->whereIn('id', app(ManageSubscribers::class)->filter(Subscription::query(), $data)->select('subscriber_id'))),
+            ])->query(fn (Builder $query, array $data): Builder => $query->whereIn('id', app(ManageContacts::class)->filter(Subscription::query(), $data)->select('contact_id'))),
         ])->recordActions([
             ViewAction::make(),
-            Action::make('proof')->label(__('section-engine-audience::admin.proof'))->url(fn (Subscriber $record) => route('section-engine-audience.proof', $record))->openUrlInNewTab(),
+            Action::make('proof')->label(__('section-engine-audience::admin.proof'))->url(fn (Contact $record) => route('section-engine-audience.proof', $record))->openUrlInNewTab(),
             Action::make('unsubscribe')->label(__('section-engine-audience::newsletter.unsubscribe'))->requiresConfirmation()->schema([
-                Select::make('subscription_id')->label(__('section-engine-audience::admin.subscription'))->required()->options(fn (Subscriber $record) => $record->subscriptions->mapWithKeys(fn ($s) => [$s->id => $s->list->name.' · '.$s->status->label()])->all()),
-            ])->action(fn (Subscriber $record, array $data) => app(ManageSubscribers::class)->unsubscribe($record, (int) $data['subscription_id'])),
-            DeleteAction::make()->label(__('section-engine-audience::admin.erase'))->requiresConfirmation()->action(fn (Subscriber $record) => app(ManageSubscribers::class)->erase($record)),
+                Select::make('subscription_id')->label(__('section-engine-audience::admin.subscription'))->required()->options(fn (Contact $record) => $record->subscriptions->mapWithKeys(fn ($s) => [$s->id => $s->list->name.' · '.$s->status->label()])->all()),
+            ])->action(fn (Contact $record, array $data) => app(ManageContacts::class)->unsubscribe($record, (int) $data['subscription_id'])),
+            DeleteAction::make()->label(__('section-engine-audience::admin.erase'))->requiresConfirmation()->action(fn (Contact $record) => app(ManageContacts::class)->erase($record)),
         ]);
     }
 
     public static function getPages(): array
     {
-        return ['index' => Subscribers\Pages\ListSubscribers::route('/'), 'view' => Subscribers\Pages\ViewSubscriber::route('/{record}')];
+        return ['index' => Contacts\Pages\ListContacts::route('/'), 'view' => Contacts\Pages\ViewContact::route('/{record}')];
     }
 }

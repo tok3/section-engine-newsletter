@@ -11,8 +11,8 @@ use RuntimeException;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Mailer\Exception\TransportException;
 use Tok3\SectionEngine\Support\LiveTokenRenderContext;
+use Tok3\SectionEngineAudience\Models\Contact;
 use Tok3\SectionEngineAudience\Models\NewsletterList;
-use Tok3\SectionEngineAudience\Models\Subscriber;
 use Tok3\SectionEngineAudience\Models\Subscription;
 use Tok3\SectionEngineAudience\Support\FormContext;
 use Tok3\SectionEngineAudience\Tests\Fixtures\FailingMailTransport;
@@ -69,8 +69,8 @@ class MailDeliveryTest extends TestCase
         Exceptions::fake();
         $transport = new FailingMailTransport;
         Mail::extend('failure', fn () => $transport);
-        config(['mail.default' => 'failure', 'mail.mailers.failure' => ['transport' => 'failure'], 'queue.connections.sync' => ['driver' => 'sync'], 'section-engine-audience.queue' => $connection,
-            'section-engine-audience.rate_limits.per_ip' => 100, 'section-engine-audience.rate_limits.per_email' => 100]);
+        config(['mail.default' => 'failure', 'mail.mailers.failure' => ['transport' => 'failure'], 'queue.connections.sync' => ['driver' => 'sync'], 'audience.queue' => $connection,
+            'audience.rate_limits.per_ip' => 100, 'audience.rate_limits.per_email' => 100]);
         $payload = $this->payload();
         $list = NewsletterList::firstOrFail();
         $confirmed = Subscription::factory()->create(['list_id' => $list->id, 'status' => 'confirmed']);
@@ -78,7 +78,7 @@ class MailDeliveryTest extends TestCase
         $resend = Subscription::factory()->create(['list_id' => $list->id, 'requested_at' => now()->subMinutes(11)]);
         $responseSignature = null;
 
-        foreach ([$confirmed->subscriber->email, 'new@example.org', $pending->subscriber->email, $resend->subscriber->email] as $email) {
+        foreach ([$confirmed->contact->email, 'new@example.org', $pending->contact->email, $resend->contact->email] as $email) {
             [$kernel, $request, $response] = $this->handle(array_replace($payload, ['email' => $email]), $json);
             $signature = $this->signature($response, $email);
             $this->assertSame($json ? 200 : 302, $response->getStatusCode());
@@ -88,13 +88,13 @@ class MailDeliveryTest extends TestCase
             $this->assertSame($signature, $this->signature($response, $email));
         }
 
-        config(['section-engine-audience.rate_limits.per_ip' => 1]);
+        config(['audience.rate_limits.per_ip' => 1]);
         [$kernel, $request, $response] = $this->handle(array_replace($payload, ['email' => 'limited@example.org']), $json);
         $this->assertSame($responseSignature, $this->signature($response, 'limited@example.org'));
         $kernel->terminate($request, $response);
         $this->assertSame($responseSignature, $this->signature($response, 'limited@example.org'));
-        $this->assertDatabaseMissing('section_engine_audience_subscribers', ['email' => 'limited@example.org']);
-        $new = Subscriber::where('email', 'new@example.org')->firstOrFail()->subscriptions()->firstOrFail();
+        $this->assertDatabaseMissing('section_engine_audience_contacts', ['email' => 'limited@example.org']);
+        $new = Contact::where('email', 'new@example.org')->firstOrFail()->subscriptions()->firstOrFail();
         $this->assertSame('pending', $new->status->value);
         $this->assertSame(1, $new->events()->where('type', 'requested')->count());
         $this->assertDatabaseHas('section_engine_audience_events', ['subscription_id' => $new->id, 'type' => 'requested', 'ip' => '2001:db8::12', 'user_agent' => 'Deferred confirmation browser']);
@@ -108,7 +108,7 @@ class MailDeliveryTest extends TestCase
     {
         Exceptions::fake();
         app('queue')->addConnector('unavailable', fn () => throw new RuntimeException('Confirmation queue unavailable'));
-        config(['queue.connections.unavailable' => ['driver' => 'unavailable'], 'section-engine-audience.queue' => 'unavailable']);
+        config(['queue.connections.unavailable' => ['driver' => 'unavailable'], 'audience.queue' => 'unavailable']);
         [$kernel, $request, $response] = $this->handle($this->payload());
 
         $this->assertSame(200, $response->getStatusCode());

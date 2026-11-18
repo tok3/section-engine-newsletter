@@ -6,7 +6,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
-use Tok3\SectionEngineAudience\Events\SubscriberDeleted;
+use Tok3\SectionEngineAudience\Events\ContactDeleted;
 use Tok3\SectionEngineAudience\Events\SubscriptionConfirmed;
 use Tok3\SectionEngineAudience\Events\SubscriptionRequested;
 use Tok3\SectionEngineAudience\Events\SubscriptionUnsubscribed;
@@ -18,7 +18,7 @@ class RetentionTest extends SubscribeTest
 {
     public function test_domain_events_are_dispatched_once_per_transition(): void
     {
-        Event::fake([SubscriptionRequested::class, SubscriptionConfirmed::class, SubscriptionUnsubscribed::class, SubscriberDeleted::class]);
+        Event::fake([SubscriptionRequested::class, SubscriptionConfirmed::class, SubscriptionUnsubscribed::class, ContactDeleted::class]);
         Mail::fake();
         $payload = $this->formPayload();
         $this->postJson('/audience/subscribe', $payload)->assertOk();
@@ -34,8 +34,8 @@ class RetentionTest extends SubscribeTest
         $this->post($url)->assertOk();
         $this->post($url)->assertOk();
         Event::assertDispatchedTimes(SubscriptionUnsubscribed::class, 1);
-        $subscription->subscriber->delete();
-        Event::assertDispatchedTimes(SubscriberDeleted::class, 1);
+        $subscription->contact->delete();
+        Event::assertDispatchedTimes(ContactDeleted::class, 1);
     }
 
     public function test_prune_deletes_only_old_unconfirmed_pending_rows_with_events(): void

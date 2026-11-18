@@ -46,13 +46,13 @@ class FormTest extends TestCase
     {
         config([
             'section-engine.locales.default' => 'de',
-            'section-engine-audience.default_locale' => null,
+            'audience.default_locale' => null,
         ]);
         $texts = ['de' => 'Deutsch', 'en' => 'English'];
 
         $this->assertSame('Deutsch', FormContext::localized($texts, 'fr'));
 
-        config(['section-engine-audience.default_locale' => 'en']);
+        config(['audience.default_locale' => 'en']);
 
         $this->assertSame('English', FormContext::localized($texts, 'fr'));
     }
@@ -62,7 +62,7 @@ class FormTest extends TestCase
         config([
             'section-engine.locales.default' => 'fr',
             'section-engine.locales.available' => ['fr' => 'Français'],
-            'section-engine-audience.default_locale' => null,
+            'audience.default_locale' => null,
         ]);
         NewsletterList::factory()->create(['key' => 'news', 'consent_text' => []]);
         $html = app(LiveTagRegistry::class)->get('newsletter')->render(
@@ -157,7 +157,7 @@ class FormTest extends TestCase
 
     public function test_neutral_styles_can_be_disabled(): void
     {
-        config(['section-engine-audience.styles' => false]);
+        config(['audience.styles' => false]);
         NewsletterList::factory()->create(['key' => 'news']);
 
         $this->assertStringNotContainsString('data-sea-newsletter-styles', $this->render());

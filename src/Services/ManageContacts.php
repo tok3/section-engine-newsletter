@@ -9,12 +9,13 @@ use Illuminate\Support\Facades\Validator;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Tok3\SectionEngine\Support\LiveTokenRenderContext;
 use Tok3\SectionEngine\Support\SectionEngineAccess;
+use Tok3\SectionEngineAudience\Actions\Contacts\EraseContact;
+use Tok3\SectionEngineAudience\Models\Contact;
 use Tok3\SectionEngineAudience\Models\NewsletterList;
-use Tok3\SectionEngineAudience\Models\Subscriber;
 use Tok3\SectionEngineAudience\Models\Subscription;
 use Tok3\SectionEngineAudience\Support\FormContext;
 
-class ManageSubscribers
+class ManageContacts
 {
     public function authorize(): void
     {
@@ -22,36 +23,36 @@ class ManageSubscribers
     }
 
     /** @param array<string, mixed> $data */
-    public function add(array $data): Subscriber
+    public function add(array $data): Contact
     {
         $this->authorize();
         $data['email'] = is_string($data['email'] ?? null) ? mb_strtolower(trim($data['email'])) : null;
-        $data = Validator::make($data, ['email' => ['required', 'string', 'max:254', config('section-engine-audience.validate_dns') ? 'email:rfc,dns' : 'email:rfc'], 'list_id' => ['required', 'integer'], 'locale' => ['required', 'string', 'max:32'], 'tag' => ['nullable', 'string']])->validate();
+        $data = Validator::make($data, ['email' => ['required', 'string', 'max:254', config('audience.validate_dns') ? 'email:rfc,dns' : 'email:rfc'], 'list_id' => ['required', 'integer'], 'locale' => ['required', 'string', 'max:32'], 'tag' => ['nullable', 'string']])->validate();
         $list = NewsletterList::query()->where('active', true)->findOrFail($data['list_id']);
 
-        return DB::transaction(function () use ($data, $list): Subscriber {
+        return DB::transaction(function () use ($data, $list): Contact {
             $context = app(FormContext::class)->create($list, LiveTokenRenderContext::frontend($data['locale'], url: request()->url()), $data['tag'] ?? null);
             $subscription = app(RequestSubscription::class)->handle($data['email'], $context, request());
             $this->audit($subscription, 'request_confirmation');
 
-            return $subscription->subscriber;
+            return $subscription->contact;
         });
     }
 
-    public function unsubscribe(Subscriber $subscriber, int $subscriptionId): void
+    public function unsubscribe(Contact $contact, int $subscriptionId): void
     {
         $this->authorize();
-        DB::transaction(function () use ($subscriber, $subscriptionId): void {
-            $subscription = $subscriber->subscriptions()->findOrFail($subscriptionId);
+        DB::transaction(function () use ($contact, $subscriptionId): void {
+            $subscription = $contact->subscriptions()->findOrFail($subscriptionId);
             app(UnsubscribeSubscription::class)->handle($subscription, request());
             $this->audit($subscription, 'unsubscribe');
         });
     }
 
-    public function erase(Subscriber $subscriber): void
+    public function erase(Contact $contact): void
     {
         $this->authorize();
-        DB::transaction(fn () => $subscriber->delete());
+        app(EraseContact::class)->handle($contact);
     }
 
     private function audit(Subscription $subscription, string $action): void
@@ -84,7 +85,7 @@ class ManageSubscribers
     }
 
     /**
-     * @param  Builder<Subscriber>  $query
+     * @param  Builder<Contact>  $query
      * @param  array<string, mixed>  $filters
      */
     public function csv(Builder $query, array $filters = []): StreamedResponse
@@ -94,9 +95,9 @@ class ManageSubscribers
         return response()->streamDownload(function () use ($query, $filters): void {
             $stream = fopen('php://output', 'w');
             fputcsv($stream, ['email', 'list', 'status', 'tag', 'source_page_id', 'source_url', 'requested_at', 'confirmed_at', 'unsubscribed_at'], ',', '"', '');
-            foreach ((clone $query)->lazyById(200) as $subscriber) {
-                foreach ($this->filter($subscriber->subscriptions()->getQuery(), $filters)->with('list')->get() as $subscription) {
-                    $row = [$subscriber->email, $subscription->list->key, $subscription->status->value, $subscription->tag, $subscription->source_page_id, $subscription->source_url, $subscription->requested_at->toIso8601String(), $subscription->confirmed_at?->toIso8601String(), $subscription->unsubscribed_at?->toIso8601String()];
+            foreach ((clone $query)->lazyById(200) as $contact) {
+                foreach ($this->filter($contact->subscriptions()->getQuery(), $filters)->with('list')->get() as $subscription) {
+                    $row = [$contact->email, $subscription->list->key, $subscription->status->value, $subscription->tag, $subscription->source_page_id, $subscription->source_url, $subscription->requested_at->toIso8601String(), $subscription->confirmed_at?->toIso8601String(), $subscription->unsubscribed_at?->toIso8601String()];
                     $row = array_map(fn ($value) => is_string($value) && preg_match('/^[=+@\-\t\r]/', $value) ? "'".$value : $value, $row);
                     fputcsv($stream, $row, ',', '"', '');
                 }

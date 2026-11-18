@@ -16,7 +16,7 @@ php artisan vendor:publish --tag=section-engine-audience-migrations
 php artisan migrate
 ```
 
-Laravel entdeckt den Service Provider automatisch. Die Migration erzeugt `section_engine_audience_lists`, `section_engine_audience_subscribers`, `section_engine_audience_subscriptions` und `section_engine_audience_events`. Die Herkunftsseiten-ID hat bewusst keinen Foreign Key.
+Laravel entdeckt den Service Provider automatisch. Die Migration erzeugt `section_engine_audience_lists`, `section_engine_audience_contacts`, `section_engine_audience_subscriptions` und `section_engine_audience_events`. Die Herkunftsseiten-ID hat bewusst keinen Foreign Key.
 
 ## Filament
 
@@ -32,7 +32,7 @@ Zugriff erhalten ausschließlich Benutzer, für die `SectionEngineAccess::allows
 
 ## Mail und Queue
 
-Der Standard-Laravel-Mailer wird benutzt, sofern `section-engine-audience.mailer` nicht gesetzt ist. Für lokale Prüfungen:
+Der Standard-Laravel-Mailer wird benutzt, sofern `audience.mailer` nicht gesetzt ist. Für lokale Prüfungen:
 
 ```dotenv
 MAIL_MAILER=log
@@ -46,7 +46,7 @@ Ein echter Betrieb benötigt einen funktionierenden Laravel-Mailer und korrekte 
 php artisan vendor:publish --tag=section-engine-audience-config
 ```
 
-In `config/section-engine-audience.php`:
+In `config/audience.php`:
 
 ```php
 'mailer' => null, // null = Laravel-Standard
@@ -86,7 +86,7 @@ php artisan vendor:publish --tag=section-engine-audience-views
 php artisan vendor:publish --tag=section-engine-audience-translations
 ```
 
-Deutsch, Englisch und Spanisch sind vollständig enthalten. Der Listeneditor übernimmt die Website-Sprachen aus `section-engine.locales.available`; der Einwilligungstext für `section-engine.locales.default` ist Pflicht. Neue Listen werden in den drei mitgelieferten Sprachen vorbefüllt, andere konfigurierte Sprachen mit englischen Texten. `section-engine-audience.default_locale` bleibt optional: `null` übernimmt die Core-Standardsprache, ein expliziter Wert bleibt als Text-Fallback erhalten. CSRF- und Session-Middleware sind erforderlich. Nur der signierte RFC-8058-One-Click-Endpunkt ist von CSRF ausgenommen. Für vollständig gecachte Seiten muss ein frischer, sitzungsgebundener Formularbereich vorgesehen werden; Formularkontexte sind zeitlich begrenzt und enthalten CSRF-Tokens.
+Deutsch, Englisch und Spanisch sind vollständig enthalten. Der Listeneditor übernimmt die Website-Sprachen aus `section-engine.locales.available`; der Einwilligungstext für `section-engine.locales.default` ist Pflicht. Neue Listen werden in den drei mitgelieferten Sprachen vorbefüllt, andere konfigurierte Sprachen mit englischen Texten. `audience.default_locale` bleibt optional: `null` übernimmt die Core-Standardsprache, ein expliziter Wert bleibt als Text-Fallback erhalten. CSRF- und Session-Middleware sind erforderlich. Nur der signierte RFC-8058-One-Click-Endpunkt ist von CSRF ausgenommen. Für vollständig gecachte Seiten muss ein frischer, sitzungsgebundener Formularbereich vorgesehen werden; Formularkontexte sind zeitlich begrenzt und enthalten CSRF-Tokens.
 
 ## Entfernung
 

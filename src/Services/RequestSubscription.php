@@ -11,8 +11,8 @@ use Tok3\SectionEngineAudience\Enums\SubscriptionEventType;
 use Tok3\SectionEngineAudience\Enums\SubscriptionStatus;
 use Tok3\SectionEngineAudience\Events\SubscriptionRequested;
 use Tok3\SectionEngineAudience\Mail\ConfirmSubscriptionMail;
+use Tok3\SectionEngineAudience\Models\Contact;
 use Tok3\SectionEngineAudience\Models\NewsletterList;
-use Tok3\SectionEngineAudience\Models\Subscriber;
 use Tok3\SectionEngineAudience\Models\Subscription;
 
 class RequestSubscription
@@ -22,15 +22,15 @@ class RequestSubscription
     {
         return DB::transaction(function () use ($email, $context, $request): Subscription {
             $list = NewsletterList::query()->where('key', $context['list'])->where('active', true)->firstOrFail();
-            $subscriber = Subscriber::firstOrCreate(['email' => mb_strtolower(trim($email))], ['locale' => $context['locale']]);
-            $subscription = Subscription::query()->where('subscriber_id', $subscriber->id)->where('list_id', $list->id)->lockForUpdate()->first();
+            $contact = Contact::firstOrCreate(['email' => mb_strtolower(trim($email))], ['locale' => $context['locale']]);
+            $subscription = Subscription::query()->where('contact_id', $contact->id)->where('list_id', $list->id)->lockForUpdate()->first();
             $isNew = $subscription === null;
             $resubscribe = $subscription?->status === SubscriptionStatus::Unsubscribed;
             $alreadyConfirmed = $subscription?->status === SubscriptionStatus::Confirmed;
             $lastRequestedAt = $subscription
                 ? ($subscription->last_requested_at ?? $subscription->requested_at)
                 : null;
-            $withinCooldown = $lastRequestedAt?->gt(now()->subMinutes(config('section-engine-audience.resend_cooldown_minutes'))) ?? false;
+            $withinCooldown = $lastRequestedAt?->gt(now()->subMinutes(config('audience.resend_cooldown_minutes'))) ?? false;
             if ($subscription && $withinCooldown && ($alreadyConfirmed || $subscription->status === SubscriptionStatus::Pending)) {
                 $this->record($subscription, SubscriptionEventType::Requested, $context, $request, array_filter([
                     'mail_requested' => false,
@@ -42,9 +42,9 @@ class RequestSubscription
             $token = Str::random(64);
             $snapshot = $context['consent_snapshot'];
             $requestedAt = now();
-            $subscription ??= new Subscription(['subscriber_id' => $subscriber->id, 'list_id' => $list->id]);
+            $subscription ??= new Subscription(['contact_id' => $contact->id, 'list_id' => $list->id]);
             $confirmationAttributes = [
-                'confirmation_token_hash' => hash('sha256', $token), 'confirmation_expires_at' => now()->addHours(config('section-engine-audience.confirmation_ttl_hours')),
+                'confirmation_token_hash' => hash('sha256', $token), 'confirmation_expires_at' => now()->addHours(config('audience.confirmation_ttl_hours')),
             ];
             $attributes = $alreadyConfirmed
                 ? $confirmationAttributes + ['last_requested_at' => $requestedAt]
@@ -73,7 +73,7 @@ class RequestSubscription
             }
             $mailLocale = $context['locale'];
             DB::afterCommit(function () use ($subscription, $token, $request, $mailLocale): void {
-                $connection = config('section-engine-audience.queue');
+                $connection = config('audience.queue');
                 $queued = is_string($connection) && $connection !== '';
                 $ip = $request->ip();
                 $userAgent = $request->userAgent();
@@ -87,7 +87,7 @@ class RequestSubscription
 
                     try {
                         $mail = (new ConfirmSubscriptionMail($subscription->id, $token, $ip, $userAgent))->locale($mailLocale);
-                        $mailer = Mail::mailer(config('section-engine-audience.mailer'))->to($subscription->subscriber->email);
+                        $mailer = Mail::mailer(config('audience.mailer'))->to($subscription->contact->email);
                         if ($queued) {
                             $mailer->queue($mail->onConnection($connection));
                         } else {

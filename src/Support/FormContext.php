@@ -11,7 +11,7 @@ class FormContext
 {
     public static function defaultLocale(): string
     {
-        return (string) (config('section-engine-audience.default_locale') ?: config('section-engine.locales.default', 'en'));
+        return (string) (config('audience.default_locale') ?: config('section-engine.locales.default', 'en'));
     }
 
     public static function normalizeTag(?string $tag): ?string
@@ -47,7 +47,7 @@ class FormContext
             'locale' => $context->locale,
             'form_id' => bin2hex(random_bytes(8)),
             'rendered_at' => now()->timestamp,
-            'consent_snapshot' => $consent.(config('section-engine-audience.require_checkbox') ? "\n".__('section-engine-audience::newsletter.checkbox', [], $context->locale) : ''),
+            'consent_snapshot' => $consent.(config('audience.require_checkbox') ? "\n".__('section-engine-audience::newsletter.checkbox', [], $context->locale) : ''),
         ];
     }
 
