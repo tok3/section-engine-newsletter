@@ -1,1 +1,1 @@
-@include('section-engine-newsletter::admin.proof-content', ['subscriber' => $getRecord()])
+@include('section-engine-audience::admin.proof-content', ['subscriber' => $getRecord()])

@@ -1,16 +1,16 @@
 <?php
 
-namespace Tok3\SectionEngineNewsletter\Tests\Feature;
+namespace Tok3\SectionEngineAudience\Tests\Feature;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Mime\Email;
-use Tok3\SectionEngineNewsletter\Mail\ConfirmSubscriptionMail;
-use Tok3\SectionEngineNewsletter\Models\NewsletterList;
-use Tok3\SectionEngineNewsletter\Models\Subscription;
-use Tok3\SectionEngineNewsletter\Tests\TestCase;
+use Tok3\SectionEngineAudience\Mail\ConfirmSubscriptionMail;
+use Tok3\SectionEngineAudience\Models\NewsletterList;
+use Tok3\SectionEngineAudience\Models\Subscription;
+use Tok3\SectionEngineAudience\Tests\TestCase;
 
 class MailRenderingTest extends TestCase
 {
@@ -19,9 +19,9 @@ class MailRenderingTest extends TestCase
     {
         config([
             'app.name' => 'Host Site',
-            'section-engine-newsletter.mail.brand_name' => 'Example Dispatch',
-            'section-engine-newsletter.mail.logo_url' => $logoUrl,
-            'section-engine-newsletter.mail.footer' => ['en' => 'English legal footer', 'de' => 'Deutscher Rechtshinweis', 'es' => 'Aviso legal en español'],
+            'section-engine-audience.mail.brand_name' => 'Example Dispatch',
+            'section-engine-audience.mail.logo_url' => $logoUrl,
+            'section-engine-audience.mail.footer' => ['en' => 'English legal footer', 'de' => 'Deutscher Rechtshinweis', 'es' => 'Aviso legal en español'],
         ]);
         $token = str_repeat('m', 64);
         $list = NewsletterList::factory()->create([
@@ -43,7 +43,7 @@ class MailRenderingTest extends TestCase
         $sent = $messages->last()->getOriginalMessage();
         $this->assertInstanceOf(Email::class, $sent);
 
-        return [(string) $sent->getHtmlBody(), (string) $sent->getTextBody(), route('section-engine-newsletter.confirm.show', ['subscription' => $subscription, 'token' => $token])];
+        return [(string) $sent->getHtmlBody(), (string) $sent->getTextBody(), route('section-engine-audience.confirm.show', ['subscription' => $subscription, 'token' => $token])];
     }
 
     public static function locales(): array
@@ -101,8 +101,8 @@ class MailRenderingTest extends TestCase
             'confirmation_token_hash' => hash('sha256', $token),
             'confirmation_expires_at' => now()->addHour(),
         ]);
-        $expectedUrl = 'https://public.example/newsletter/confirm/'.$subscription->id.'/'.$token;
-        $requestUrl = 'https://request-host.example/newsletter/confirm/'.$subscription->id.'/'.$token;
+        $expectedUrl = 'https://public.example/audience/confirm/'.$subscription->id.'/'.$token;
+        $requestUrl = 'https://request-host.example/audience/confirm/'.$subscription->id.'/'.$token;
         $mailable = new ConfirmSubscriptionMail($subscription->id, $token, '192.0.2.5', 'Mail URL test');
         $pendingMail = Mail::mailer()->to('reader@example.org');
 
@@ -117,6 +117,6 @@ class MailRenderingTest extends TestCase
         $this->assertStringContainsString($expectedUrl, (string) $sent->getHtmlBody());
         $this->assertStringContainsString($expectedUrl, (string) $sent->getTextBody());
         $this->assertStringNotContainsString($requestUrl, (string) $sent->getHtmlBody());
-        $this->assertSame($requestUrl, route('section-engine-newsletter.confirm.show', ['subscription' => $subscription, 'token' => $token]));
+        $this->assertSame($requestUrl, route('section-engine-audience.confirm.show', ['subscription' => $subscription, 'token' => $token]));
     }
 }

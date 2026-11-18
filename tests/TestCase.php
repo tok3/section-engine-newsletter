@@ -1,6 +1,6 @@
 <?php
 
-namespace Tok3\SectionEngineNewsletter\Tests;
+namespace Tok3\SectionEngineAudience\Tests;
 
 use Filament\Support\SupportServiceProvider;
 use Illuminate\Database\Schema\Blueprint;
@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Schema;
 use Livewire\LivewireServiceProvider;
 use Orchestra\Testbench\TestCase as Orchestra;
 use Tok3\SectionEngine\SectionEngineServiceProvider;
-use Tok3\SectionEngineNewsletter\SectionEngineNewsletterServiceProvider;
+use Tok3\SectionEngineAudience\SectionEngineAudienceServiceProvider;
 
 abstract class TestCase extends Orchestra
 {
@@ -16,15 +16,15 @@ abstract class TestCase extends Orchestra
     {
         parent::setUp();
 
-        $this->app['view']->addNamespace('newsletter-tests', __DIR__.'/Fixtures/views');
-        config(['section-engine.theme.view' => 'newsletter-tests::theme']);
+        $this->app['view']->addNamespace('audience-tests', __DIR__.'/Fixtures/views');
+        config(['section-engine.theme.view' => 'audience-tests::theme']);
     }
 
     protected function getPackageProviders($app): array
     {
         $providers = [LivewireServiceProvider::class, SupportServiceProvider::class, SectionEngineServiceProvider::class];
-        if (class_exists(SectionEngineNewsletterServiceProvider::class)) {
-            $providers[] = SectionEngineNewsletterServiceProvider::class;
+        if (class_exists(SectionEngineAudienceServiceProvider::class)) {
+            $providers[] = SectionEngineAudienceServiceProvider::class;
         }
 
         return $providers;
@@ -32,9 +32,9 @@ abstract class TestCase extends Orchestra
 
     protected function defineDatabaseMigrations(): void
     {
-        (require __DIR__.'/../database/migrations/create_section_engine_newsletter_tables.php.stub')->up();
-        (require __DIR__.'/../database/migrations/add_success_text_to_section_engine_newsletter_lists_table.php.stub')->up();
-        (require __DIR__.'/../database/migrations/add_last_requested_at_to_section_engine_newsletter_subscriptions_table.php.stub')->up();
+        (require __DIR__.'/../database/migrations/create_section_engine_audience_tables.php.stub')->up();
+        (require __DIR__.'/../database/migrations/add_success_text_to_section_engine_audience_lists_table.php.stub')->up();
+        (require __DIR__.'/../database/migrations/add_last_requested_at_to_section_engine_audience_subscriptions_table.php.stub')->up();
         Schema::create('section_engine_menu_items', function (Blueprint $table): void {
             $table->id();
             $table->unsignedBigInteger('page_id')->nullable();

@@ -1,6 +1,6 @@
 <?php
 
-namespace Tok3\SectionEngineNewsletter\Tests\Feature;
+namespace Tok3\SectionEngineAudience\Tests\Feature;
 
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Crypt;
@@ -14,7 +14,7 @@ class AccessibilityTest extends SubscribeTest
         $context['locale'] = 'de';
         $payload['context'] = Crypt::encryptString(json_encode($context));
         $payload['email'] = 'invalid';
-        $this->postJson('/newsletter/subscribe', $payload)->assertUnprocessable()->assertJsonPath('errors.email.0', 'Bitte gib eine gültige E-Mail-Adresse ein.');
+        $this->postJson('/audience/subscribe', $payload)->assertUnprocessable()->assertJsonPath('errors.email.0', 'Bitte gib eine gültige E-Mail-Adresse ein.');
     }
 
     public function test_all_package_translation_keys_exist_in_both_languages(): void

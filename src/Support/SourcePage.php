@@ -1,12 +1,12 @@
 <?php
 
-namespace Tok3\SectionEngineNewsletter\Support;
+namespace Tok3\SectionEngineAudience\Support;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\HtmlString;
-use Tok3\SectionEngineNewsletter\Models\Subscription;
+use Tok3\SectionEngineAudience\Models\Subscription;
 
 class SourcePage
 {
@@ -21,7 +21,7 @@ class SourcePage
             }
             $page = $query->find($subscription->source_page_id);
         }
-        $label = $page ? $page->getAttribute('title') : ($subscription->source_page_id ? __('section-engine-newsletter::admin.page_deleted') : __('section-engine-newsletter::admin.no_page'));
+        $label = $page ? $page->getAttribute('title') : ($subscription->source_page_id ? __('section-engine-audience::admin.page_deleted') : __('section-engine-audience::admin.no_page'));
         $url = $subscription->source_url;
         $safe = is_string($url) && in_array(strtolower(parse_url($url, PHP_URL_SCHEME) ?: ''), ['https', 'http'], true);
 

@@ -1,12 +1,12 @@
 <?php
 
-namespace Tok3\SectionEngineNewsletter\Services;
+namespace Tok3\SectionEngineAudience\Services;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Tok3\SectionEngineNewsletter\Enums\SubscriptionStatus;
-use Tok3\SectionEngineNewsletter\Events\SubscriptionUnsubscribed;
-use Tok3\SectionEngineNewsletter\Models\Subscription;
+use Tok3\SectionEngineAudience\Enums\SubscriptionStatus;
+use Tok3\SectionEngineAudience\Events\SubscriptionUnsubscribed;
+use Tok3\SectionEngineAudience\Models\Subscription;
 
 class UnsubscribeSubscription
 {

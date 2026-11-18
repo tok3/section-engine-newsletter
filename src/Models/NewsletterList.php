@@ -1,12 +1,12 @@
 <?php
 
-namespace Tok3\SectionEngineNewsletter\Models;
+namespace Tok3\SectionEngineAudience\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Tok3\SectionEngineNewsletter\Database\Factories\NewsletterListFactory;
+use Tok3\SectionEngineAudience\Database\Factories\NewsletterListFactory;
 
 /**
  * @property int $id
@@ -25,7 +25,7 @@ class NewsletterList extends Model
 
     use SoftDeletes;
 
-    protected $table = 'section_engine_newsletter_lists';
+    protected $table = 'section_engine_audience_lists';
 
     protected $guarded = [];
 

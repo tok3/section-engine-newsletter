@@ -1,6 +1,6 @@
 <?php
 
-namespace Tok3\SectionEngineNewsletter\Support;
+namespace Tok3\SectionEngineAudience\Support;
 
 use Illuminate\Support\Facades\Lang;
 use LogicException;
@@ -10,7 +10,7 @@ class ListTextDefaults
     /** @return array{consent_text: string, success_text: string, confirmation_subject: string, confirmation_intro: string} */
     public static function forLocale(string $locale): array
     {
-        if (! Lang::hasForLocale('section-engine-newsletter::newsletter.default_consent', $locale)) {
+        if (! Lang::hasForLocale('section-engine-audience::newsletter.default_consent', $locale)) {
             $locale = 'en';
         }
 
@@ -24,7 +24,7 @@ class ListTextDefaults
 
     private static function translation(string $key, string $locale): string
     {
-        $translation = Lang::get('section-engine-newsletter::newsletter.'.$key, locale: $locale);
+        $translation = Lang::get('section-engine-audience::newsletter.'.$key, locale: $locale);
         if (! is_string($translation)) {
             throw new LogicException('Newsletter list default translation must be a string: '.$key);
         }

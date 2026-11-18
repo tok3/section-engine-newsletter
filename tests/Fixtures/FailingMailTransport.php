@@ -1,6 +1,6 @@
 <?php
 
-namespace Tok3\SectionEngineNewsletter\Tests\Fixtures;
+namespace Tok3\SectionEngineAudience\Tests\Fixtures;
 
 use Symfony\Component\Mailer\Exception\TransportException;
 use Symfony\Component\Mailer\SentMessage;

@@ -1,9 +1,9 @@
 <?php
 
-namespace Tok3\SectionEngineNewsletter\Tests\Feature;
+namespace Tok3\SectionEngineAudience\Tests\Feature;
 
 use Tok3\SectionEngine\Support\LiveTagRegistry;
-use Tok3\SectionEngineNewsletter\Tests\TestCase;
+use Tok3\SectionEngineAudience\Tests\TestCase;
 
 class PackageBootTest extends TestCase
 {

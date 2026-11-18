@@ -1,14 +1,14 @@
 <?php
 
-namespace Tok3\SectionEngineNewsletter\Models;
+namespace Tok3\SectionEngineAudience\Models;
 
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
-use Tok3\SectionEngineNewsletter\Database\Factories\SubscriberFactory;
-use Tok3\SectionEngineNewsletter\Events\SubscriberDeleted;
+use Tok3\SectionEngineAudience\Database\Factories\SubscriberFactory;
+use Tok3\SectionEngineAudience\Events\SubscriberDeleted;
 
 /**
  * @property int $id
@@ -20,7 +20,7 @@ class Subscriber extends Model
     /** @use HasFactory<SubscriberFactory> */
     use HasFactory;
 
-    protected $table = 'section_engine_newsletter_subscribers';
+    protected $table = 'section_engine_audience_subscribers';
 
     protected $guarded = [];
 

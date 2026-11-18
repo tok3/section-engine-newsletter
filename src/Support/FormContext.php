@@ -1,17 +1,17 @@
 <?php
 
-namespace Tok3\SectionEngineNewsletter\Support;
+namespace Tok3\SectionEngineAudience\Support;
 
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Validator;
 use Tok3\SectionEngine\Support\LiveTokenRenderContext;
-use Tok3\SectionEngineNewsletter\Models\NewsletterList;
+use Tok3\SectionEngineAudience\Models\NewsletterList;
 
 class FormContext
 {
     public static function defaultLocale(): string
     {
-        return (string) (config('section-engine-newsletter.default_locale') ?: config('section-engine.locales.default', 'en'));
+        return (string) (config('section-engine-audience.default_locale') ?: config('section-engine.locales.default', 'en'));
     }
 
     public static function normalizeTag(?string $tag): ?string
@@ -47,7 +47,7 @@ class FormContext
             'locale' => $context->locale,
             'form_id' => bin2hex(random_bytes(8)),
             'rendered_at' => now()->timestamp,
-            'consent_snapshot' => $consent.(config('section-engine-newsletter.require_checkbox') ? "\n".__('section-engine-newsletter::newsletter.checkbox', [], $context->locale) : ''),
+            'consent_snapshot' => $consent.(config('section-engine-audience.require_checkbox') ? "\n".__('section-engine-audience::newsletter.checkbox', [], $context->locale) : ''),
         ];
     }
 

@@ -1,18 +1,18 @@
 <?php
 
-namespace Tok3\SectionEngineNewsletter\Tests\Feature;
+namespace Tok3\SectionEngineAudience\Tests\Feature;
 
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
-use Tok3\SectionEngineNewsletter\Events\SubscriberDeleted;
-use Tok3\SectionEngineNewsletter\Events\SubscriptionConfirmed;
-use Tok3\SectionEngineNewsletter\Events\SubscriptionRequested;
-use Tok3\SectionEngineNewsletter\Events\SubscriptionUnsubscribed;
-use Tok3\SectionEngineNewsletter\Mail\ConfirmSubscriptionMail;
-use Tok3\SectionEngineNewsletter\Models\Subscription;
-use Tok3\SectionEngineNewsletter\Models\SubscriptionEvent;
+use Tok3\SectionEngineAudience\Events\SubscriberDeleted;
+use Tok3\SectionEngineAudience\Events\SubscriptionConfirmed;
+use Tok3\SectionEngineAudience\Events\SubscriptionRequested;
+use Tok3\SectionEngineAudience\Events\SubscriptionUnsubscribed;
+use Tok3\SectionEngineAudience\Mail\ConfirmSubscriptionMail;
+use Tok3\SectionEngineAudience\Models\Subscription;
+use Tok3\SectionEngineAudience\Models\SubscriptionEvent;
 
 class RetentionTest extends SubscribeTest
 {
@@ -21,16 +21,16 @@ class RetentionTest extends SubscribeTest
         Event::fake([SubscriptionRequested::class, SubscriptionConfirmed::class, SubscriptionUnsubscribed::class, SubscriberDeleted::class]);
         Mail::fake();
         $payload = $this->formPayload();
-        $this->postJson('/newsletter/subscribe', $payload)->assertOk();
-        $this->postJson('/newsletter/subscribe', $payload)->assertOk();
+        $this->postJson('/audience/subscribe', $payload)->assertOk();
+        $this->postJson('/audience/subscribe', $payload)->assertOk();
         Event::assertDispatchedTimes(SubscriptionRequested::class, 1);
         $mail = Mail::sent(ConfirmSubscriptionMail::class)->first();
-        $path = '/newsletter/confirm/'.$mail->subscriptionId.'/'.$mail->token;
+        $path = '/audience/confirm/'.$mail->subscriptionId.'/'.$mail->token;
         $this->post($path)->assertRedirect('http://localhost/example#newsletter-news');
         $this->post($path)->assertRedirect('http://localhost/example#newsletter-news');
         Event::assertDispatchedTimes(SubscriptionConfirmed::class, 1);
         $subscription = Subscription::first();
-        $url = URL::signedRoute('section-engine-newsletter.unsubscribe', ['subscription' => $subscription]);
+        $url = URL::signedRoute('section-engine-audience.unsubscribe', ['subscription' => $subscription]);
         $this->post($url)->assertOk();
         $this->post($url)->assertOk();
         Event::assertDispatchedTimes(SubscriptionUnsubscribed::class, 1);
@@ -45,9 +45,9 @@ class RetentionTest extends SubscribeTest
         $fresh = SubscriptionEvent::factory()->create();
         $confirmed = SubscriptionEvent::factory()->create();
         $confirmed->subscription->update(['status' => 'confirmed', 'requested_at' => now()->subDays(90), 'confirmed_at' => now()->subDays(89)]);
-        $this->artisan('section-engine-newsletter:prune')->assertSuccessful();
-        $this->assertDatabaseMissing('section_engine_newsletter_subscriptions', ['id' => $old->subscription_id]);
-        $this->assertDatabaseMissing('section_engine_newsletter_events', ['id' => $old->id]);
+        $this->artisan('section-engine-audience:prune')->assertSuccessful();
+        $this->assertDatabaseMissing('section_engine_audience_subscriptions', ['id' => $old->subscription_id]);
+        $this->assertDatabaseMissing('section_engine_audience_events', ['id' => $old->id]);
         $this->assertNotNull($fresh->fresh());
         $this->assertNotNull($confirmed->fresh());
     }
@@ -60,7 +60,7 @@ class RetentionTest extends SubscribeTest
         $recent = SubscriptionEvent::factory()->create();
         $recent->subscription->update(['status' => 'unsubscribed', 'unsubscribed_at' => now()]);
         $snapshot = $subscription->consent_text_snapshot;
-        $this->artisan('section-engine-newsletter:prune')->assertSuccessful();
+        $this->artisan('section-engine-audience:prune')->assertSuccessful();
         foreach (['requested_ip', 'requested_user_agent', 'confirmed_ip', 'confirmed_user_agent', 'unsubscribed_ip'] as $field) {
             $this->assertNull($subscription->fresh()->$field);
         }
@@ -72,7 +72,7 @@ class RetentionTest extends SubscribeTest
 
     public function test_prune_is_scheduled_daily(): void
     {
-        $events = collect(app(Schedule::class)->events())->filter(fn ($event) => str_contains($event->command ?? '', 'section-engine-newsletter:prune'));
+        $events = collect(app(Schedule::class)->events())->filter(fn ($event) => str_contains($event->command ?? '', 'section-engine-audience:prune'));
         $this->assertCount(1, $events);
         $this->assertSame('0 0 * * *', $events->first()->expression);
     }

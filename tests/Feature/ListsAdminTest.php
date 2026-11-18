@@ -1,6 +1,6 @@
 <?php
 
-namespace Tok3\SectionEngineNewsletter\Tests\Feature;
+namespace Tok3\SectionEngineAudience\Tests\Feature;
 
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Textarea;
@@ -8,13 +8,13 @@ use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
-use Tok3\SectionEngineNewsletter\Filament\Resources\Lists\Pages\CreateNewsletterList;
-use Tok3\SectionEngineNewsletter\Filament\Resources\Lists\Pages\EditNewsletterList;
-use Tok3\SectionEngineNewsletter\Filament\Resources\Lists\Pages\ListNewsletterLists;
-use Tok3\SectionEngineNewsletter\Filament\Resources\NewsletterListResource;
-use Tok3\SectionEngineNewsletter\Models\NewsletterList;
-use Tok3\SectionEngineNewsletter\Models\Subscription;
-use Tok3\SectionEngineNewsletter\Tests\AdminTestCase;
+use Tok3\SectionEngineAudience\Filament\Resources\Lists\Pages\CreateNewsletterList;
+use Tok3\SectionEngineAudience\Filament\Resources\Lists\Pages\EditNewsletterList;
+use Tok3\SectionEngineAudience\Filament\Resources\Lists\Pages\ListNewsletterLists;
+use Tok3\SectionEngineAudience\Filament\Resources\NewsletterListResource;
+use Tok3\SectionEngineAudience\Models\NewsletterList;
+use Tok3\SectionEngineAudience\Models\Subscription;
+use Tok3\SectionEngineAudience\Tests\AdminTestCase;
 
 class ListsAdminTest extends AdminTestCase
 {
@@ -24,7 +24,7 @@ class ListsAdminTest extends AdminTestCase
         $this->assertTrue(NewsletterListResource::canViewAny());
         auth()->logout();
         $this->assertFalse(NewsletterListResource::canViewAny());
-        $this->get('/admin/newsletter-lists')->assertRedirect('/admin/login');
+        $this->get('/admin/audience-lists')->assertRedirect('/admin/login');
     }
 
     public function test_table_counts_each_subscription_status(): void
@@ -42,7 +42,7 @@ class ListsAdminTest extends AdminTestCase
         Livewire::test(CreateNewsletterList::class)->fillForm(['key' => 'bad key', 'name' => 'News', 'consent_text' => ['de' => 'Einwilligung']])->call('create')->assertHasFormErrors(['key']);
         Livewire::test(CreateNewsletterList::class)->fillForm(['key' => 'taken', 'name' => 'News', 'consent_text' => ['de' => 'Einwilligung']])->call('create')->assertHasFormErrors(['key']);
         Livewire::test(CreateNewsletterList::class)->fillForm(['key' => 'valid_key', 'name' => 'News', 'consent_text' => ['de' => 'Einwilligung']])->call('create')->assertHasNoFormErrors();
-        $this->assertDatabaseHas('section_engine_newsletter_lists', ['key' => 'valid_key']);
+        $this->assertDatabaseHas('section_engine_audience_lists', ['key' => 'valid_key']);
     }
 
     public function test_single_site_locale_uses_plain_fields_without_language_suffixes(): void
@@ -54,8 +54,8 @@ class ListsAdminTest extends AdminTestCase
 
         Livewire::test(CreateNewsletterList::class)
             ->assertSchemaComponentDoesNotExist('locale-tabs')
-            ->assertFormFieldExists('consent_text.de', fn (Textarea $field): bool => $field->getLabel() === __('section-engine-newsletter::admin.consent') && $field->isRequired())
-            ->assertFormFieldExists('success_text.de', fn (Textarea $field): bool => $field->getLabel() === __('section-engine-newsletter::admin.success') && filled($field->getHelperTextId()))
+            ->assertFormFieldExists('consent_text.de', fn (Textarea $field): bool => $field->getLabel() === __('section-engine-audience::admin.consent') && $field->isRequired())
+            ->assertFormFieldExists('success_text.de', fn (Textarea $field): bool => $field->getLabel() === __('section-engine-audience::admin.success') && filled($field->getHelperTextId()))
             ->assertFormFieldDoesNotExist('consent_text.en');
     }
 
@@ -134,7 +134,7 @@ class ListsAdminTest extends AdminTestCase
 
         Livewire::test(EditNewsletterList::class, ['record' => $list->id])
             ->assertSchemaComponentVisible('usage-section')
-            ->assertSee(__('section-engine-newsletter::admin.no_embeds'));
+            ->assertSee(__('section-engine-audience::admin.no_embeds'));
     }
 
     public function test_edit_and_soft_delete_list(): void

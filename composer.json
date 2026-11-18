@@ -1,6 +1,6 @@
 {
-    "name": "tok3/section-engine-newsletter",
-    "description": "Newsletter signup collection and double opt-in for Section Engine.",
+    "name": "tok3/section-engine-audience",
+    "description": "Audience contact collection and double opt-in for Section Engine.",
     "type": "library",
     "license": "proprietary",
     "require": {
@@ -20,13 +20,13 @@
     },
     "autoload": {
         "psr-4": {
-            "Tok3\\SectionEngineNewsletter\\": "src/",
-            "Tok3\\SectionEngineNewsletter\\Database\\Factories\\": "database/factories/"
+            "Tok3\\SectionEngineAudience\\": "src/",
+            "Tok3\\SectionEngineAudience\\Database\\Factories\\": "database/factories/"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "Tok3\\SectionEngineNewsletter\\Tests\\": "tests/",
+            "Tok3\\SectionEngineAudience\\Tests\\": "tests/",
             "Workbench\\App\\": "workbench/app/"
         }
     },
@@ -39,7 +39,7 @@
     "extra": {
         "laravel": {
             "providers": [
-                "Tok3\\SectionEngineNewsletter\\SectionEngineNewsletterServiceProvider"
+                "Tok3\\SectionEngineAudience\\SectionEngineAudienceServiceProvider"
             ]
         }
     },

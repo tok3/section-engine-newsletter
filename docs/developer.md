@@ -1,6 +1,6 @@
 # Entwicklerschnittstellen
 
-Namespace: `Tok3\SectionEngineNewsletter`. Laravel entdeckt `SectionEngineNewsletterServiceProvider`; das Panel registriert `SectionEngineNewsletterPlugin::make()` separat.
+Namespace: `Tok3\SectionEngineAudience`. Laravel entdeckt `SectionEngineAudienceServiceProvider`; das Panel registriert `SectionEngineAudiencePlugin::make()` separat.
 
 ## Core-Anbindung
 
@@ -10,7 +10,7 @@ Die Admin-Oberfläche nutzt `LiveTagUsageFinder::usagesFor('newsletter', $key)` 
 
 ## Domain-Events
 
-Unter `Tok3\SectionEngineNewsletter\Events`:
+Unter `Tok3\SectionEngineAudience\Events`:
 
 - `SubscriptionRequested`: neues oder erneut angemeldetes Abonnement; öffentliche Property `subscription`.
 - `SubscriptionConfirmed`: tatsächlicher Übergang Pending → Confirmed; `subscription`.
@@ -21,11 +21,11 @@ Events werden nach erfolgreichem Transaktions-Commit ausgelöst. Wiederholtes Be
 
 ## Konfiguration
 
-Alle Schlüssel stehen unter `section-engine-newsletter`:
+Alle Schlüssel stehen unter `section-engine-audience`:
 
 | Schlüssel | Standard | Bedeutung |
 | --- | --- | --- |
-| `route_prefix` | `newsletter` | Präfix der öffentlichen Routen |
+| `route_prefix` | `audience` | Präfix der öffentlichen Routen |
 | `default_locale` | `null` | `null` übernimmt `section-engine.locales.default`; ein expliziter Wert überschreibt den Fallback der Listentexte |
 | `mailer`, `queue` | `null` | Standard-Mailer, Versand nach HTTP-Antwort; Queue als Verbindungsname |
 | `from.address`, `from.name` | `null` | Fallback auf `mail.from` |
@@ -45,7 +45,7 @@ Der verschlüsselte Kontext schützt Liste, Tag, Seiten-ID, URL, Locale, zufäll
 
 ## Routen und Antworten
 
-Namen beginnen mit `section-engine-newsletter.`: `subscribe`, `confirm.show`, `confirm`, `unsubscribe.show`, `unsubscribe`, `unsubscribe.one-click` und der geschützte Nachweis `proof`. Die öffentlichen Formularrouten benutzen `web`; Abmeldungen verlangen eine Laravel-Signatur ohne Laufzeit. GET bestätigt/meldet niemals ab. RFC 8058 erwartet einen signierten POST mit `List-Unsubscribe=One-Click` und benötigt keinen CSRF-Token.
+Namen beginnen mit `section-engine-audience.`: `subscribe`, `confirm.show`, `confirm`, `unsubscribe.show`, `unsubscribe`, `unsubscribe.one-click` und der geschützte Nachweis `proof`. Die öffentlichen Formularrouten benutzen `web`; Abmeldungen verlangen eine Laravel-Signatur ohne Laufzeit. GET bestätigt/meldet niemals ab. RFC 8058 erwartet einen signierten POST mit `List-Unsubscribe=One-Click` und benötigt keinen CSRF-Token.
 
 Mit `Accept: application/json`: Erfolg `{status:"success",title:"…",message:"…",email:"…",change:"…"}` (`title` seit 1.3.0, `email` und `change` seit 1.4.0; `Cache-Control: no-store, private`), Validierungsfehler HTTP 422. Alle gültigen Anmeldestatus und Rate-Limit-Fälle haben dieselbe Erfolgsantwort. Der Erfolg ersetzt nur die abgesendete Formularinstanz durch einen fokussierten Statushinweis. Ohne JS geschieht das nach dem Redirect zur Herkunfts-URL mit Formularanker und instanzgebundener Session-Rückmeldung. Ein belegter Honeypot oder zu schneller/ungültiger Kontext wird abgelehnt, ohne Teilnehmer anzulegen.
 

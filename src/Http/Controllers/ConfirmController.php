@@ -1,6 +1,6 @@
 <?php
 
-namespace Tok3\SectionEngineNewsletter\Http\Controllers;
+namespace Tok3\SectionEngineAudience\Http\Controllers;
 
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -8,12 +8,12 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Tok3\SectionEngine\Support\LiveTokenRenderContext;
 use Tok3\SectionEngine\Support\ThemePageResponse;
-use Tok3\SectionEngineNewsletter\Enums\SubscriptionStatus;
-use Tok3\SectionEngineNewsletter\Events\SubscriptionConfirmed;
-use Tok3\SectionEngineNewsletter\Models\Subscription;
-use Tok3\SectionEngineNewsletter\Support\FormContext;
-use Tok3\SectionEngineNewsletter\Support\ListTextDefaults;
-use Tok3\SectionEngineNewsletter\Support\SafeSourceUrl;
+use Tok3\SectionEngineAudience\Enums\SubscriptionStatus;
+use Tok3\SectionEngineAudience\Events\SubscriptionConfirmed;
+use Tok3\SectionEngineAudience\Models\Subscription;
+use Tok3\SectionEngineAudience\Support\FormContext;
+use Tok3\SectionEngineAudience\Support\ListTextDefaults;
+use Tok3\SectionEngineAudience\Support\SafeSourceUrl;
 
 class ConfirmController
 {
@@ -22,8 +22,8 @@ class ConfirmController
         if (! $this->validToken($subscription, $token)) {
             return $this->resultPage(
                 $themePage,
-                __('section-engine-newsletter::newsletter.invalid_title', [], $subscription->source_locale),
-                __('section-engine-newsletter::newsletter.invalid_confirmation', [], $subscription->source_locale),
+                __('section-engine-audience::newsletter.invalid_title', [], $subscription->source_locale),
+                __('section-engine-audience::newsletter.invalid_confirmation', [], $subscription->source_locale),
                 $subscription->source_locale,
                 404,
             );
@@ -34,30 +34,30 @@ class ConfirmController
         if ($expired) {
             $context = app(FormContext::class);
             $data = $context->create($subscription->list, LiveTokenRenderContext::frontend($subscription->source_locale, url: request()->url()), $subscription->tag);
-            $form = view('section-engine-newsletter::form.default', [
+            $form = view('section-engine-audience::form.default', [
                 'list' => $subscription->list, 'data' => $data, 'encryptedContext' => $context->encrypt($data), 'preview' => false,
                 'variant' => 'default', 'includeScript' => false, 'consent' => FormContext::localized($subscription->list->consent_text, $subscription->source_locale, ListTextDefaults::forLocale($subscription->source_locale)['consent_text']),
-                'includeStyles' => false, 'checkboxLabel' => __('section-engine-newsletter::newsletter.checkbox', [], $subscription->source_locale), 'feedback' => [],
+                'includeStyles' => false, 'checkboxLabel' => __('section-engine-audience::newsletter.checkbox', [], $subscription->source_locale), 'feedback' => [],
             ])->render();
         }
 
-        $html = view('section-engine-newsletter::pages.confirm', [
+        $html = view('section-engine-audience::pages.confirm', [
             'subscription' => $subscription,
             'token' => $token,
             'expired' => $expired,
             'form' => $form,
             'title' => $expired
-                ? __('section-engine-newsletter::newsletter.expired_title', [], $subscription->source_locale)
-                : __('section-engine-newsletter::newsletter.confirm_title', [], $subscription->source_locale),
-            'text' => __('section-engine-newsletter::newsletter.confirm_text', [], $subscription->source_locale),
-            'expiredMessage' => __('section-engine-newsletter::newsletter.expired', [], $subscription->source_locale),
-            'confirmLabel' => __('section-engine-newsletter::newsletter.confirm_button', [], $subscription->source_locale),
+                ? __('section-engine-audience::newsletter.expired_title', [], $subscription->source_locale)
+                : __('section-engine-audience::newsletter.confirm_title', [], $subscription->source_locale),
+            'text' => __('section-engine-audience::newsletter.confirm_text', [], $subscription->source_locale),
+            'expiredMessage' => __('section-engine-audience::newsletter.expired', [], $subscription->source_locale),
+            'confirmLabel' => __('section-engine-audience::newsletter.confirm_button', [], $subscription->source_locale),
         ])->render();
 
         return $themePage->make(
             $expired
-                ? __('section-engine-newsletter::newsletter.expired_title', [], $subscription->source_locale)
-                : __('section-engine-newsletter::newsletter.confirm_title', [], $subscription->source_locale),
+                ? __('section-engine-audience::newsletter.expired_title', [], $subscription->source_locale)
+                : __('section-engine-audience::newsletter.confirm_title', [], $subscription->source_locale),
             $html,
             $subscription->source_locale,
             ['status' => $expired ? 410 : 200, 'robots' => 'noindex, nofollow'],
@@ -71,8 +71,8 @@ class ConfirmController
             if (! $this->validToken($subscription, $token)) {
                 return $this->resultPage(
                     $themePage,
-                    __('section-engine-newsletter::newsletter.invalid_title', [], $subscription->source_locale),
-                    __('section-engine-newsletter::newsletter.invalid_confirmation', [], $subscription->source_locale),
+                    __('section-engine-audience::newsletter.invalid_title', [], $subscription->source_locale),
+                    __('section-engine-audience::newsletter.invalid_confirmation', [], $subscription->source_locale),
                     $subscription->source_locale,
                     404,
                 );
@@ -80,8 +80,8 @@ class ConfirmController
             if ($subscription->confirmation_expires_at?->isPast() ?? true) {
                 return $this->resultPage(
                     $themePage,
-                    __('section-engine-newsletter::newsletter.expired_title', [], $subscription->source_locale),
-                    __('section-engine-newsletter::newsletter.expired', [], $subscription->source_locale),
+                    __('section-engine-audience::newsletter.expired_title', [], $subscription->source_locale),
+                    __('section-engine-audience::newsletter.expired', [], $subscription->source_locale),
                     $subscription->source_locale,
                     410,
                 );
@@ -98,13 +98,13 @@ class ConfirmController
             if ($sourceUrl = $safeSourceUrl->get($subscription->source_url)) {
                 $target = preg_replace('/#.*$/', '', $sourceUrl).'#newsletter-'.rawurlencode($subscription->list->key);
 
-                return redirect()->to($target)->with('section-engine-newsletter.confirmed', $subscription->list->key);
+                return redirect()->to($target)->with('section-engine-audience.confirmed', $subscription->list->key);
             }
 
             return $this->resultPage(
                 $themePage,
-                __('section-engine-newsletter::newsletter.confirmed_title', [], $subscription->source_locale),
-                __('section-engine-newsletter::newsletter.confirmed_text', [], $subscription->source_locale),
+                __('section-engine-audience::newsletter.confirmed_title', [], $subscription->source_locale),
+                __('section-engine-audience::newsletter.confirmed_text', [], $subscription->source_locale),
                 $subscription->source_locale,
             );
         });
@@ -119,7 +119,7 @@ class ConfirmController
     {
         return $themePage->make(
             $title,
-            view('section-engine-newsletter::pages.result', compact('title', 'message'))->render(),
+            view('section-engine-audience::pages.result', compact('title', 'message'))->render(),
             $locale,
             ['status' => $status, 'robots' => 'noindex, nofollow'],
         );

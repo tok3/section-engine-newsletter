@@ -13,8 +13,8 @@ providers:
   - Filament\Widgets\WidgetsServiceProvider
   - Filament\FilamentServiceProvider
   - Tok3\SectionEngine\SectionEngineServiceProvider
-  - Tok3\SectionEngineNewsletter\SectionEngineNewsletterServiceProvider
-  - Workbench\App\Providers\NewsletterAdminPanelProvider
+  - Tok3\SectionEngineAudience\SectionEngineAudienceServiceProvider
+  - Workbench\App\Providers\AudienceAdminPanelProvider
 workbench:
   start: /admin
   install: true

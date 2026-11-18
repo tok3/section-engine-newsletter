@@ -1,6 +1,6 @@
 <?php
 
-namespace Tok3\SectionEngineNewsletter\Tests\Feature;
+namespace Tok3\SectionEngineAudience\Tests\Feature;
 
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Route;
@@ -9,11 +9,11 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tok3\SectionEngine\Support\LiveTag;
 use Tok3\SectionEngine\Support\LiveTagRegistry;
 use Tok3\SectionEngine\Support\LiveTokenRenderContext;
-use Tok3\SectionEngineNewsletter\Enums\SubscriptionStatus;
-use Tok3\SectionEngineNewsletter\Mail\ConfirmSubscriptionMail;
-use Tok3\SectionEngineNewsletter\Models\NewsletterList;
-use Tok3\SectionEngineNewsletter\Models\Subscription;
-use Tok3\SectionEngineNewsletter\Support\FormContext;
+use Tok3\SectionEngineAudience\Enums\SubscriptionStatus;
+use Tok3\SectionEngineAudience\Mail\ConfirmSubscriptionMail;
+use Tok3\SectionEngineAudience\Models\NewsletterList;
+use Tok3\SectionEngineAudience\Models\Subscription;
+use Tok3\SectionEngineAudience\Support\FormContext;
 
 class ConfirmationTest extends SubscribeTest
 {
@@ -32,22 +32,22 @@ class ConfirmationTest extends SubscribeTest
             'confirmation_expires_at' => now()->addHour(),
         ]);
 
-        return [$subscription, '/newsletter/confirm/'.$subscription->id.'/'.$token];
+        return [$subscription, '/audience/confirm/'.$subscription->id.'/'.$token];
     }
 
     public function test_signup_sends_one_localized_mail_and_respects_cooldown(): void
     {
         Mail::fake();
         $payload = $this->formPayload();
-        $this->postJson('/newsletter/subscribe', $payload)->assertOk();
+        $this->postJson('/audience/subscribe', $payload)->assertOk();
         Mail::assertSent(ConfirmSubscriptionMail::class, fn ($mail) => $mail->locale === 'en' && $mail->hasTo('new@example.org') && strlen($mail->token) === 64);
-        $this->postJson('/newsletter/subscribe', $payload)->assertOk();
+        $this->postJson('/audience/subscribe', $payload)->assertOk();
         Mail::assertSentCount(1);
         $this->travel(11)->minutes();
-        $this->postJson('/newsletter/subscribe', $payload)->assertOk();
+        $this->postJson('/audience/subscribe', $payload)->assertOk();
         Mail::assertSentCount(2);
         Subscription::first()->update(['status' => 'confirmed']);
-        $this->postJson('/newsletter/subscribe', $payload)->assertOk();
+        $this->postJson('/audience/subscribe', $payload)->assertOk();
         Mail::assertSentCount(2);
     }
 
@@ -67,7 +67,7 @@ class ConfirmationTest extends SubscribeTest
             $this->assertStringContainsString($text, $formHtml);
         }
 
-        $this->postJson('/newsletter/subscribe', $this->formPayload(locale: 'es'))
+        $this->postJson('/audience/subscribe', $this->formPayload(locale: 'es'))
             ->assertOk()
             ->assertJsonPath('message', 'Te hemos enviado un correo electrónico a new@example.org. Solo quedarás suscrito cuando confirmes la suscripción allí.');
 
@@ -79,7 +79,7 @@ class ConfirmationTest extends SubscribeTest
         $this->assertStringContainsString('Confirmar suscripción', $mailHtml);
 
         $subscription = Subscription::firstOrFail();
-        $confirmationUrl = '/newsletter/confirm/'.$subscription->id.'/'.$mail->token;
+        $confirmationUrl = '/audience/confirm/'.$subscription->id.'/'.$mail->token;
         $this->get($confirmationUrl)
             ->assertOk()
             ->assertSee('<html lang="es">', false)
@@ -91,7 +91,7 @@ class ConfirmationTest extends SubscribeTest
             ->assertSee('<html lang="es">', false)
             ->assertSee('Suscripción confirmada')->assertSee('A partir de ahora recibirás el boletín por correo electrónico.');
 
-        $unsubscribeUrl = URL::signedRoute('section-engine-newsletter.unsubscribe.show', ['subscription' => $subscription]);
+        $unsubscribeUrl = URL::signedRoute('section-engine-audience.unsubscribe.show', ['subscription' => $subscription]);
         $this->get($unsubscribeUrl)
             ->assertOk()
             ->assertSee('<html lang="es">', false)
@@ -107,13 +107,13 @@ class ConfirmationTest extends SubscribeTest
     {
         Mail::fake();
         $payload = $this->formPayload();
-        $this->postJson('/newsletter/subscribe', $payload)->assertOk();
+        $this->postJson('/audience/subscribe', $payload)->assertOk();
         $firstMail = Mail::sent(ConfirmSubscriptionMail::class)->first();
         $subscription = Subscription::firstOrFail();
 
         $this->withServerVariables(['REMOTE_ADDR' => '2001:db8::31'])
             ->withHeader('User-Agent', 'Initial confirmation browser')
-            ->post('/newsletter/confirm/'.$subscription->id.'/'.$firstMail->token)
+            ->post('/audience/confirm/'.$subscription->id.'/'.$firstMail->token)
             ->assertRedirect();
         $subscription->refresh();
         $confirmedAt = $subscription->confirmed_at?->toISOString();
@@ -141,7 +141,7 @@ class ConfirmationTest extends SubscribeTest
         ];
         $this->withServerVariables(['REMOTE_ADDR' => '2001:db8::99'])
             ->withHeader('User-Agent', 'Replacement request browser')
-            ->postJson('/newsletter/subscribe', $changedPayload)
+            ->postJson('/audience/subscribe', $changedPayload)
             ->assertOk()
             ->assertJsonPath('message', 'Wir haben dir eine E-Mail an new@example.org geschickt. Erst wenn du die Anmeldung dort bestätigst, bist du eingetragen.');
 
@@ -171,7 +171,7 @@ class ConfirmationTest extends SubscribeTest
 
         $this->withServerVariables(['REMOTE_ADDR' => '2001:db8::32'])
             ->withHeader('User-Agent', 'Repeated confirmation browser')
-            ->post('/newsletter/confirm/'.$subscription->id.'/'.$resentMail->token)
+            ->post('/audience/confirm/'.$subscription->id.'/'.$resentMail->token)
             ->assertRedirect();
         $subscription->refresh();
         $this->assertSame(SubscriptionStatus::Confirmed, $subscription->status);
@@ -183,17 +183,17 @@ class ConfirmationTest extends SubscribeTest
     {
         Mail::fake();
         $payload = $this->formPayload();
-        $response = $this->postJson('/newsletter/subscribe', $payload)->assertOk()->json();
+        $response = $this->postJson('/audience/subscribe', $payload)->assertOk()->json();
         $mail = Mail::sent(ConfirmSubscriptionMail::class)->first();
         $subscription = Subscription::firstOrFail();
-        $this->post('/newsletter/confirm/'.$subscription->id.'/'.$mail->token)->assertRedirect();
+        $this->post('/audience/confirm/'.$subscription->id.'/'.$mail->token)->assertRedirect();
         $tokenHash = $subscription->fresh()->confirmation_token_hash;
         $subscription->update([
             'requested_at' => now()->subHour(),
             'last_requested_at' => now(),
         ]);
 
-        $this->assertSame($response, $this->postJson('/newsletter/subscribe', $payload)->assertOk()->json());
+        $this->assertSame($response, $this->postJson('/audience/subscribe', $payload)->assertOk()->json());
 
         Mail::assertSentCount(1);
         $this->assertSame(SubscriptionStatus::Confirmed, $subscription->fresh()->status);
@@ -203,7 +203,7 @@ class ConfirmationTest extends SubscribeTest
             'requested_at' => now(),
             'last_requested_at' => null,
         ]);
-        $this->assertSame($response, $this->postJson('/newsletter/subscribe', $payload)->assertOk()->json());
+        $this->assertSame($response, $this->postJson('/audience/subscribe', $payload)->assertOk()->json());
         Mail::assertSentCount(1);
         $this->assertSame($tokenHash, $subscription->fresh()->confirmation_token_hash);
     }
@@ -211,8 +211,8 @@ class ConfirmationTest extends SubscribeTest
     public function test_mail_is_queued_on_the_configured_connection_and_mailer(): void
     {
         Mail::fake();
-        config(['section-engine-newsletter.queue' => 'redis', 'section-engine-newsletter.mailer' => 'log']);
-        $this->postJson('/newsletter/subscribe', $this->formPayload())->assertOk();
+        config(['section-engine-audience.queue' => 'redis', 'section-engine-audience.mailer' => 'log']);
+        $this->postJson('/audience/subscribe', $this->formPayload())->assertOk();
         Mail::assertQueued(ConfirmSubscriptionMail::class, fn ($mail) => $mail->connection === 'redis' && $mail->mailer === 'log');
         Mail::assertNothingSent();
     }
@@ -220,17 +220,17 @@ class ConfirmationTest extends SubscribeTest
     public function test_get_does_not_confirm_post_confirms_once_with_full_proof(): void
     {
         Mail::fake();
-        $this->postJson('/newsletter/subscribe', $this->formPayload())->assertOk();
+        $this->postJson('/audience/subscribe', $this->formPayload())->assertOk();
         $mail = Mail::sent(ConfirmSubscriptionMail::class)->first();
-        $url = '/newsletter/confirm/'.$mail->subscriptionId.'/'.$mail->token;
+        $url = '/audience/confirm/'.$mail->subscriptionId.'/'.$mail->token;
         $this->get($url)->assertOk()->assertSee('data-test-theme-layout', false)->assertSee('<meta name="robots" content="noindex, nofollow">', false)->assertSee('method="post"', false);
         $this->assertSame(SubscriptionStatus::Pending, Subscription::first()->status);
         $this->withServerVariables(['REMOTE_ADDR' => '2001:db8::9'])->withHeader('User-Agent', 'Confirm browser')->post($url)
-            ->assertRedirect('http://localhost/example#newsletter-news')->assertSessionHas('section-engine-newsletter.confirmed', 'news');
+            ->assertRedirect('http://localhost/example#newsletter-news')->assertSessionHas('section-engine-audience.confirmed', 'news');
         $subscription = Subscription::first();
         $this->assertSame(SubscriptionStatus::Confirmed, $subscription->status);
         $this->assertSame('2001:db8::9', $subscription->confirmed_ip);
-        $this->assertDatabaseHas('section_engine_newsletter_events', ['type' => 'confirmed', 'ip' => '2001:db8::9', 'user_agent' => 'Confirm browser']);
+        $this->assertDatabaseHas('section_engine_audience_events', ['type' => 'confirmed', 'ip' => '2001:db8::9', 'user_agent' => 'Confirm browser']);
         $this->post($url)->assertRedirect('http://localhost/example#newsletter-news');
         $this->assertSame(1, $subscription->events()->where('type', 'confirmed')->count());
     }
@@ -238,12 +238,12 @@ class ConfirmationTest extends SubscribeTest
     public function test_wrong_and_expired_tokens_cannot_confirm_and_expiry_offers_resend(): void
     {
         Mail::fake();
-        $this->postJson('/newsletter/subscribe', $this->formPayload())->assertOk();
+        $this->postJson('/audience/subscribe', $this->formPayload())->assertOk();
         $mail = Mail::sent(ConfirmSubscriptionMail::class)->first();
-        $this->get('/newsletter/confirm/'.$mail->subscriptionId.'/wrong')->assertNotFound()->assertSee('data-test-theme-layout', false);
-        $this->post('/newsletter/confirm/'.$mail->subscriptionId.'/wrong')->assertNotFound()->assertSee('data-test-theme-layout', false);
+        $this->get('/audience/confirm/'.$mail->subscriptionId.'/wrong')->assertNotFound()->assertSee('data-test-theme-layout', false);
+        $this->post('/audience/confirm/'.$mail->subscriptionId.'/wrong')->assertNotFound()->assertSee('data-test-theme-layout', false);
         $this->travel(49)->hours();
-        $url = '/newsletter/confirm/'.$mail->subscriptionId.'/'.$mail->token;
+        $url = '/audience/confirm/'.$mail->subscriptionId.'/'.$mail->token;
         $this->get($url)->assertStatus(410)->assertSee('data-test-theme-layout', false)->assertSee('name="context"', false)->assertSee('expired');
         $this->post($url)->assertStatus(410)->assertSee('data-test-theme-layout', false)->assertSee('<meta name="robots" content="noindex, nofollow">', false);
         $this->assertSame(SubscriptionStatus::Pending, Subscription::first()->status);
@@ -252,8 +252,8 @@ class ConfirmationTest extends SubscribeTest
     public function test_transport_delivery_writes_confirmation_sent_proof(): void
     {
         config(['mail.default' => 'array', 'mail.mailers.array' => ['transport' => 'array']]);
-        $this->withServerVariables(['REMOTE_ADDR' => '2001:db8::7'])->withHeader('User-Agent', 'Mail browser')->postJson('/newsletter/subscribe', $this->formPayload())->assertOk();
-        $this->assertDatabaseHas('section_engine_newsletter_events', ['type' => 'confirmation_sent', 'ip' => '2001:db8::7', 'user_agent' => 'Mail browser']);
+        $this->withServerVariables(['REMOTE_ADDR' => '2001:db8::7'])->withHeader('User-Agent', 'Mail browser')->postJson('/audience/subscribe', $this->formPayload())->assertOk();
+        $this->assertDatabaseHas('section_engine_audience_events', ['type' => 'confirmation_sent', 'ip' => '2001:db8::7', 'user_agent' => 'Mail browser']);
     }
 
     public function test_confirmation_returns_to_same_origin_source_with_list_anchor_and_flash(): void
@@ -262,7 +262,7 @@ class ConfirmationTest extends SubscribeTest
 
         $this->post($url)
             ->assertRedirect('http://localhost/articles?edition=morning#newsletter-news')
-            ->assertSessionHas('section-engine-newsletter.confirmed', 'news');
+            ->assertSessionHas('section-engine-audience.confirmed', 'news');
         $this->assertSame(SubscriptionStatus::Confirmed, $subscription->fresh()->status);
     }
 
@@ -313,19 +313,19 @@ class ConfirmationTest extends SubscribeTest
                 .$provider->render(new LiveTag('newsletter', 'other', [], '{{ newsletter:other }}', true), $context);
         });
 
-        $html = $this->withSession(['section-engine-newsletter.confirmed' => 'news'])->get('/articles')->assertOk()->getContent();
+        $html = $this->withSession(['section-engine-audience.confirmed' => 'news'])->get('/articles')->assertOk()->getContent();
 
         $dom = new \DOMDocument;
         @$dom->loadHTML($html);
         $xpath = new \DOMXPath($dom);
-        $notices = $xpath->query('//*[@data-newsletter-confirmed]');
-        $forms = $xpath->query('//*[@data-newsletter-form]');
+        $notices = $xpath->query('//*[@data-sea-newsletter-confirmed]');
+        $forms = $xpath->query('//*[@data-sea-newsletter-form]');
         $this->assertSame(2, $notices->length);
         $this->assertSame(1, $forms->length);
         foreach ($notices as $notice) {
             $this->assertSame('status', $notice->attributes->getNamedItem('role')?->nodeValue);
         }
-        $this->assertSame(1, substr_count($html, 'data-newsletter-enhancement'));
+        $this->assertSame(1, substr_count($html, 'data-sea-newsletter-enhancement'));
         $this->assertStringContainsString('Your newsletter subscription is confirmed.', $html);
     }
 }

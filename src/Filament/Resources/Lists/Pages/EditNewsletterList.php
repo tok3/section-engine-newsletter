@@ -1,10 +1,10 @@
 <?php
 
-namespace Tok3\SectionEngineNewsletter\Filament\Resources\Lists\Pages;
+namespace Tok3\SectionEngineAudience\Filament\Resources\Lists\Pages;
 
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
-use Tok3\SectionEngineNewsletter\Filament\Resources\NewsletterListResource;
+use Tok3\SectionEngineAudience\Filament\Resources\NewsletterListResource;
 
 class EditNewsletterList extends EditRecord
 {

@@ -1,1 +1,1 @@
-@include('section-engine-newsletter::form.fields')
+@include('section-engine-audience::form.fields')

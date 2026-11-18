@@ -16,14 +16,14 @@ use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 use Tok3\SectionEngine\SectionEnginePlugin;
-use Tok3\SectionEngineNewsletter\SectionEngineNewsletterPlugin;
+use Tok3\SectionEngineAudience\SectionEngineAudiencePlugin;
 
-class NewsletterAdminPanelProvider extends PanelProvider
+class AudienceAdminPanelProvider extends PanelProvider
 {
     public function panel(Panel $panel): Panel
     {
-        return $panel->default()->id('newsletter-workbench-admin')->path('admin')->login()
-            ->plugins([SectionEnginePlugin::make(), SectionEngineNewsletterPlugin::make()])
+        return $panel->default()->id('audience-workbench-admin')->path('admin')->login()
+            ->plugins([SectionEnginePlugin::make(), SectionEngineAudiencePlugin::make()])
             ->pages([Dashboard::class])
             ->middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, StartSession::class, AuthenticateSession::class, ShareErrorsFromSession::class, VerifyCsrfToken::class, SubstituteBindings::class, DisableBladeIconComponents::class, DispatchServingFilamentEvent::class])
             ->authMiddleware([Authenticate::class]);

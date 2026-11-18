@@ -1,6 +1,6 @@
 <?php
 
-namespace Tok3\SectionEngineNewsletter\Tests;
+namespace Tok3\SectionEngineAudience\Tests;
 
 use BladeUI\Heroicons\BladeHeroiconsServiceProvider;
 use BladeUI\Icons\BladeIconsServiceProvider;
@@ -13,8 +13,8 @@ use Filament\Notifications\NotificationsServiceProvider;
 use Filament\Schemas\SchemasServiceProvider;
 use Filament\Tables\TablesServiceProvider;
 use Filament\Widgets\WidgetsServiceProvider;
-use Tok3\SectionEngineNewsletter\Tests\Fixtures\Admin;
-use Workbench\App\Providers\NewsletterAdminPanelProvider;
+use Tok3\SectionEngineAudience\Tests\Fixtures\Admin;
+use Workbench\App\Providers\AudienceAdminPanelProvider;
 
 abstract class AdminTestCase extends TestCase
 {
@@ -23,7 +23,7 @@ abstract class AdminTestCase extends TestCase
         return [...parent::getPackageProviders($app), BladeIconsServiceProvider::class, BladeHeroiconsServiceProvider::class,
             ActionsServiceProvider::class, FormsServiceProvider::class, InfolistsServiceProvider::class,
             NotificationsServiceProvider::class, SchemasServiceProvider::class, TablesServiceProvider::class,
-            WidgetsServiceProvider::class, FilamentServiceProvider::class, NewsletterAdminPanelProvider::class];
+            WidgetsServiceProvider::class, FilamentServiceProvider::class, AudienceAdminPanelProvider::class];
     }
 
     protected function defineDatabaseMigrations(): void
@@ -37,7 +37,7 @@ abstract class AdminTestCase extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Filament::setCurrentPanel(Filament::getPanel('newsletter-workbench-admin'));
+        Filament::setCurrentPanel(Filament::getPanel('audience-workbench-admin'));
         $admin = new Admin;
         $admin->forceFill(['id' => 1, 'email' => 'admin@example.org']);
         $this->actingAs($admin);

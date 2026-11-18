@@ -5,34 +5,34 @@
 PHP 8.3+, Laravel 11–13, Filament 5 und `tok3/section-engine ^1.3.0` sind erforderlich. Composer muss auf beide privaten Paketquellen zugreifen können. Beispiel für einen Entwicklungscheckout im benachbarten Verzeichnis:
 
 ```json
-{"repositories":[{"type":"path","url":"../section-engine-newsletter","options":{"symlink":true}},{"type":"vcs","url":"git@github.com:tok3/section-engine.git"}]}
+{"repositories":[{"type":"path","url":"../section-engine-audience","options":{"symlink":true}},{"type":"vcs","url":"git@github.com:tok3/section-engine.git"}]}
 ```
 
-In vorhandene Repositories integrieren, diese nicht überschreiben. Alternativ die private VCS-Quelle `git@github.com:tok3/section-engine-newsletter.git` registrieren und später eine verfügbare Release-Version anfordern. Zur lokalen Entwicklung:
+In vorhandene Repositories integrieren, diese nicht überschreiben. Alternativ die private VCS-Quelle `git@github.com:tok3/section-engine-audience.git` registrieren und später eine verfügbare Release-Version anfordern. Zur lokalen Entwicklung:
 
 ```sh
-composer require tok3/section-engine-newsletter:dev-main
-php artisan vendor:publish --tag=section-engine-newsletter-migrations
+composer require tok3/section-engine-audience:dev-main
+php artisan vendor:publish --tag=section-engine-audience-migrations
 php artisan migrate
 ```
 
-Laravel entdeckt den Service Provider automatisch. Die Migration erzeugt `section_engine_newsletter_lists`, `section_engine_newsletter_subscribers`, `section_engine_newsletter_subscriptions` und `section_engine_newsletter_events`. Die Herkunftsseiten-ID hat bewusst keinen Foreign Key.
+Laravel entdeckt den Service Provider automatisch. Die Migration erzeugt `section_engine_audience_lists`, `section_engine_audience_subscribers`, `section_engine_audience_subscriptions` und `section_engine_audience_events`. Die Herkunftsseiten-ID hat bewusst keinen Foreign Key.
 
 ## Filament
 
 Im vorhandenen Panel, zusätzlich zum Section-Engine-Plugin:
 
 ```php
-use Tok3\SectionEngineNewsletter\SectionEngineNewsletterPlugin;
+use Tok3\SectionEngineAudience\SectionEngineAudiencePlugin;
 
-$panel->plugin(SectionEngineNewsletterPlugin::make());
+$panel->plugin(SectionEngineAudiencePlugin::make());
 ```
 
-Zugriff erhalten ausschließlich Benutzer, für die `SectionEngineAccess::allows()` gilt. Das Paket eröffnet keinen eigenen öffentlichen Admin-Zugang. Das Plugin registriert Listen, Teilnehmer und das 30-Tage-Widget.
+Zugriff erhalten ausschließlich Benutzer, für die `SectionEngineAccess::allows()` gilt. Das Paket eröffnet keinen eigenen öffentlichen Admin-Zugang. Das Plugin registriert Listen, Kontakte und das 30-Tage-Widget.
 
 ## Mail und Queue
 
-Der Standard-Laravel-Mailer wird benutzt, sofern `section-engine-newsletter.mailer` nicht gesetzt ist. Für lokale Prüfungen:
+Der Standard-Laravel-Mailer wird benutzt, sofern `section-engine-audience.mailer` nicht gesetzt ist. Für lokale Prüfungen:
 
 ```dotenv
 MAIL_MAILER=log
@@ -43,10 +43,10 @@ Unter Laravel 11+ heißt die Variable `MAIL_MAILER`, nicht das ältere `MAIL_DRI
 Ein echter Betrieb benötigt einen funktionierenden Laravel-Mailer und korrekte `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME` und `APP_URL`. `APP_URL` muss die öffentliche Adresse der Website enthalten. Alle Links in Newsletter-Mails verwenden diese Basis unabhängig davon, ob die Mail synchron oder durch einen Queue-Worker versendet wird; der Host der auslösenden HTTP-Anfrage wird dafür nicht übernommen. Auch die sichere Rückleitung nach einer Bestätigung vergleicht die Herkunft mit `APP_URL`. Log-Mails enthalten Bestätigungslinks und müssen entsprechend geschützt werden.
 
 ```sh
-php artisan vendor:publish --tag=section-engine-newsletter-config
+php artisan vendor:publish --tag=section-engine-audience-config
 ```
 
-In `config/section-engine-newsletter.php`:
+In `config/section-engine-audience.php`:
 
 ```php
 'mailer' => null, // null = Laravel-Standard
@@ -69,25 +69,25 @@ Bei z. B. `queue => 'database'` die Laravel-Queue-Tabelle und einen Worker für 
 
 ## Scheduler
 
-Das Paket registriert `section-engine-newsletter:prune` täglich. Der Betreiber muss den Laravel-Scheduler minütlich ausführen, z. B. per Cron:
+Das Paket registriert `section-engine-audience:prune` täglich. Der Betreiber muss den Laravel-Scheduler minütlich ausführen, z. B. per Cron:
 
 ```cron
 * * * * * cd /path/to/application && php artisan schedule:run >> /dev/null 2>&1
 ```
 
-Manuell: `php artisan section-engine-newsletter:prune`. Einzelheiten zur Wirkung in [Datenschutz](privacy.md).
+Manuell: `php artisan section-engine-audience:prune`. Einzelheiten zur Wirkung in [Datenschutz](privacy.md).
 
 ## Views und Sprachen
 
 Optional veröffentlichen:
 
 ```sh
-php artisan vendor:publish --tag=section-engine-newsletter-views
-php artisan vendor:publish --tag=section-engine-newsletter-translations
+php artisan vendor:publish --tag=section-engine-audience-views
+php artisan vendor:publish --tag=section-engine-audience-translations
 ```
 
-Deutsch, Englisch und Spanisch sind vollständig enthalten. Der Listeneditor übernimmt die Website-Sprachen aus `section-engine.locales.available`; der Einwilligungstext für `section-engine.locales.default` ist Pflicht. Neue Listen werden in den drei mitgelieferten Sprachen vorbefüllt, andere konfigurierte Sprachen mit englischen Texten. `section-engine-newsletter.default_locale` bleibt optional: `null` übernimmt die Core-Standardsprache, ein expliziter Wert bleibt als Text-Fallback erhalten. CSRF- und Session-Middleware sind erforderlich. Nur der signierte RFC-8058-One-Click-Endpunkt ist von CSRF ausgenommen. Für vollständig gecachte Seiten muss ein frischer, sitzungsgebundener Formularbereich vorgesehen werden; Formularkontexte sind zeitlich begrenzt und enthalten CSRF-Tokens.
+Deutsch, Englisch und Spanisch sind vollständig enthalten. Der Listeneditor übernimmt die Website-Sprachen aus `section-engine.locales.available`; der Einwilligungstext für `section-engine.locales.default` ist Pflicht. Neue Listen werden in den drei mitgelieferten Sprachen vorbefüllt, andere konfigurierte Sprachen mit englischen Texten. `section-engine-audience.default_locale` bleibt optional: `null` übernimmt die Core-Standardsprache, ein expliziter Wert bleibt als Text-Fallback erhalten. CSRF- und Session-Middleware sind erforderlich. Nur der signierte RFC-8058-One-Click-Endpunkt ist von CSRF ausgenommen. Für vollständig gecachte Seiten muss ein frischer, sitzungsgebundener Formularbereich vorgesehen werden; Formularkontexte sind zeitlich begrenzt und enthalten CSRF-Tokens.
 
 ## Entfernung
 
-Vor Entfernung Bestätigungsprozesse beenden und benötigte Daten exportieren. `composer remove tok3/section-engine-newsletter` entfernt die dynamische Darstellung; gespeicherte Seiten bleiben durch das Core-Verhalten für unbekannte Provider renderbar. Datenbanktabellen werden dabei nicht automatisch gelöscht. Eine bewusste Datenlöschung, Mail-Queue-Bereinigung und Entfernung der Panel-Registrierung liegen beim Betreiber.
+Vor Entfernung Bestätigungsprozesse beenden und benötigte Daten exportieren. `composer remove tok3/section-engine-audience` entfernt die dynamische Darstellung; gespeicherte Seiten bleiben durch das Core-Verhalten für unbekannte Provider renderbar. Datenbanktabellen werden dabei nicht automatisch gelöscht. Eine bewusste Datenlöschung, Mail-Queue-Bereinigung und Entfernung der Panel-Registrierung liegen beim Betreiber.

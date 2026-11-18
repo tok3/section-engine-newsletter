@@ -1,14 +1,14 @@
 <?php
 
-namespace Tok3\SectionEngineNewsletter\Models;
+namespace Tok3\SectionEngineAudience\Models;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use LogicException;
-use Tok3\SectionEngineNewsletter\Database\Factories\SubscriptionEventFactory;
-use Tok3\SectionEngineNewsletter\Enums\SubscriptionEventType;
+use Tok3\SectionEngineAudience\Database\Factories\SubscriptionEventFactory;
+use Tok3\SectionEngineAudience\Enums\SubscriptionEventType;
 
 /**
  * @property int $id
@@ -24,7 +24,7 @@ class SubscriptionEvent extends Model
 
     public $timestamps = false;
 
-    protected $table = 'section_engine_newsletter_events';
+    protected $table = 'section_engine_audience_events';
 
     protected $guarded = [];
 

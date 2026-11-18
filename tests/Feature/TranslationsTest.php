@@ -1,9 +1,9 @@
 <?php
 
-namespace Tok3\SectionEngineNewsletter\Tests\Feature;
+namespace Tok3\SectionEngineAudience\Tests\Feature;
 
 use Illuminate\Support\Arr;
-use Tok3\SectionEngineNewsletter\Tests\TestCase;
+use Tok3\SectionEngineAudience\Tests\TestCase;
 
 class TranslationsTest extends TestCase
 {

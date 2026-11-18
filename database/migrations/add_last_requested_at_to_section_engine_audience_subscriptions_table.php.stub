@@ -9,18 +9,18 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('section_engine_newsletter_subscriptions', function (Blueprint $table): void {
+        Schema::table('section_engine_audience_subscriptions', function (Blueprint $table): void {
             $table->timestamp('last_requested_at')->nullable()->after('requested_at');
         });
 
-        DB::table('section_engine_newsletter_subscriptions')
+        DB::table('section_engine_audience_subscriptions')
             ->whereNull('last_requested_at')
             ->update(['last_requested_at' => DB::raw('requested_at')]);
     }
 
     public function down(): void
     {
-        Schema::table('section_engine_newsletter_subscriptions', function (Blueprint $table): void {
+        Schema::table('section_engine_audience_subscriptions', function (Blueprint $table): void {
             $table->dropColumn('last_requested_at');
         });
     }

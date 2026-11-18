@@ -1,6 +1,6 @@
 <?php
 
-namespace Tok3\SectionEngineNewsletter\Tests\Feature;
+namespace Tok3\SectionEngineAudience\Tests\Feature;
 
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -8,17 +8,17 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
 use Symfony\Component\HttpKernel\Exception\HttpException;
-use Tok3\SectionEngineNewsletter\Filament\Resources\Subscribers\Pages\ListSubscribers;
-use Tok3\SectionEngineNewsletter\Filament\Resources\Subscribers\Pages\ViewSubscriber;
-use Tok3\SectionEngineNewsletter\Filament\Widgets\SignupWidget;
-use Tok3\SectionEngineNewsletter\Mail\ConfirmSubscriptionMail;
-use Tok3\SectionEngineNewsletter\Models\NewsletterList;
-use Tok3\SectionEngineNewsletter\Models\Subscription;
-use Tok3\SectionEngineNewsletter\Models\SubscriptionEvent;
-use Tok3\SectionEngineNewsletter\Services\ManageSubscribers;
-use Tok3\SectionEngineNewsletter\Support\SourcePage;
-use Tok3\SectionEngineNewsletter\Tests\AdminTestCase;
-use Tok3\SectionEngineNewsletter\Tests\Fixtures\AlternatePage;
+use Tok3\SectionEngineAudience\Filament\Resources\Subscribers\Pages\ListSubscribers;
+use Tok3\SectionEngineAudience\Filament\Resources\Subscribers\Pages\ViewSubscriber;
+use Tok3\SectionEngineAudience\Filament\Widgets\SignupWidget;
+use Tok3\SectionEngineAudience\Mail\ConfirmSubscriptionMail;
+use Tok3\SectionEngineAudience\Models\NewsletterList;
+use Tok3\SectionEngineAudience\Models\Subscription;
+use Tok3\SectionEngineAudience\Models\SubscriptionEvent;
+use Tok3\SectionEngineAudience\Services\ManageSubscribers;
+use Tok3\SectionEngineAudience\Support\SourcePage;
+use Tok3\SectionEngineAudience\Tests\AdminTestCase;
+use Tok3\SectionEngineAudience\Tests\Fixtures\AlternatePage;
 
 class SubscribersAdminTest extends AdminTestCase
 {
@@ -26,14 +26,14 @@ class SubscribersAdminTest extends AdminTestCase
     {
         config([
             'section-engine.locales.default' => 'de',
-            'section-engine-newsletter.default_locale' => null,
+            'section-engine-audience.default_locale' => null,
         ]);
 
         Livewire::test(ListSubscribers::class)
             ->mountAction('add')
             ->assertActionDataSet(['locale' => 'de']);
 
-        config(['section-engine-newsletter.default_locale' => 'en']);
+        config(['section-engine-audience.default_locale' => 'en']);
 
         Livewire::test(ListSubscribers::class)
             ->mountAction('add')
@@ -49,7 +49,7 @@ class SubscribersAdminTest extends AdminTestCase
         $this->assertSame('pending', $subscription->status->value);
         $this->assertSame('manual@example.org', $subscription->subscriber->email);
         Mail::assertSent(ConfirmSubscriptionMail::class);
-        $this->assertDatabaseHas('section_engine_newsletter_events', ['type' => 'admin_action']);
+        $this->assertDatabaseHas('section_engine_audience_events', ['type' => 'admin_action']);
         $this->assertSame(1, $subscription->events()->where('type', 'admin_action')->first()->meta['actor_id']);
     }
 
@@ -60,7 +60,7 @@ class SubscribersAdminTest extends AdminTestCase
         Subscription::factory()->create(['subscriber_id' => $target->subscriber_id, 'status' => 'pending']);
         $filter = ['list_id' => $target->list_id, 'status' => 'confirmed', 'tag' => 'topic', 'source_page_id' => '44', 'from' => '2026-10-31', 'until' => '2026-11-02'];
         $table = Livewire::test(ListSubscribers::class)->filterTable('subscription', $filter)->assertCanSeeTableRecords([$target->subscriber])->assertCanNotSeeTableRecords([$other->subscriber]);
-        $table->callAction('csv')->assertFileDownloaded('newsletter-subscribers.csv');
+        $table->callAction('csv')->assertFileDownloaded('audience-contacts.csv');
         foreach (['list_id' => 99999, 'status' => 'pending', 'tag' => 'other', 'source_page_id' => 55, 'from' => '2026-11-02', 'until' => '2026-10-30'] as $field => $value) {
             Livewire::test(ListSubscribers::class)->filterTable('subscription', array_replace($filter, [$field => $value]))->assertCanNotSeeTableRecords([$target->subscriber]);
         }
@@ -79,17 +79,17 @@ class SubscribersAdminTest extends AdminTestCase
         $subscription = $event->subscription;
         Livewire::test(ListSubscribers::class)->callTableAction('unsubscribe', $subscription->subscriber, ['subscription_id' => $subscription->id]);
         $this->assertSame('unsubscribed', $subscription->fresh()->status->value);
-        $this->assertDatabaseHas('section_engine_newsletter_events', ['type' => 'admin_action']);
+        $this->assertDatabaseHas('section_engine_audience_events', ['type' => 'admin_action']);
         Livewire::test(ListSubscribers::class)->callTableAction('delete', $subscription->subscriber);
         foreach (['subscribers', 'subscriptions', 'events'] as $table) {
-            $this->assertDatabaseCount('section_engine_newsletter_'.$table, 0);
+            $this->assertDatabaseCount('section_engine_audience_'.$table, 0);
         }
     }
 
     public function test_consent_proof_is_complete_and_access_protected(): void
     {
         $event = SubscriptionEvent::factory()->create(['user_agent' => '<proof-browser>', 'meta' => ['action' => 'original']]);
-        $url = route('section-engine-newsletter.proof', $event->subscription->subscriber);
+        $url = route('section-engine-audience.proof', $event->subscription->subscriber);
         $this->get($url)->assertOk()->assertSee('2001:db8::1234')->assertSee('&lt;proof-browser&gt;', false)->assertSee('original')->assertSee($event->subscription->consent_text_snapshot);
         Livewire::test(ViewSubscriber::class, ['record' => $event->subscription->subscriber_id])->assertSee('2001:db8::1234');
         auth()->logout();

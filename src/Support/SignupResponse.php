@@ -1,11 +1,11 @@
 <?php
 
-namespace Tok3\SectionEngineNewsletter\Support;
+namespace Tok3\SectionEngineAudience\Support;
 
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Tok3\SectionEngineNewsletter\Models\NewsletterList;
+use Tok3\SectionEngineAudience\Models\NewsletterList;
 
 class SignupResponse
 {
@@ -21,17 +21,17 @@ class SignupResponse
         $message = FormContext::localized(
             $list?->success_text,
             $context['locale'],
-            __('section-engine-newsletter::newsletter.success', [], $context['locale']),
+            __('section-engine-audience::newsletter.success', [], $context['locale']),
         );
         $message = strtr($message, [':email' => (string) $email]);
-        $title = __('section-engine-newsletter::newsletter.success_title', [], $context['locale']);
-        $change = __('section-engine-newsletter::newsletter.change_address', [], $context['locale']);
+        $title = __('section-engine-audience::newsletter.success_title', [], $context['locale']);
+        $change = __('section-engine-audience::newsletter.change_address', [], $context['locale']);
         if ($request->expectsJson()) {
             return response()->json(['status' => 'success', 'title' => $title, 'message' => $message, 'email' => $email, 'change' => $change])
                 ->header('Cache-Control', 'no-store, private');
         }
 
         return redirect()->to(explode('#', $context['url'], 2)[0].'#newsletter-'.$context['form_id'])
-            ->with('section-engine-newsletter.'.$context['form_id'], ['title' => $title, 'message' => $message, 'email' => $email, 'context' => $context]);
+            ->with('section-engine-audience.'.$context['form_id'], ['title' => $title, 'message' => $message, 'email' => $email, 'context' => $context]);
     }
 }

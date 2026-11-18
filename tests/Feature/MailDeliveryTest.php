@@ -1,6 +1,6 @@
 <?php
 
-namespace Tok3\SectionEngineNewsletter\Tests\Feature;
+namespace Tok3\SectionEngineAudience\Tests\Feature;
 
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Http\Request;
@@ -11,12 +11,12 @@ use RuntimeException;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Mailer\Exception\TransportException;
 use Tok3\SectionEngine\Support\LiveTokenRenderContext;
-use Tok3\SectionEngineNewsletter\Models\NewsletterList;
-use Tok3\SectionEngineNewsletter\Models\Subscriber;
-use Tok3\SectionEngineNewsletter\Models\Subscription;
-use Tok3\SectionEngineNewsletter\Support\FormContext;
-use Tok3\SectionEngineNewsletter\Tests\Fixtures\FailingMailTransport;
-use Tok3\SectionEngineNewsletter\Tests\TestCase;
+use Tok3\SectionEngineAudience\Models\NewsletterList;
+use Tok3\SectionEngineAudience\Models\Subscriber;
+use Tok3\SectionEngineAudience\Models\Subscription;
+use Tok3\SectionEngineAudience\Support\FormContext;
+use Tok3\SectionEngineAudience\Tests\Fixtures\FailingMailTransport;
+use Tok3\SectionEngineAudience\Tests\TestCase;
 
 class MailDeliveryTest extends TestCase
 {
@@ -32,7 +32,7 @@ class MailDeliveryTest extends TestCase
 
     private function handle(array $payload, bool $json = true): array
     {
-        $request = Request::create('http://localhost/newsletter/subscribe', 'POST', $payload, server: [
+        $request = Request::create('http://localhost/audience/subscribe', 'POST', $payload, server: [
             'HTTP_ACCEPT' => $json ? 'application/json' : 'text/html',
             'HTTP_USER_AGENT' => 'Deferred confirmation browser',
             'REMOTE_ADDR' => '2001:db8::12',
@@ -49,13 +49,13 @@ class MailDeliveryTest extends TestCase
 
         $this->assertSame(200, $response->getStatusCode());
         $this->assertCount(0, $transport->messages(), 'Handling the HTTP request must never contact the mail transport');
-        $this->assertDatabaseHas('section_engine_newsletter_events', ['type' => 'requested']);
-        $this->assertDatabaseMissing('section_engine_newsletter_events', ['type' => 'confirmation_sent']);
+        $this->assertDatabaseHas('section_engine_audience_events', ['type' => 'requested']);
+        $this->assertDatabaseMissing('section_engine_audience_events', ['type' => 'confirmation_sent']);
 
         $kernel->terminate($request, $response);
 
         $this->assertCount(1, $transport->messages());
-        $this->assertDatabaseHas('section_engine_newsletter_events', ['type' => 'confirmation_sent', 'ip' => '2001:db8::12', 'user_agent' => 'Deferred confirmation browser']);
+        $this->assertDatabaseHas('section_engine_audience_events', ['type' => 'confirmation_sent', 'ip' => '2001:db8::12', 'user_agent' => 'Deferred confirmation browser']);
     }
 
     public static function failureModes(): array
@@ -69,8 +69,8 @@ class MailDeliveryTest extends TestCase
         Exceptions::fake();
         $transport = new FailingMailTransport;
         Mail::extend('failure', fn () => $transport);
-        config(['mail.default' => 'failure', 'mail.mailers.failure' => ['transport' => 'failure'], 'queue.connections.sync' => ['driver' => 'sync'], 'section-engine-newsletter.queue' => $connection,
-            'section-engine-newsletter.rate_limits.per_ip' => 100, 'section-engine-newsletter.rate_limits.per_email' => 100]);
+        config(['mail.default' => 'failure', 'mail.mailers.failure' => ['transport' => 'failure'], 'queue.connections.sync' => ['driver' => 'sync'], 'section-engine-audience.queue' => $connection,
+            'section-engine-audience.rate_limits.per_ip' => 100, 'section-engine-audience.rate_limits.per_email' => 100]);
         $payload = $this->payload();
         $list = NewsletterList::firstOrFail();
         $confirmed = Subscription::factory()->create(['list_id' => $list->id, 'status' => 'confirmed']);
@@ -88,17 +88,17 @@ class MailDeliveryTest extends TestCase
             $this->assertSame($signature, $this->signature($response, $email));
         }
 
-        config(['section-engine-newsletter.rate_limits.per_ip' => 1]);
+        config(['section-engine-audience.rate_limits.per_ip' => 1]);
         [$kernel, $request, $response] = $this->handle(array_replace($payload, ['email' => 'limited@example.org']), $json);
         $this->assertSame($responseSignature, $this->signature($response, 'limited@example.org'));
         $kernel->terminate($request, $response);
         $this->assertSame($responseSignature, $this->signature($response, 'limited@example.org'));
-        $this->assertDatabaseMissing('section_engine_newsletter_subscribers', ['email' => 'limited@example.org']);
+        $this->assertDatabaseMissing('section_engine_audience_subscribers', ['email' => 'limited@example.org']);
         $new = Subscriber::where('email', 'new@example.org')->firstOrFail()->subscriptions()->firstOrFail();
         $this->assertSame('pending', $new->status->value);
         $this->assertSame(1, $new->events()->where('type', 'requested')->count());
-        $this->assertDatabaseHas('section_engine_newsletter_events', ['subscription_id' => $new->id, 'type' => 'requested', 'ip' => '2001:db8::12', 'user_agent' => 'Deferred confirmation browser']);
-        $this->assertDatabaseMissing('section_engine_newsletter_events', ['type' => 'confirmation_sent']);
+        $this->assertDatabaseHas('section_engine_audience_events', ['subscription_id' => $new->id, 'type' => 'requested', 'ip' => '2001:db8::12', 'user_agent' => 'Deferred confirmation browser']);
+        $this->assertDatabaseMissing('section_engine_audience_events', ['type' => 'confirmation_sent']);
         $this->assertSame(2, $transport->attempts);
         Exceptions::assertReportedCount(2);
         Exceptions::assertReported(fn (TransportException $exception): bool => $exception->getMessage() === 'Confirmation transport unavailable');
@@ -108,15 +108,15 @@ class MailDeliveryTest extends TestCase
     {
         Exceptions::fake();
         app('queue')->addConnector('unavailable', fn () => throw new RuntimeException('Confirmation queue unavailable'));
-        config(['queue.connections.unavailable' => ['driver' => 'unavailable'], 'section-engine-newsletter.queue' => 'unavailable']);
+        config(['queue.connections.unavailable' => ['driver' => 'unavailable'], 'section-engine-audience.queue' => 'unavailable']);
         [$kernel, $request, $response] = $this->handle($this->payload());
 
         $this->assertSame(200, $response->getStatusCode());
         $this->assertSame('success', json_decode($response->getContent(), true)['status']);
         $kernel->terminate($request, $response);
         $this->assertSame('pending', Subscription::firstOrFail()->status->value);
-        $this->assertDatabaseHas('section_engine_newsletter_events', ['type' => 'requested']);
-        $this->assertDatabaseMissing('section_engine_newsletter_events', ['type' => 'confirmation_sent']);
+        $this->assertDatabaseHas('section_engine_audience_events', ['type' => 'requested']);
+        $this->assertDatabaseMissing('section_engine_audience_events', ['type' => 'confirmation_sent']);
         Exceptions::assertReported(fn (RuntimeException $exception): bool => $exception->getMessage() === 'Confirmation queue unavailable');
     }
 

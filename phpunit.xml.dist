@@ -5,7 +5,7 @@
          colors="true"
          cacheDirectory=".phpunit.cache">
     <testsuites>
-        <testsuite name="Section Engine Newsletter">
+        <testsuite name="Section Engine Audience">
             <directory>tests</directory>
         </testsuite>
     </testsuites>

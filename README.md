@@ -1,6 +1,6 @@
-# Section Engine Newsletter
+# Section Engine Audience
 
-`tok3/section-engine-newsletter` sammelt Newsletter-Anmeldungen für Section Engine mit Double Opt-in und verwaltet Listen und Teilnehmer in Filament. Version 1 versendet ausschließlich Bestätigungsmails: keine Kampagnen, kein Massenversand und keine Drittanbieter-Synchronisation.
+`tok3/section-engine-audience` sammelt Kontakte und Newsletter-Anmeldungen für Section Engine mit Double Opt-in. Das Paket verwaltet Listen und Kontakte in Filament und versendet in dieser Version ausschließlich Bestätigungsmails: keine Kampagnen, kein Massenversand und keine Drittanbieter-Synchronisation.
 
 ## Voraussetzungen
 
@@ -9,8 +9,8 @@ PHP 8.3+, Laravel 11–13, Filament 5, Section Engine `^1.3.0`, eine relationale
 ## Schnellstart
 
 ```sh
-composer require tok3/section-engine-newsletter:dev-main
-php artisan vendor:publish --tag=section-engine-newsletter-migrations
+composer require tok3/section-engine-audience:dev-main
+php artisan vendor:publish --tag=section-engine-audience-migrations
 php artisan migrate
 ```
 
@@ -19,12 +19,12 @@ Die Composer-Quelle für dieses private Paket muss im Verbraucherprojekt hinterl
 Im bestehenden Filament-Panel ergänzen:
 
 ```php
-use Tok3\SectionEngineNewsletter\SectionEngineNewsletterPlugin;
+use Tok3\SectionEngineAudience\SectionEngineAudiencePlugin;
 
-$panel->plugin(SectionEngineNewsletterPlugin::make());
+$panel->plugin(SectionEngineAudiencePlugin::make());
 ```
 
-Unter „Newsletter → Listen“ eine aktive Liste mit Einwilligungstext anlegen. Danach in eine HTML- oder Smart Section einfügen:
+Unter „Kontakte & Angebote → Listen“ eine aktive Liste mit Einwilligungstext anlegen. Danach in eine HTML- oder Smart Section einfügen:
 
 ```text
 {{ newsletter:news tag=guide variant=compact }}
@@ -36,7 +36,7 @@ Den Laravel-Mailer und den Scheduler einrichten. Besucher geben ihre E-Mail-Adre
 
 - [Installation](docs/installation.md)
 - [Einbetten und gestalten](docs/embedding.md)
-- [Listen und Teilnehmer verwalten](docs/admin.md)
+- [Listen und Kontakte verwalten](docs/admin.md)
 - [Gespeicherte Daten und Aufbewahrung](docs/privacy.md)
 - [Entwicklerschnittstellen](docs/developer.md)
 
@@ -51,6 +51,6 @@ composer analyse
 npm test
 ```
 
-Node wird nur für die jsdom-Entwicklungstests gebraucht. Das Workbench-Panel registriert Core und Newsletter gemeinsam; Konfiguration in `testbench.yaml`.
+Node wird nur für die jsdom-Entwicklungstests gebraucht. Das Workbench-Panel registriert Core und Audience gemeinsam; Konfiguration in `testbench.yaml`.
 
 Proprietäre Lizenz.

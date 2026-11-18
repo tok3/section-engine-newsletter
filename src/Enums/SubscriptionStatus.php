@@ -1,6 +1,6 @@
 <?php
 
-namespace Tok3\SectionEngineNewsletter\Enums;
+namespace Tok3\SectionEngineAudience\Enums;
 
 enum SubscriptionStatus: string
 {
@@ -10,7 +10,7 @@ enum SubscriptionStatus: string
 
     public function label(): string
     {
-        return __('section-engine-newsletter::newsletter.status.'.$this->value);
+        return __('section-engine-audience::newsletter.status.'.$this->value);
     }
 
     public function color(): string

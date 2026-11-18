@@ -1,13 +1,13 @@
 <?php
 
-namespace Tok3\SectionEngineNewsletter\Tests\Feature;
+namespace Tok3\SectionEngineAudience\Tests\Feature;
 
 use Illuminate\Support\Facades\Route;
 use Tok3\SectionEngine\Support\LiveTag;
 use Tok3\SectionEngine\Support\LiveTagRegistry;
 use Tok3\SectionEngine\Support\LiveTokenRenderContext;
-use Tok3\SectionEngineNewsletter\Models\NewsletterList;
-use Tok3\SectionEngineNewsletter\Tests\TestCase;
+use Tok3\SectionEngineAudience\Models\NewsletterList;
+use Tok3\SectionEngineAudience\Tests\TestCase;
 
 /** After signing up the notice names the submitted address and offers to enter another one. */
 class SubmittedAddressTest extends TestCase
@@ -27,7 +27,7 @@ class SubmittedAddressTest extends TestCase
     {
         NewsletterList::factory()->create(['key' => 'news']);
 
-        $response = $this->postJson('/newsletter/subscribe', $this->payload())->assertOk()->assertExactJson([
+        $response = $this->postJson('/audience/subscribe', $this->payload())->assertOk()->assertExactJson([
             'status' => 'success',
             'title' => 'Fast geschafft',
             'message' => 'Wir haben dir eine E-Mail an '.self::EMAIL.' geschickt. Erst wenn du die Anmeldung dort bestätigst, bist du eingetragen.',
@@ -42,7 +42,7 @@ class SubmittedAddressTest extends TestCase
     {
         NewsletterList::factory()->create(['key' => 'news']);
 
-        $redirect = $this->post('/newsletter/subscribe', $this->payload())->assertRedirect();
+        $redirect = $this->post('/audience/subscribe', $this->payload())->assertRedirect();
         $this->assertStringNotContainsString('brien', (string) $redirect->headers->get('Location'));
         $this->assertStringNotContainsString(rawurlencode(self::EMAIL), (string) $redirect->headers->get('Location'));
 
@@ -51,28 +51,28 @@ class SubmittedAddressTest extends TestCase
         $html = $page->getContent();
         $this->assertStringContainsString('o&#039;brien&amp;co@example.org', $html);
         $xpath = $this->xpath($html);
-        $notice = '//*[@data-newsletter-success]';
-        $this->assertSame(self::EMAIL, $xpath->query($notice.'//p[contains(@class, "sen-newsletter__text")]/mark[@class="sen-newsletter__email"]')->item(0)?->textContent);
+        $notice = '//*[@data-sea-newsletter-success]';
+        $this->assertSame(self::EMAIL, $xpath->query($notice.'//p[contains(@class, "sea-newsletter__text")]/mark[@class="sea-newsletter__email"]')->item(0)?->textContent);
         $this->assertSame(0, $xpath->query($notice.'//mark//*')->length);
-        $this->assertSame('Wir haben dir eine E-Mail an '.self::EMAIL.' geschickt. Erst wenn du die Anmeldung dort bestätigst, bist du eingetragen.', trim($xpath->query($notice.'//p[contains(@class, "sen-newsletter__text")]')->item(0)?->textContent ?? ''));
-        $link = $xpath->query($notice.'//a[@data-newsletter-change]')->item(0);
+        $this->assertSame('Wir haben dir eine E-Mail an '.self::EMAIL.' geschickt. Erst wenn du die Anmeldung dort bestätigst, bist du eingetragen.', trim($xpath->query($notice.'//p[contains(@class, "sea-newsletter__text")]')->item(0)?->textContent ?? ''));
+        $link = $xpath->query($notice.'//a[@data-sea-newsletter-change]')->item(0);
         $this->assertSame('Andere Adresse eingeben', trim($link?->textContent ?? ''));
         $this->assertSame('http://localhost/example#newsletter-news-0', $link?->attributes->getNamedItem('href')?->nodeValue);
 
         // The flash is gone: the link target shows the form again under the same anchor, without the address.
         $again = $this->get('/example')->assertOk()->getContent();
         $form = $this->xpath($again);
-        $this->assertSame(1, $form->query('//*[@id="newsletter-news-0"]//*[@data-newsletter-form]')->length);
+        $this->assertSame(1, $form->query('//*[@id="newsletter-news-0"]//*[@data-sea-newsletter-form]')->length);
         $this->assertStringNotContainsString('brien', $again);
     }
 
     public function test_list_texts_can_place_the_address_and_old_texts_stay_unchanged(): void
     {
         $list = NewsletterList::factory()->create(['key' => 'news', 'success_text' => ['de' => 'Post an :email ist unterwegs.']]);
-        $this->postJson('/newsletter/subscribe', $this->payload())->assertOk()->assertJsonPath('message', 'Post an '.self::EMAIL.' ist unterwegs.');
+        $this->postJson('/audience/subscribe', $this->payload())->assertOk()->assertJsonPath('message', 'Post an '.self::EMAIL.' ist unterwegs.');
 
         $list->update(['success_text' => ['de' => 'Eigener Hinweis ohne Adresse.']]);
-        $this->postJson('/newsletter/subscribe', $this->payload('zweite@example.org'))->assertOk()
+        $this->postJson('/audience/subscribe', $this->payload('zweite@example.org'))->assertOk()
             ->assertJsonPath('message', 'Eigener Hinweis ohne Adresse.')
             ->assertJsonPath('email', 'zweite@example.org');
     }

@@ -1,9 +1,9 @@
 <?php
 
-namespace Tok3\SectionEngineNewsletter\Events;
+namespace Tok3\SectionEngineAudience\Events;
 
 use Illuminate\Foundation\Events\Dispatchable;
-use Tok3\SectionEngineNewsletter\Models\Subscription;
+use Tok3\SectionEngineAudience\Models\Subscription;
 
 class SubscriptionRequested
 {

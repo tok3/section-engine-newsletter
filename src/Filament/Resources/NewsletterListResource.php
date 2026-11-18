@@ -1,6 +1,6 @@
 <?php
 
-namespace Tok3\SectionEngineNewsletter\Filament\Resources;
+namespace Tok3\SectionEngineAudience\Filament\Resources;
 
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -17,24 +17,24 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\HtmlString;
 use Tok3\SectionEngine\Support\LiveTagUsageFinder;
-use Tok3\SectionEngineNewsletter\Models\NewsletterList;
-use Tok3\SectionEngineNewsletter\Support\ListTextDefaults;
+use Tok3\SectionEngineAudience\Models\NewsletterList;
+use Tok3\SectionEngineAudience\Support\ListTextDefaults;
 
 /** @extends AuthorizedResource<NewsletterList> */
 class NewsletterListResource extends AuthorizedResource
 {
     protected static ?string $model = NewsletterList::class;
 
-    protected static ?string $slug = 'newsletter-lists';
+    protected static ?string $slug = 'audience-lists';
 
     public static function getModelLabel(): string
     {
-        return __('section-engine-newsletter::admin.list');
+        return __('section-engine-audience::admin.list');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return __('section-engine-newsletter::admin.lists');
+        return __('section-engine-audience::admin.lists');
     }
 
     /** @return Builder<NewsletterList> */
@@ -63,18 +63,18 @@ class NewsletterListResource extends AuthorizedResource
                 )->values()->all())];
 
         return $schema->components([
-            Section::make(__('section-engine-newsletter::admin.list_section'))
+            Section::make(__('section-engine-audience::admin.list_section'))
                 ->key('list-section', isInheritable: false)
                 ->schema([
-                    TextInput::make('key')->label(__('section-engine-newsletter::admin.key'))->helperText(__('section-engine-newsletter::admin.key_help'))->required()->maxLength(255)->regex('/\A[a-z0-9_-]+\z/')->unique(ignoreRecord: true),
-                    TextInput::make('name')->label(__('section-engine-newsletter::admin.name'))->helperText(__('section-engine-newsletter::admin.name_help'))->required()->maxLength(255),
-                    Toggle::make('active')->label(__('section-engine-newsletter::admin.active'))->helperText(__('section-engine-newsletter::admin.active_help'))->default(true),
-                    Textarea::make('description')->label(__('section-engine-newsletter::admin.description'))->helperText(__('section-engine-newsletter::admin.description_help')),
+                    TextInput::make('key')->label(__('section-engine-audience::admin.key'))->helperText(__('section-engine-audience::admin.key_help'))->required()->maxLength(255)->regex('/\A[a-z0-9_-]+\z/')->unique(ignoreRecord: true),
+                    TextInput::make('name')->label(__('section-engine-audience::admin.name'))->helperText(__('section-engine-audience::admin.name_help'))->required()->maxLength(255),
+                    Toggle::make('active')->label(__('section-engine-audience::admin.active'))->helperText(__('section-engine-audience::admin.active_help'))->default(true),
+                    Textarea::make('description')->label(__('section-engine-audience::admin.description'))->helperText(__('section-engine-audience::admin.description_help')),
                 ]),
-            Section::make(__('section-engine-newsletter::admin.texts_section'))
+            Section::make(__('section-engine-audience::admin.texts_section'))
                 ->key('texts-section', isInheritable: false)
                 ->schema($textComponents),
-            Section::make(__('section-engine-newsletter::admin.embedded_on'))
+            Section::make(__('section-engine-audience::admin.embedded_on'))
                 ->key('usage-section', isInheritable: false)
                 ->visibleOn('edit')
                 ->schema([
@@ -90,22 +90,22 @@ class NewsletterListResource extends AuthorizedResource
 
         return [
             Textarea::make('consent_text.'.$locale)
-                ->label(__('section-engine-newsletter::admin.consent'))
-                ->helperText(__('section-engine-newsletter::admin.consent_help'))
+                ->label(__('section-engine-audience::admin.consent'))
+                ->helperText(__('section-engine-audience::admin.consent_help'))
                 ->default(fn (string $operation): ?string => $operation === 'create' ? $defaults['consent_text'] : null)
                 ->required($locale === $defaultLocale),
             Textarea::make('success_text.'.$locale)
-                ->label(__('section-engine-newsletter::admin.success'))
-                ->helperText(__('section-engine-newsletter::admin.success_help'))
+                ->label(__('section-engine-audience::admin.success'))
+                ->helperText(__('section-engine-audience::admin.success_help'))
                 ->default(fn (string $operation): ?string => $operation === 'create' ? $defaults['success_text'] : null),
             TextInput::make('confirmation_subject.'.$locale)
-                ->label(__('section-engine-newsletter::admin.subject'))
-                ->helperText(__('section-engine-newsletter::admin.subject_help'))
+                ->label(__('section-engine-audience::admin.subject'))
+                ->helperText(__('section-engine-audience::admin.subject_help'))
                 ->default(fn (string $operation): ?string => $operation === 'create' ? $defaults['confirmation_subject'] : null)
                 ->maxLength(255),
             Textarea::make('confirmation_intro.'.$locale)
-                ->label(__('section-engine-newsletter::admin.intro'))
-                ->helperText(__('section-engine-newsletter::admin.intro_help'))
+                ->label(__('section-engine-audience::admin.intro'))
+                ->helperText(__('section-engine-audience::admin.intro_help'))
                 ->default(fn (string $operation): ?string => $operation === 'create' ? $defaults['confirmation_intro'] : null),
         ];
     }
@@ -114,18 +114,18 @@ class NewsletterListResource extends AuthorizedResource
     {
         $html = app(LiveTagUsageFinder::class)->usagesFor('newsletter', $list->key)->map(fn ($usage): string => '<p>'.($usage['url'] ? '<a href="'.e($usage['url']).'">'.e($usage['label']).'</a>' : e($usage['label'])).' ('.e($usage['status']).')</p>')->implode('');
 
-        return new HtmlString($html !== '' ? $html : '<p>'.e(__('section-engine-newsletter::admin.no_embeds')).'</p>');
+        return new HtmlString($html !== '' ? $html : '<p>'.e(__('section-engine-audience::admin.no_embeds')).'</p>');
     }
 
     public static function table(Table $table): Table
     {
         return $table->columns([
-            TextColumn::make('name')->label(__('section-engine-newsletter::admin.name'))->searchable(),
-            TextColumn::make('key')->label(__('section-engine-newsletter::admin.key'))->searchable(),
-            TextColumn::make('confirmed_count')->label(__('section-engine-newsletter::newsletter.status.confirmed')),
-            TextColumn::make('pending_count')->label(__('section-engine-newsletter::newsletter.status.pending')),
-            TextColumn::make('unsubscribed_count')->label(__('section-engine-newsletter::newsletter.status.unsubscribed')),
-            TextColumn::make('snippet')->label(__('section-engine-newsletter::admin.copy_snippet'))->state(fn (NewsletterList $record): string => '{{ newsletter:'.$record->key.' }}')->copyable(),
+            TextColumn::make('name')->label(__('section-engine-audience::admin.name'))->searchable(),
+            TextColumn::make('key')->label(__('section-engine-audience::admin.key'))->searchable(),
+            TextColumn::make('confirmed_count')->label(__('section-engine-audience::newsletter.status.confirmed')),
+            TextColumn::make('pending_count')->label(__('section-engine-audience::newsletter.status.pending')),
+            TextColumn::make('unsubscribed_count')->label(__('section-engine-audience::newsletter.status.unsubscribed')),
+            TextColumn::make('snippet')->label(__('section-engine-audience::admin.copy_snippet'))->state(fn (NewsletterList $record): string => '{{ newsletter:'.$record->key.' }}')->copyable(),
         ])->recordActions([EditAction::make(), DeleteAction::make()]);
     }
 

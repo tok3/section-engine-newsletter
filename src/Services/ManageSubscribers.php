@@ -1,6 +1,6 @@
 <?php
 
-namespace Tok3\SectionEngineNewsletter\Services;
+namespace Tok3\SectionEngineAudience\Services;
 
 use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\Builder;
@@ -9,10 +9,10 @@ use Illuminate\Support\Facades\Validator;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Tok3\SectionEngine\Support\LiveTokenRenderContext;
 use Tok3\SectionEngine\Support\SectionEngineAccess;
-use Tok3\SectionEngineNewsletter\Models\NewsletterList;
-use Tok3\SectionEngineNewsletter\Models\Subscriber;
-use Tok3\SectionEngineNewsletter\Models\Subscription;
-use Tok3\SectionEngineNewsletter\Support\FormContext;
+use Tok3\SectionEngineAudience\Models\NewsletterList;
+use Tok3\SectionEngineAudience\Models\Subscriber;
+use Tok3\SectionEngineAudience\Models\Subscription;
+use Tok3\SectionEngineAudience\Support\FormContext;
 
 class ManageSubscribers
 {
@@ -26,7 +26,7 @@ class ManageSubscribers
     {
         $this->authorize();
         $data['email'] = is_string($data['email'] ?? null) ? mb_strtolower(trim($data['email'])) : null;
-        $data = Validator::make($data, ['email' => ['required', 'string', 'max:254', config('section-engine-newsletter.validate_dns') ? 'email:rfc,dns' : 'email:rfc'], 'list_id' => ['required', 'integer'], 'locale' => ['required', 'string', 'max:32'], 'tag' => ['nullable', 'string']])->validate();
+        $data = Validator::make($data, ['email' => ['required', 'string', 'max:254', config('section-engine-audience.validate_dns') ? 'email:rfc,dns' : 'email:rfc'], 'list_id' => ['required', 'integer'], 'locale' => ['required', 'string', 'max:32'], 'tag' => ['nullable', 'string']])->validate();
         $list = NewsletterList::query()->where('active', true)->findOrFail($data['list_id']);
 
         return DB::transaction(function () use ($data, $list): Subscriber {
@@ -102,6 +102,6 @@ class ManageSubscribers
                 }
             }
             fclose($stream);
-        }, 'newsletter-subscribers.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+        }, 'audience-contacts.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 }

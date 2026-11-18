@@ -1,6 +1,6 @@
 <?php
 
-namespace Tok3\SectionEngineNewsletter\Support;
+namespace Tok3\SectionEngineAudience\Support;
 
 class SafeSourceUrl
 {

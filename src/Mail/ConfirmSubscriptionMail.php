@@ -1,6 +1,6 @@
 <?php
 
-namespace Tok3\SectionEngineNewsletter\Mail;
+namespace Tok3\SectionEngineAudience\Mail;
 
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Mail\Factory;
@@ -8,8 +8,8 @@ use Illuminate\Contracts\Mail\Mailer;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\SentMessage;
-use Tok3\SectionEngineNewsletter\Models\Subscription;
-use Tok3\SectionEngineNewsletter\Support\FormContext;
+use Tok3\SectionEngineAudience\Models\Subscription;
+use Tok3\SectionEngineAudience\Support\FormContext;
 
 class ConfirmSubscriptionMail extends Mailable implements ShouldBeEncrypted
 {
@@ -24,32 +24,32 @@ class ConfirmSubscriptionMail extends Mailable implements ShouldBeEncrypted
     {
         $subscription = Subscription::with('list')->findOrFail($this->subscriptionId);
         $locale = $this->locale ?? $subscription->source_locale;
-        $subject = FormContext::localized($subscription->list->confirmation_subject, $locale, __('section-engine-newsletter::newsletter.mail_subject', [], $locale));
-        $intro = FormContext::localized($subscription->list->confirmation_intro, $locale, __('section-engine-newsletter::newsletter.mail_intro', [], $locale));
-        $brandName = (string) (config('section-engine-newsletter.mail.brand_name') ?: config('app.name'));
-        $logoUrl = config('section-engine-newsletter.mail.logo_url');
-        $footerConfig = config('section-engine-newsletter.mail.footer');
+        $subject = FormContext::localized($subscription->list->confirmation_subject, $locale, __('section-engine-audience::newsletter.mail_subject', [], $locale));
+        $intro = FormContext::localized($subscription->list->confirmation_intro, $locale, __('section-engine-audience::newsletter.mail_intro', [], $locale));
+        $brandName = (string) (config('section-engine-audience.mail.brand_name') ?: config('app.name'));
+        $logoUrl = config('section-engine-audience.mail.logo_url');
+        $footerConfig = config('section-engine-audience.mail.footer');
         $footer = is_array($footerConfig)
             ? FormContext::localized($footerConfig, $locale)
             : (is_string($footerConfig) ? $footerConfig : null);
-        $address = config('section-engine-newsletter.from.address') ?: config('mail.from.address');
-        $name = config('section-engine-newsletter.from.name') ?: config('mail.from.name');
-        $confirmationUrl = rtrim((string) config('app.url'), '/').route('section-engine-newsletter.confirm.show', [
+        $address = config('section-engine-audience.from.address') ?: config('mail.from.address');
+        $name = config('section-engine-audience.from.name') ?: config('mail.from.name');
+        $confirmationUrl = rtrim((string) config('app.url'), '/').route('section-engine-audience.confirm.show', [
             'subscription' => $this->subscriptionId,
             'token' => $this->token,
         ], absolute: false);
 
-        return $this->from($address, $name)->subject($subject)->markdown('section-engine-newsletter::mail.confirm', [
+        return $this->from($address, $name)->subject($subject)->markdown('section-engine-audience::mail.confirm', [
             'brandName' => $brandName,
             'logoUrl' => is_string($logoUrl) && $logoUrl !== '' ? $logoUrl : null,
             'listName' => $subscription->list->name,
             'intro' => $intro,
             'confirmationUrl' => $confirmationUrl,
-            'greeting' => __('section-engine-newsletter::newsletter.mail_greeting', ['brand' => $brandName], $locale),
-            'listText' => __('section-engine-newsletter::newsletter.mail_list', ['list' => $subscription->list->name], $locale),
-            'confirmLabel' => __('section-engine-newsletter::newsletter.confirm_button', [], $locale),
-            'fallbackLabel' => __('section-engine-newsletter::newsletter.mail_fallback', [], $locale),
-            'ignoreNotice' => __('section-engine-newsletter::newsletter.mail_ignore', [], $locale),
+            'greeting' => __('section-engine-audience::newsletter.mail_greeting', ['brand' => $brandName], $locale),
+            'listText' => __('section-engine-audience::newsletter.mail_list', ['list' => $subscription->list->name], $locale),
+            'confirmLabel' => __('section-engine-audience::newsletter.confirm_button', [], $locale),
+            'fallbackLabel' => __('section-engine-audience::newsletter.mail_fallback', [], $locale),
+            'ignoreNotice' => __('section-engine-audience::newsletter.mail_ignore', [], $locale),
             'footer' => $footer,
         ]);
     }

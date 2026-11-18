@@ -1,10 +1,10 @@
 <?php
 
-namespace Tok3\SectionEngineNewsletter\Database\Factories;
+namespace Tok3\SectionEngineAudience\Database\Factories;
 
 use Illuminate\Database\Eloquent\Factories\Factory;
-use Tok3\SectionEngineNewsletter\Models\Subscription;
-use Tok3\SectionEngineNewsletter\Models\SubscriptionEvent;
+use Tok3\SectionEngineAudience\Models\Subscription;
+use Tok3\SectionEngineAudience\Models\SubscriptionEvent;
 
 /** @extends Factory<SubscriptionEvent> */
 class SubscriptionEventFactory extends Factory

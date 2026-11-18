@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - Section Engine Audience 1.0.0
+
+- Das Paket wird auf `tok3/section-engine-audience`, den Namespace `Tok3\SectionEngineAudience` und die Audience-Konfigurations-, Routen-, View-, CSS- und Tabellenpräfixe umgestellt. Der bestehende `newsletter`-Live-Tag bleibt kompatibel.
+
+## Legacy: Section Engine Newsletter
+
 ## 1.4.0 - 2026-11-15
 
 - Der Hinweis nach dem Absenden nennt die eingegebene Adresse („Wir haben dir eine E-Mail an … geschickt.“), dezent hervorgehoben (`mark.sen-newsletter__email`, escaped, kein Link), und bietet „Andere Adresse eingeben“ an: mit JavaScript kehrt das Formular mit der bisherigen Eingabe zurück, ohne JavaScript führt der Link zum Formular-Anker `newsletter-<liste>-<n>`. Die Adresse steht nur in der Antwort bzw. der einmaligen Session-Rückmeldung, nie in einer URL; solche Antworten senden `Cache-Control: no-store, private` (neue Middleware in der `web`-Gruppe). JSON enthält zusätzlich `email` und `change`. Listentexte können die Adresse mit `:email` einsetzen; bestehende Texte ohne Platzhalter bleiben unverändert.

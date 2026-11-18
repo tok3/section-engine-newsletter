@@ -1,10 +1,10 @@
 <?php
 
-namespace Tok3\SectionEngineNewsletter\Http\Controllers;
+namespace Tok3\SectionEngineAudience\Http\Controllers;
 
 use Illuminate\Contracts\View\View;
-use Tok3\SectionEngineNewsletter\Models\Subscriber;
-use Tok3\SectionEngineNewsletter\Services\ManageSubscribers;
+use Tok3\SectionEngineAudience\Models\Subscriber;
+use Tok3\SectionEngineAudience\Services\ManageSubscribers;
 
 class ProofController
 {
@@ -12,6 +12,6 @@ class ProofController
     {
         $service->authorize();
 
-        return view('section-engine-newsletter::admin.proof', ['subscriber' => $subscriber->load('subscriptions.events', 'subscriptions.list')]);
+        return view('section-engine-audience::admin.proof', ['subscriber' => $subscriber->load('subscriptions.events', 'subscriptions.list')]);
     }
 }

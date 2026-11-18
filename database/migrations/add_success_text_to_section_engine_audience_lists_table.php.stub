@@ -8,14 +8,14 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('section_engine_newsletter_lists', function (Blueprint $table): void {
+        Schema::table('section_engine_audience_lists', function (Blueprint $table): void {
             $table->json('success_text')->nullable()->after('consent_text');
         });
     }
 
     public function down(): void
     {
-        Schema::table('section_engine_newsletter_lists', function (Blueprint $table): void {
+        Schema::table('section_engine_audience_lists', function (Blueprint $table): void {
             $table->dropColumn('success_text');
         });
     }

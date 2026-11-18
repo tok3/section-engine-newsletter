@@ -1,14 +1,14 @@
 <?php
 
-namespace Tok3\SectionEngineNewsletter\Models;
+namespace Tok3\SectionEngineAudience\Models;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Tok3\SectionEngineNewsletter\Database\Factories\SubscriptionFactory;
-use Tok3\SectionEngineNewsletter\Enums\SubscriptionStatus;
+use Tok3\SectionEngineAudience\Database\Factories\SubscriptionFactory;
+use Tok3\SectionEngineAudience\Enums\SubscriptionStatus;
 
 /**
  * @property int $id
@@ -38,7 +38,7 @@ class Subscription extends Model
     /** @use HasFactory<SubscriptionFactory> */
     use HasFactory;
 
-    protected $table = 'section_engine_newsletter_subscriptions';
+    protected $table = 'section_engine_audience_subscriptions';
 
     protected $guarded = [];
 

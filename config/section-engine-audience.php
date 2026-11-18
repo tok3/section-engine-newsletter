@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'route_prefix' => 'newsletter',
+    'route_prefix' => 'audience',
     'default_locale' => null,
     'mailer' => null,
     'queue' => null,
@@ -20,5 +20,5 @@ return [
     'validate_dns' => false,
     'rate_limits' => ['per_ip' => 10, 'per_email' => 3],
     'prune' => ['pending_days' => 30, 'unsubscribed_proof_years' => 3],
-    'views' => ['variants' => ['default' => 'section-engine-newsletter::form.default', 'compact' => 'section-engine-newsletter::form.compact']],
+    'views' => ['variants' => ['default' => 'section-engine-audience::form.default', 'compact' => 'section-engine-audience::form.compact']],
 ];

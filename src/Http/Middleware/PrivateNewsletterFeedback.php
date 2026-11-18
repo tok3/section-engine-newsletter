@@ -1,6 +1,6 @@
 <?php
 
-namespace Tok3\SectionEngineNewsletter\Http\Middleware;
+namespace Tok3\SectionEngineAudience\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
@@ -12,7 +12,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class PrivateNewsletterFeedback
 {
-    public const ATTRIBUTE = 'section-engine-newsletter.private';
+    public const ATTRIBUTE = 'section-engine-audience.private';
 
     public function handle(Request $request, Closure $next): Response
     {

@@ -18,7 +18,7 @@ Das erste Argument bezeichnet den Listenschlüssel. `tag` ist eine optionale fre
 
 ## Was Besucher sehen
 
-Ein sichtbares E-Mail-Label, den Einwilligungstext, standardmäßig eine Pflicht-Checkbox und den Anmeldebutton. Nach dem Absenden wird genau diese Formularinstanz durch einen fokussierten Hinweis mit `role="status"` ersetzt: Überschrift (`h2.sen-newsletter__title`, Standard „Fast geschafft“), ein Satz (`p.sen-newsletter__text`) mit der eingegebenen Adresse (`mark.sen-newsletter__email`, escaped, kein Link) und der Link „Andere Adresse eingeben“ (`a[data-newsletter-change]`), der das Formular wieder zeigt. Die Adresse steht nur in der Antwort bzw. der einmaligen Session-Rückmeldung, nie in einer URL; Antworten mit Adresse senden `Cache-Control: no-store, private`. In eigenen Listentexten setzt `:email` die Adresse ein; Texte ohne `:email` bleiben unverändert. Der Hinweis fordert eindeutig zur Bestätigung über die E-Mail auf und bleibt für alle Adresszustände identisch; der Satz lässt sich pro Liste und Sprache bearbeiten, die Überschrift über die Sprachdatei (`success_title`). Themes können umgebende Inhalte mit `:has([data-newsletter-success])` ausblenden, etwa den Werbetext neben dem Formular.
+Ein sichtbares E-Mail-Label, den Einwilligungstext, standardmäßig eine Pflicht-Checkbox und den Anmeldebutton. Nach dem Absenden wird genau diese Formularinstanz durch einen fokussierten Hinweis mit `role="status"` ersetzt: Überschrift (`h2.sea-newsletter__title`, Standard „Fast geschafft“), ein Satz (`p.sea-newsletter__text`) mit der eingegebenen Adresse (`mark.sea-newsletter__email`, escaped, kein Link) und der Link „Andere Adresse eingeben“ (`a[data-sea-newsletter-change]`), der das Formular wieder zeigt. Die Adresse steht nur in der Antwort bzw. der einmaligen Session-Rückmeldung, nie in einer URL; Antworten mit Adresse senden `Cache-Control: no-store, private`. In eigenen Listentexten setzt `:email` die Adresse ein; Texte ohne `:email` bleiben unverändert. Der Hinweis fordert eindeutig zur Bestätigung über die E-Mail auf und bleibt für alle Adresszustände identisch; der Satz lässt sich pro Liste und Sprache bearbeiten, die Überschrift über die Sprachdatei (`success_title`). Themes können umgebende Inhalte mit `:has([data-sea-newsletter-success])` ausblenden, etwa den Werbetext neben dem Formular.
 
 Jede zulässige Anmeldung außerhalb der standardmäßig zehnminütigen Wiederholungssperre erhält eine Bestätigungsmail – auch eine bereits bestätigte Adresse. Deren Status bleibt bestätigt, der ursprüngliche Bestätigungsnachweis unverändert und ein erneuter Klick auf den neuen Link harmlos. Innerhalb des Cooldowns wird keine weitere Mail angefordert; die öffentliche Antwort bleibt in allen Fällen gleich.
 
@@ -26,26 +26,26 @@ Der Mail-Link öffnet eine Seite im vorhandenen Website-Theme mit Bestätigungsb
 
 Ohne JavaScript funktioniert das Formular über einen Redirect und ersetzt danach nur die abgesendete Instanz durch den fokussierbaren Hinweis. Mit JavaScript geschieht derselbe Austausch unmittelbar; Validierungs- und Netzwerkfehler bleiben im Formular und erhalten den Fokus. Mehrere Formulare auf einer Seite sind möglich.
 
-Formular, Absendehinweis, Bestätigungsmail sowie Bestätigungs- und Abmeldeseiten verwenden die Locale der Seite, auf der das Formular ausgegeben wurde. Für listenbezogene Texte gilt: Seitensprache → aufgelöste Standardsprache → Paketübersetzung. Ohne explizites `section-engine-newsletter.default_locale` ist die aufgelöste Standardsprache `section-engine.locales.default`; ein expliziter Paketwert bleibt als Fallback erhalten. Das Paket liefert vollständige Texte für `de`, `en` und `es`.
+Formular, Absendehinweis, Bestätigungsmail sowie Bestätigungs- und Abmeldeseiten verwenden die Locale der Seite, auf der das Formular ausgegeben wurde. Für listenbezogene Texte gilt: Seitensprache → aufgelöste Standardsprache → Paketübersetzung. Ohne explizites `section-engine-audience.default_locale` ist die aufgelöste Standardsprache `section-engine.locales.default`; ein expliziter Paketwert bleibt als Fallback erhalten. Das Paket liefert vollständige Texte für `de`, `en` und `es`.
 
-Bestätigungs-, Ergebnis- und Abmeldeseiten zeigen eine kleine Überschrift (`h1.sen-newsletter__title`), einen Satz (`p.sen-newsletter__text`) und einen Button oder Link. Die Texte stehen in der Sprachdatei (`confirm_title`/`confirm_text`, `confirmed_title`/`confirmed_text`, `unsubscribe_title`/`unsubscribe_text`, `unsubscribed_title`/`unsubscribed`, `invalid_title`, `expired_title`) und lassen sich wie alle Paketübersetzungen über `lang/vendor/section-engine-newsletter` überschreiben, zum Beispiel für eine förmliche Anrede.
+Bestätigungs-, Ergebnis- und Abmeldeseiten zeigen eine kleine Überschrift (`h1.sea-newsletter__title`), einen Satz (`p.sea-newsletter__text`) und einen Button oder Link. Die Texte stehen in der Sprachdatei (`confirm_title`/`confirm_text`, `confirmed_title`/`confirmed_text`, `unsubscribe_title`/`unsubscribe_text`, `unsubscribed_title`/`unsubscribed`, `invalid_title`, `expired_title`) und lassen sich wie alle Paketübersetzungen über `lang/vendor/section-engine-audience` überschreiben, zum Beispiel für eine förmliche Anrede.
 
 ## Gestaltung
 
-Das Paket liefert neutrale Styles ohne Framework-Abhängigkeit inline aus, einmal pro Request. Alle Selektoren liegen in `:where()` und haben damit keine Spezifität; Regeln des Website-Themes gewinnen ohne `!important`. Die Klassen beginnen mit `sen-`. `.sen-newsletter--compact` stellt E-Mail-Feld und Button nebeneinander und bricht auf schmalen Viewports in eine Spalte um.
+Das Paket liefert neutrale Styles ohne Framework-Abhängigkeit inline aus, einmal pro Request. Alle Selektoren liegen in `:where()` und haben damit keine Spezifität; Regeln des Website-Themes gewinnen ohne `!important`. Die Klassen beginnen mit `sen-`. `.sea-newsletter--compact` stellt E-Mail-Feld und Button nebeneinander und bricht auf schmalen Viewports in eine Spalte um.
 
 | Variable | Standard | Zweck |
 | --- | --- | --- |
-| `--sen-color` | `currentColor` | Text- und Akzentfarbe |
-| `--sen-border` | `1px solid color-mix(in srgb, currentColor 55%, transparent)` | Rahmen; Fallback `1px solid currentColor` |
-| `--sen-radius` | `.375rem` | Eckenradius |
-| `--sen-gap` | `.75rem` | Abstand zwischen Feldern |
-| `--sen-padding` | `.625rem .75rem` | Innenabstand von Eingaben und Button |
-| `--sen-button-bg` | `transparent` | Button-Hintergrund; standardmäßig als Outline-Button |
-| `--sen-button-color` | `currentColor` | Button-Textfarbe aus dem Website-Theme |
-| `--sen-button-hover-bg` | nicht gesetzt | Optionaler Hover-Hintergrund; sonst 8 % der Textfarbe auf transparentem Grund |
-| `--sen-focus` | `2px solid currentColor` | sichtbarer Fokusrahmen |
-| `--sen-max-width` | `32rem` | maximale Formularbreite |
+| `--sea-color` | `currentColor` | Text- und Akzentfarbe |
+| `--sea-border` | `1px solid color-mix(in srgb, currentColor 55%, transparent)` | Rahmen; Fallback `1px solid currentColor` |
+| `--sea-radius` | `.375rem` | Eckenradius |
+| `--sea-gap` | `.75rem` | Abstand zwischen Feldern |
+| `--sea-padding` | `.625rem .75rem` | Innenabstand von Eingaben und Button |
+| `--sea-button-bg` | `transparent` | Button-Hintergrund; standardmäßig als Outline-Button |
+| `--sea-button-color` | `currentColor` | Button-Textfarbe aus dem Website-Theme |
+| `--sea-button-hover-bg` | nicht gesetzt | Optionaler Hover-Hintergrund; sonst 8 % der Textfarbe auf transparentem Grund |
+| `--sea-focus` | `2px solid currentColor` | sichtbarer Fokusrahmen |
+| `--sea-max-width` | `32rem` | maximale Formularbreite |
 
 Die Paketstyles lassen sich nach Veröffentlichung der Konfiguration vollständig abschalten:
 
@@ -56,11 +56,11 @@ Die Paketstyles lassen sich nach Veröffentlichung der Konfiguration vollständi
 Ein gefüllter Button lässt sich ausschließlich über die Variablen konfigurieren, zum Beispiel in normalem CSS:
 
 ```css
-.newsletter-signup .sen-newsletter {
-    --sen-button-bg: #18181b;
-    --sen-button-color: #fff;
-    --sen-button-hover-bg: #27272a;
-    --sen-border: 1px solid #18181b;
+.newsletter-signup .sea-newsletter {
+    --sea-button-bg: #18181b;
+    --sea-button-color: #fff;
+    --sea-button-hover-bg: #27272a;
+    --sea-border: 1px solid #18181b;
 }
 ```
 
@@ -68,20 +68,20 @@ Ein mögliches Tailwind-4-Override in der Anwendungs-CSS verwendet die Theme-Var
 
 ```css
 @layer components {
-    .sen-newsletter {
-        --sen-button-bg: var(--color-zinc-900);
-        --sen-button-color: var(--color-white);
-        --sen-button-hover-bg: var(--color-zinc-800);
-        --sen-border: 1px solid var(--color-zinc-900);
-        --sen-focus: 2px solid var(--color-sky-600);
+    .sea-newsletter {
+        --sea-button-bg: var(--color-zinc-900);
+        --sea-button-color: var(--color-white);
+        --sea-button-hover-bg: var(--color-zinc-800);
+        --sea-border: 1px solid var(--color-zinc-900);
+        --sea-focus: 2px solid var(--color-sky-600);
         @apply text-zinc-900 dark:text-zinc-100;
     }
 
-    .sen-newsletter__input {
+    .sea-newsletter__input {
         @apply rounded-lg border-zinc-300 bg-white shadow-sm dark:border-zinc-700 dark:bg-zinc-950;
     }
 
-    .sen-newsletter__button {
+    .sea-newsletter__button {
         @apply rounded-lg px-5 font-semibold hover:opacity-90;
     }
 }
@@ -90,17 +90,17 @@ Ein mögliches Tailwind-4-Override in der Anwendungs-CSS verwendet die Theme-Var
 Views veröffentlichen:
 
 ```sh
-php artisan vendor:publish --tag=section-engine-newsletter-views
+php artisan vendor:publish --tag=section-engine-audience-views
 ```
 
-Danach liegen Overrides unter `resources/views/vendor/section-engine-newsletter/`, einschließlich Formular-, Theme-Seiten- und Mail-Views. Sichtbare Labels, eindeutige IDs, `aria-describedby`, die `aria-live`-Statusregion, Fokusziele und CSRF-/Kontextfelder erhalten. Das Formular muss weiterhin ohne JavaScript absendbar sein. Browser-Zoom und ausreichende Kontraste/Zielgrößen mit den Projektstyles prüfen.
+Danach liegen Overrides unter `resources/views/vendor/section-engine-audience/`, einschließlich Formular-, Theme-Seiten- und Mail-Views. Sichtbare Labels, eindeutige IDs, `aria-describedby`, die `aria-live`-Statusregion, Fokusziele und CSRF-/Kontextfelder erhalten. Das Formular muss weiterhin ohne JavaScript absendbar sein. Browser-Zoom und ausreichende Kontraste/Zielgrößen mit den Projektstyles prüfen.
 
 Eigene Variante ergänzen:
 
 ```php
 'views' => ['variants' => [
-    'default' => 'section-engine-newsletter::form.default',
-    'compact' => 'section-engine-newsletter::form.compact',
+    'default' => 'section-engine-audience::form.default',
+    'compact' => 'section-engine-audience::form.compact',
     'sidebar' => 'newsletter.sidebar',
 ]],
 ```

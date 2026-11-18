@@ -1,6 +1,6 @@
 <?php
 
-namespace Tok3\SectionEngineNewsletter\Enums;
+namespace Tok3\SectionEngineAudience\Enums;
 
 enum SubscriptionEventType: string
 {

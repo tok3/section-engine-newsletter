@@ -1,17 +1,17 @@
 <?php
 
-namespace Tok3\SectionEngineNewsletter\Tests\Feature;
+namespace Tok3\SectionEngineAudience\Tests\Feature;
 
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Route;
 use Tok3\SectionEngine\Support\LiveTag;
 use Tok3\SectionEngine\Support\LiveTagRegistry;
 use Tok3\SectionEngine\Support\LiveTokenRenderContext;
-use Tok3\SectionEngineNewsletter\Enums\SubscriptionStatus;
-use Tok3\SectionEngineNewsletter\Models\NewsletterList;
-use Tok3\SectionEngineNewsletter\Models\Subscription;
-use Tok3\SectionEngineNewsletter\Models\SubscriptionEvent;
-use Tok3\SectionEngineNewsletter\Tests\TestCase;
+use Tok3\SectionEngineAudience\Enums\SubscriptionStatus;
+use Tok3\SectionEngineAudience\Models\NewsletterList;
+use Tok3\SectionEngineAudience\Models\Subscription;
+use Tok3\SectionEngineAudience\Models\SubscriptionEvent;
+use Tok3\SectionEngineAudience\Tests\TestCase;
 
 class SubscribeTest extends TestCase
 {
@@ -28,7 +28,7 @@ class SubscribeTest extends TestCase
     public function test_new_signup_is_pending_with_hashed_token_and_full_proof(): void
     {
         $payload = $this->formPayload(' NEW@Example.org ');
-        $this->withServerVariables(['REMOTE_ADDR' => '2001:db8::1234'])->withHeader('User-Agent', 'Consent browser')->postJson('/newsletter/subscribe', $payload)
+        $this->withServerVariables(['REMOTE_ADDR' => '2001:db8::1234'])->withHeader('User-Agent', 'Consent browser')->postJson('/audience/subscribe', $payload)
             ->assertOk()
             ->assertJsonPath('message', "We've sent an email to new@example.org. You are only subscribed once you confirm there.");
         $subscription = Subscription::with('subscriber', 'events')->firstOrFail();
@@ -46,34 +46,34 @@ class SubscribeTest extends TestCase
     public function test_all_subscription_states_return_identical_json(): void
     {
         $payload = $this->formPayload();
-        $response = $this->postJson('/newsletter/subscribe', $payload)->assertOk()->json();
+        $response = $this->postJson('/audience/subscribe', $payload)->assertOk()->json();
         $subscription = Subscription::firstOrFail();
         $this->assertSame($subscription->requested_at->toISOString(), $subscription->last_requested_at?->toISOString());
         $firstRequestedAt = $subscription->requested_at;
         $token = $subscription->confirmation_token_hash;
-        $this->assertSame($response, $this->postJson('/newsletter/subscribe', $payload)->assertOk()->json());
+        $this->assertSame($response, $this->postJson('/audience/subscribe', $payload)->assertOk()->json());
         $this->assertSame($token, $subscription->fresh()->confirmation_token_hash);
         $this->travel(11)->minutes();
-        $this->assertSame($response, $this->postJson('/newsletter/subscribe', $payload)->assertOk()->json());
+        $this->assertSame($response, $this->postJson('/audience/subscribe', $payload)->assertOk()->json());
         $subscription->refresh();
         $this->assertNotSame($token, $subscription->confirmation_token_hash);
         $this->assertTrue($subscription->requested_at->isAfter($firstRequestedAt));
         $this->assertSame($subscription->requested_at->toISOString(), $subscription->last_requested_at?->toISOString());
         $subscription->update(['status' => 'confirmed']);
-        $this->assertSame($response, $this->postJson('/newsletter/subscribe', $payload)->assertOk()->json());
+        $this->assertSame($response, $this->postJson('/audience/subscribe', $payload)->assertOk()->json());
         $this->assertSame(SubscriptionStatus::Confirmed, $subscription->fresh()->status);
         $subscription->update(['status' => 'unsubscribed']);
         $this->travel(61)->minutes();
-        $this->assertSame($response, $this->postJson('/newsletter/subscribe', $payload)->assertOk()->json());
+        $this->assertSame($response, $this->postJson('/audience/subscribe', $payload)->assertOk()->json());
         $subscription->refresh();
         $this->assertSame(SubscriptionStatus::Pending, $subscription->status);
         $this->assertSame($subscription->requested_at->toISOString(), $subscription->last_requested_at?->toISOString());
-        $this->assertDatabaseHas('section_engine_newsletter_events', ['type' => 'resubscribe_requested']);
+        $this->assertDatabaseHas('section_engine_audience_events', ['type' => 'resubscribe_requested']);
     }
 
     public function test_json_success_uses_list_override_with_default_locale_fallback(): void
     {
-        config(['section-engine-newsletter.default_locale' => 'de']);
+        config(['section-engine-audience.default_locale' => 'de']);
         NewsletterList::factory()->create([
             'key' => 'news',
             'success_text' => ['de' => 'Eigener Hinweis'],
@@ -81,7 +81,7 @@ class SubscribeTest extends TestCase
 
         $payload = $this->formPayload(locale: 'fr');
 
-        $this->postJson('/newsletter/subscribe', $payload)
+        $this->postJson('/audience/subscribe', $payload)
             ->assertOk()
             ->assertExactJson(['status' => 'success', 'title' => 'Almost done', 'message' => 'Eigener Hinweis', 'email' => 'new@example.org', 'change' => 'Use a different address']);
     }
@@ -90,7 +90,7 @@ class SubscribeTest extends TestCase
     {
         $payload = $this->formPayload(locale: 'de');
 
-        $this->postJson('/newsletter/subscribe', $payload)
+        $this->postJson('/audience/subscribe', $payload)
             ->assertOk()
             ->assertJsonPath('message', 'Wir haben dir eine E-Mail an new@example.org geschickt. Erst wenn du die Anmeldung dort bestätigst, bist du eingetragen.');
     }
@@ -99,47 +99,47 @@ class SubscribeTest extends TestCase
     {
         $payload = $this->formPayload();
         foreach ([['website' => 'spam'], ['context' => 'tampered'], ['email' => 'invalid'], ['consent' => null]] as $change) {
-            $this->postJson('/newsletter/subscribe', array_replace($payload, $change))->assertUnprocessable();
+            $this->postJson('/audience/subscribe', array_replace($payload, $change))->assertUnprocessable();
         }
-        $this->assertDatabaseCount('section_engine_newsletter_subscribers', 0);
-        $this->assertDatabaseCount('section_engine_newsletter_events', 0);
+        $this->assertDatabaseCount('section_engine_audience_subscribers', 0);
+        $this->assertDatabaseCount('section_engine_audience_events', 0);
     }
 
     public function test_expired_and_too_fast_contexts_are_rejected(): void
     {
         $payload = $this->formPayload();
         $this->travelBack();
-        $this->postJson('/newsletter/subscribe', $payload)->assertUnprocessable();
+        $this->postJson('/audience/subscribe', $payload)->assertUnprocessable();
         $this->travel(169)->hours();
-        $this->postJson('/newsletter/subscribe', $payload)->assertUnprocessable();
-        $this->assertDatabaseCount('section_engine_newsletter_subscribers', 0);
+        $this->postJson('/audience/subscribe', $payload)->assertUnprocessable();
+        $this->assertDatabaseCount('section_engine_audience_subscribers', 0);
     }
 
     public function test_per_email_and_ip_rate_limits_return_generic_success_without_writes(): void
     {
-        config(['section-engine-newsletter.rate_limits.per_email' => 1, 'section-engine-newsletter.rate_limits.per_ip' => 2]);
+        config(['section-engine-audience.rate_limits.per_email' => 1, 'section-engine-audience.rate_limits.per_ip' => 2]);
         $payload = $this->formPayload();
-        $generic = $this->postJson('/newsletter/subscribe', $payload)->assertOk()->json();
+        $generic = $this->postJson('/audience/subscribe', $payload)->assertOk()->json();
         $count = SubscriptionEvent::count();
-        $this->assertSame($generic, $this->postJson('/newsletter/subscribe', $payload)->assertOk()->json());
-        $this->assertDatabaseCount('section_engine_newsletter_events', $count);
-        $this->postJson('/newsletter/subscribe', array_replace($payload, ['email' => 'second@example.org']))->assertOk();
+        $this->assertSame($generic, $this->postJson('/audience/subscribe', $payload)->assertOk()->json());
+        $this->assertDatabaseCount('section_engine_audience_events', $count);
+        $this->postJson('/audience/subscribe', array_replace($payload, ['email' => 'second@example.org']))->assertOk();
         // Only the echoed address differs: the response never reveals limits or state.
         $this->assertSame(
             json_decode(str_replace('new@example.org', 'third@example.org', json_encode($generic)), true),
-            $this->postJson('/newsletter/subscribe', array_replace($payload, ['email' => 'third@example.org']))->assertOk()->json(),
+            $this->postJson('/audience/subscribe', array_replace($payload, ['email' => 'third@example.org']))->assertOk()->json(),
         );
-        $this->assertDatabaseCount('section_engine_newsletter_subscribers', 2);
+        $this->assertDatabaseCount('section_engine_audience_subscribers', 2);
     }
 
     public function test_redirect_is_bound_to_the_submitted_form_and_checkbox_can_be_optional(): void
     {
-        config(['section-engine-newsletter.require_checkbox' => false]);
+        config(['section-engine-audience.require_checkbox' => false]);
         $payload = $this->formPayload();
         unset($payload['consent']);
         $context = json_decode(Crypt::decryptString($payload['context']), true);
-        $this->post('/newsletter/subscribe', $payload)->assertRedirect('http://localhost/example#newsletter-'.$context['form_id'])->assertSessionHas('section-engine-newsletter.'.$context['form_id'].'.message');
-        $this->assertDatabaseCount('section_engine_newsletter_subscriptions', 1);
+        $this->post('/audience/subscribe', $payload)->assertRedirect('http://localhost/example#newsletter-'.$context['form_id'])->assertSessionHas('section-engine-audience.'.$context['form_id'].'.message');
+        $this->assertDatabaseCount('section_engine_audience_subscriptions', 1);
     }
 
     public function test_redirect_feedback_returns_to_only_the_submitted_form_instance(): void
@@ -157,13 +157,13 @@ class SubscribeTest extends TestCase
         $encrypted = html_entity_decode($matches[1][1]);
         $context = json_decode(Crypt::decryptString($encrypted), true);
         $this->travel(4)->seconds();
-        $this->post('/newsletter/subscribe', ['context' => $encrypted, 'email' => 'a@example.org', 'consent' => '1'])->assertRedirect();
+        $this->post('/audience/subscribe', ['context' => $encrypted, 'email' => 'a@example.org', 'consent' => '1'])->assertRedirect();
         $html = $this->get('/example')->assertOk()->getContent();
         $dom = new \DOMDocument;
         @$dom->loadHTML('<?xml encoding="utf-8" ?>'.$html);
         $xpath = new \DOMXPath($dom);
-        $notices = $xpath->query('//*[@data-newsletter-success]');
-        $forms = $xpath->query('//*[@data-newsletter-form]');
+        $notices = $xpath->query('//*[@data-sea-newsletter-success]');
+        $forms = $xpath->query('//*[@data-sea-newsletter-form]');
 
         $this->assertSame(1, $notices->length);
         $this->assertSame(1, $forms->length);
@@ -178,16 +178,16 @@ class SubscribeTest extends TestCase
     {
         $payload = $this->formPayload();
         $context = json_decode(Crypt::decryptString($payload['context']), true);
-        $this->post('/newsletter/subscribe', array_replace($payload, ['email' => 'bad']))
+        $this->post('/audience/subscribe', array_replace($payload, ['email' => 'bad']))
             ->assertRedirect('http://localhost/example#newsletter-'.$context['form_id'])
-            ->assertSessionHas('section-engine-newsletter.'.$context['form_id'].'.errors.email');
+            ->assertSessionHas('section-engine-audience.'.$context['form_id'].'.errors.email');
     }
 
     public function test_the_exact_rendered_consent_survives_list_edits(): void
     {
         $payload = $this->formPayload();
         NewsletterList::first()->update(['consent_text' => ['en' => 'Changed since render']]);
-        $this->postJson('/newsletter/subscribe', $payload)->assertOk();
+        $this->postJson('/audience/subscribe', $payload)->assertOk();
         $proof = Subscription::firstOrFail()->consent_text_snapshot;
         $this->assertStringContainsString('Original consent', $proof);
         $this->assertStringNotContainsString('Changed since render', $proof);

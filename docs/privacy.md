@@ -22,7 +22,7 @@ Außerhalb des konfigurierten Wiederholungs-Cooldowns löst jede zulässige Anme
 
 ## Aufbewahrung und Löschung
 
-`section-engine-newsletter:prune` wird täglich über den Laravel-Scheduler aufgerufen:
+`section-engine-audience:prune` wird täglich über den Laravel-Scheduler aufgerufen:
 
 - `pending`, nie bestätigt: Abonnement und zugehörige Ereignisse werden nach `prune.pending_days` (Standard 30 Tage seit letzter zulässiger Anforderung) gelöscht.
 - `unsubscribed`: Nach `prune.unsubscribed_proof_years` (Standard drei Jahre seit Abmeldung) werden alle IP-/User-Agent-Felder des Abonnements und seiner Ereignisse auf `null` gesetzt. Zeitpunkte, Einwilligungssnapshots, Herkunft und übrige Metadaten bleiben bestehen.

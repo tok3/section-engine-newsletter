@@ -1,6 +1,6 @@
 <?php
 
-namespace Tok3\SectionEngineNewsletter\Filament\Resources;
+namespace Tok3\SectionEngineAudience\Filament\Resources;
 
 use Filament\Resources\Resource;
 use Illuminate\Auth\Access\Response;
@@ -21,6 +21,6 @@ abstract class AuthorizedResource extends Resource
 
     public static function getNavigationGroup(): string|\UnitEnum|null
     {
-        return __('section-engine-newsletter::admin.newsletter');
+        return __('section-engine-audience::admin.audience');
     }
 }

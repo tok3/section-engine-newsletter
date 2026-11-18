@@ -1,6 +1,6 @@
 <?php
 
-namespace Tok3\SectionEngineNewsletter\Tests\Feature;
+namespace Tok3\SectionEngineAudience\Tests\Feature;
 
 use Illuminate\Support\Facades\Crypt;
 use Tok3\SectionEngine\Models\Page;
@@ -8,9 +8,9 @@ use Tok3\SectionEngine\Support\LiveTag;
 use Tok3\SectionEngine\Support\LiveTagRegistry;
 use Tok3\SectionEngine\Support\LiveTokenRenderContext;
 use Tok3\SectionEngine\Support\PageRenderer;
-use Tok3\SectionEngineNewsletter\Models\NewsletterList;
-use Tok3\SectionEngineNewsletter\Support\FormContext;
-use Tok3\SectionEngineNewsletter\Tests\TestCase;
+use Tok3\SectionEngineAudience\Models\NewsletterList;
+use Tok3\SectionEngineAudience\Support\FormContext;
+use Tok3\SectionEngineAudience\Tests\TestCase;
 
 class FormTest extends TestCase
 {
@@ -46,13 +46,13 @@ class FormTest extends TestCase
     {
         config([
             'section-engine.locales.default' => 'de',
-            'section-engine-newsletter.default_locale' => null,
+            'section-engine-audience.default_locale' => null,
         ]);
         $texts = ['de' => 'Deutsch', 'en' => 'English'];
 
         $this->assertSame('Deutsch', FormContext::localized($texts, 'fr'));
 
-        config(['section-engine-newsletter.default_locale' => 'en']);
+        config(['section-engine-audience.default_locale' => 'en']);
 
         $this->assertSame('English', FormContext::localized($texts, 'fr'));
     }
@@ -62,7 +62,7 @@ class FormTest extends TestCase
         config([
             'section-engine.locales.default' => 'fr',
             'section-engine.locales.available' => ['fr' => 'Français'],
-            'section-engine-newsletter.default_locale' => null,
+            'section-engine-audience.default_locale' => null,
         ]);
         NewsletterList::factory()->create(['key' => 'news', 'consent_text' => []]);
         $html = app(LiveTagRegistry::class)->get('newsletter')->render(
@@ -89,9 +89,9 @@ class FormTest extends TestCase
     public function test_variants_fallback_and_output_escape(): void
     {
         NewsletterList::factory()->create(['key' => 'news', 'consent_text' => ['de' => '<script>alert(1)</script>']]);
-        $this->assertStringContainsString('sen-newsletter--compact', $this->render(options: ['variant' => 'compact']));
+        $this->assertStringContainsString('sea-newsletter--compact', $this->render(options: ['variant' => 'compact']));
         $html = $this->render(options: ['variant' => '../../evil']);
-        $this->assertStringContainsString('sen-newsletter--default', $html);
+        $this->assertStringContainsString('sea-newsletter--default', $html);
         $this->assertStringContainsString('&lt;script&gt;', $html);
         $this->assertStringNotContainsString('<script>alert', $html);
     }
@@ -101,7 +101,7 @@ class FormTest extends TestCase
         $this->assertSame('', $this->render('missing'));
         NewsletterList::factory()->create(['key' => 'news', 'active' => false]);
         $this->assertSame('', $this->render());
-        $this->assertStringContainsString('data-section-engine-newsletter-missing="news"', $this->render(editor: true));
+        $this->assertStringContainsString('data-section-engine-audience-missing="news"', $this->render(editor: true));
         config(['section-engine.design_mode' => true]);
         $this->assertStringContainsString('<mark', $this->render('missing'));
     }
@@ -119,7 +119,7 @@ class FormTest extends TestCase
             }
         }
         $this->assertStringNotContainsString('<script', $html);
-        $this->assertDatabaseCount('section_engine_newsletter_subscriptions', 0);
+        $this->assertDatabaseCount('section_engine_audience_subscriptions', 0);
     }
 
     public function test_insert_options_only_include_active_lists(): void
@@ -142,7 +142,7 @@ class FormTest extends TestCase
     public function test_enhancement_is_only_included_once_per_page(): void
     {
         NewsletterList::factory()->create(['key' => 'news']);
-        $this->assertSame(1, substr_count($this->render().$this->render(), 'data-newsletter-enhancement'));
+        $this->assertSame(1, substr_count($this->render().$this->render(), 'data-sea-newsletter-enhancement'));
     }
 
     public function test_neutral_styles_and_enhancement_are_each_emitted_once_per_page(): void
@@ -151,23 +151,23 @@ class FormTest extends TestCase
 
         $html = $this->render().$this->render();
 
-        $this->assertSame(1, substr_count($html, 'data-sen-newsletter-styles'));
-        $this->assertSame(1, substr_count($html, 'data-newsletter-enhancement'));
+        $this->assertSame(1, substr_count($html, 'data-sea-newsletter-styles'));
+        $this->assertSame(1, substr_count($html, 'data-sea-newsletter-enhancement'));
     }
 
     public function test_neutral_styles_can_be_disabled(): void
     {
-        config(['section-engine-newsletter.styles' => false]);
+        config(['section-engine-audience.styles' => false]);
         NewsletterList::factory()->create(['key' => 'news']);
 
-        $this->assertStringNotContainsString('data-sen-newsletter-styles', $this->render());
+        $this->assertStringNotContainsString('data-sea-newsletter-styles', $this->render());
     }
 
     public function test_neutral_styles_use_only_zero_specificity_selectors(): void
     {
         NewsletterList::factory()->create(['key' => 'news']);
         $html = $this->render();
-        preg_match('/<style data-sen-newsletter-styles>(.*?)<\/style>/s', $html, $match);
+        preg_match('/<style data-sea-newsletter-styles>(.*?)<\/style>/s', $html, $match);
         $this->assertNotEmpty($match[1] ?? null);
 
         foreach (explode("\n", $match[1]) as $line) {
@@ -183,7 +183,7 @@ class FormTest extends TestCase
         NewsletterList::factory()->create(['key' => 'news']);
         $html = $this->render(options: ['variant' => 'compact']);
 
-        foreach (['sen-newsletter', 'sen-newsletter--compact', 'sen-newsletter__field', 'sen-newsletter__label', 'sen-newsletter__input', 'sen-newsletter__checkbox', 'sen-newsletter__consent', 'sen-newsletter__button', 'sen-newsletter__message', 'sen-newsletter__error'] as $class) {
+        foreach (['sea-newsletter', 'sea-newsletter--compact', 'sea-newsletter__field', 'sea-newsletter__label', 'sea-newsletter__input', 'sea-newsletter__checkbox', 'sea-newsletter__consent', 'sea-newsletter__button', 'sea-newsletter__message', 'sea-newsletter__error'] as $class) {
             $this->assertStringContainsString($class, $html);
         }
         foreach (['<label', 'aria-describedby=', 'role="status"', 'aria-live="polite"'] as $needle) {
@@ -198,36 +198,36 @@ class FormTest extends TestCase
     {
         NewsletterList::factory()->create(['key' => 'news']);
         $html = $this->render();
-        preg_match('/<style data-sen-newsletter-styles>(.*?)<\/style>/s', $html, $styleMatch);
+        preg_match('/<style data-sea-newsletter-styles>(.*?)<\/style>/s', $html, $styleMatch);
         $css = $styleMatch[1] ?? '';
         $this->assertNotSame('', $css);
 
-        preg_match('/:where\(\.sen-newsletter\)\s*\{([^}]*)\}/s', $css, $defaultsMatch);
+        preg_match('/:where\(\.sea-newsletter\)\s*\{([^}]*)\}/s', $css, $defaultsMatch);
         preg_match_all('/(--[a-z-]+)\s*:\s*([^;]+);/', $defaultsMatch[1] ?? '', $defaultDeclarations, PREG_SET_ORDER);
         $defaults = collect($defaultDeclarations)->mapWithKeys(fn (array $declaration): array => [$declaration[1] => trim($declaration[2])]);
 
-        $this->assertSame('transparent', $defaults['--sen-button-bg']);
-        $this->assertSame('currentColor', $defaults['--sen-button-color']);
-        $this->assertNotSame('Canvas', $defaults['--sen-button-color']);
+        $this->assertSame('transparent', $defaults['--sea-button-bg']);
+        $this->assertSame('currentColor', $defaults['--sea-button-color']);
+        $this->assertNotSame('Canvas', $defaults['--sea-button-color']);
 
-        preg_match('/:where\(\.sen-newsletter__button\)\s*\{([^}]*)\}/s', $css, $buttonMatch);
+        preg_match('/:where\(\.sea-newsletter__button\)\s*\{([^}]*)\}/s', $css, $buttonMatch);
         preg_match_all('/([a-z-]+)\s*:\s*([^;]+);/', $buttonMatch[1] ?? '', $buttonDeclarations, PREG_SET_ORDER);
         $button = collect($buttonDeclarations)->mapWithKeys(fn (array $declaration): array => [$declaration[1] => trim($declaration[2])]);
 
-        $this->assertSame('var(--sen-button-bg)', $button['background']);
-        $this->assertSame('var(--sen-button-color)', $button['color']);
-        $this->assertSame('var(--sen-border)', $button['border']);
+        $this->assertSame('var(--sea-button-bg)', $button['background']);
+        $this->assertSame('var(--sea-button-color)', $button['color']);
+        $this->assertSame('var(--sea-border)', $button['border']);
         $this->assertFalse(
-            str_contains($defaults['--sen-button-bg'], 'currentColor') && $button['color'] !== 'inherit',
+            str_contains($defaults['--sea-button-bg'], 'currentColor') && $button['color'] !== 'inherit',
             'A currentColor background token must not be consumed by a button that overrides its own color.',
         );
 
-        preg_match('/:where\(\.sen-newsletter__button:hover\)\s*\{([^}]*)\}/s', $css, $hoverMatch);
+        preg_match('/:where\(\.sea-newsletter__button:hover\)\s*\{([^}]*)\}/s', $css, $hoverMatch);
         preg_match_all('/([a-z-]+)\s*:\s*([^;]+);/', $hoverMatch[1] ?? '', $hoverDeclarations, PREG_SET_ORDER);
         $hover = collect($hoverDeclarations)->mapWithKeys(fn (array $declaration): array => [$declaration[1] => trim($declaration[2])]);
 
-        $this->assertSame('var(--sen-button-hover-bg, transparent)', $hover['background']);
-        $this->assertStringContainsString(':where(.sen-newsletter__button:hover)', $css);
-        $this->assertStringContainsString('var(--sen-button-hover-bg, color-mix(in srgb, currentColor 8%, transparent))', $css);
+        $this->assertSame('var(--sea-button-hover-bg, transparent)', $hover['background']);
+        $this->assertStringContainsString(':where(.sea-newsletter__button:hover)', $css);
+        $this->assertStringContainsString('var(--sea-button-hover-bg, color-mix(in srgb, currentColor 8%, transparent))', $css);
     }
 }
