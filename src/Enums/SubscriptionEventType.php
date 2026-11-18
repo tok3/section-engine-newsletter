@@ -8,6 +8,7 @@ enum SubscriptionEventType: string
     case ConfirmationSent = 'confirmation_sent';
     case Confirmed = 'confirmed';
     case Unsubscribed = 'unsubscribed';
+    case UnsubscribedViaSync = 'unsubscribed_via_sync';
     case ResubscribeRequested = 'resubscribe_requested';
     case AdminAction = 'admin_action';
 }

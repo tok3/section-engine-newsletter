@@ -2,4 +2,30 @@
 
 return [
     'list_export' => 'Exportar lista como CSV',
+    'title' => 'Conciliar bajas',
+    'mode' => 'Modo de conciliación',
+    'modes' => [
+        'unsubscribe_supplied' => 'Dar de baja estas direcciones',
+        'keep_supplied' => 'Conservar solo estas y dar de baja las demás',
+    ],
+    'pasted_addresses' => 'Pegar direcciones de correo',
+    'source_choice_help' => 'Pega direcciones o sube un único archivo CSV.',
+    'csv_file' => 'Archivo CSV',
+    'email_column' => 'Columna de correo',
+    'cutoff' => 'Fecha límite',
+    'cutoff_help' => 'Solo se pueden dar de baja suscripciones confirmadas hasta este momento inclusive.',
+    'source_note' => 'Origen y nota',
+    'confirmation' => 'He revisado la vista previa y confirmo estas bajas.',
+    'impact_warning' => 'La conciliación cambia suscripciones confirmadas. Revisa siempre la vista previa. Los contactos nunca se eliminan.',
+    'preview_action' => 'Calcular vista previa',
+    'preview_heading' => 'Vista previa',
+    'execute_action' => 'Ejecutar las bajas ahora',
+    'result' => 'Se dieron de baja :count suscripciones; se ignoraron :unknown direcciones desconocidas.',
+    'counts' => [
+        'inputRows' => 'Filas de entrada', 'validAddresses' => 'Direcciones válidas', 'duplicateRows' => 'Filas duplicadas',
+        'invalidRows' => 'Filas no válidas', 'blankRows' => 'Filas vacías', 'knownAddresses' => 'Direcciones conocidas',
+        'unknownAddresses' => 'Direcciones desconocidas', 'willUnsubscribe' => 'Se darán de baja',
+        'alreadyUnsubscribed' => 'Ya dadas de baja', 'notConfirmed' => 'No confirmadas',
+        'protectedAfterCutoff' => 'Protegidas tras la fecha límite',
+    ],
 ];

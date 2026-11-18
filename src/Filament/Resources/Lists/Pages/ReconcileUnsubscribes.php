@@ -1,0 +1,172 @@
+<?php
+
+namespace Tok3\SectionEngineAudience\Filament\Resources\Lists\Pages;
+
+use Carbon\CarbonImmutable;
+use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Radio;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\Toggle;
+use Filament\Resources\Pages\Concerns\InteractsWithRecord;
+use Filament\Resources\Pages\Page;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Schema;
+use Illuminate\Contracts\Auth\Authenticatable;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
+use Tok3\SectionEngineAudience\Data\RequestProof;
+use Tok3\SectionEngineAudience\Data\UnsubscribeSyncInput;
+use Tok3\SectionEngineAudience\Enums\UnsubscribeSyncMode;
+use Tok3\SectionEngineAudience\Filament\Resources\NewsletterListResource;
+use Tok3\SectionEngineAudience\Models\NewsletterList;
+use Tok3\SectionEngineAudience\Services\ExecuteUnsubscribeSync;
+use Tok3\SectionEngineAudience\Services\ParseUnsubscribeInput;
+use Tok3\SectionEngineAudience\Services\PreviewUnsubscribeSync;
+
+/** @property-read Schema $form */
+class ReconcileUnsubscribes extends Page
+{
+    use InteractsWithRecord;
+
+    protected static string $resource = NewsletterListResource::class;
+
+    protected string $view = 'section-engine-audience::filament.pages.reconcile-unsubscribes';
+
+    /** @var array<string, mixed> */
+    public ?array $data = [];
+
+    /** @var array<string, int|string>|null */
+    public ?array $preview = null;
+
+    /** @var array<string, int>|null */
+    public ?array $result = null;
+
+    public ?string $previewToken = null;
+
+    public function mount(int|string $record): void
+    {
+        $this->record = $this->resolveRecord($record);
+        static::getResource()::authorizeView($this->getRecord());
+        $this->form->fill([
+            'mode' => UnsubscribeSyncMode::UnsubscribeSupplied->value,
+            'pasted_addresses' => null,
+            'csv_file' => null,
+            'email_column' => null,
+            'cutoff' => null,
+            'source_note' => null,
+            'confirmed' => false,
+        ]);
+    }
+
+    public function getTitle(): string
+    {
+        return __('section-engine-audience::sync.title');
+    }
+
+    public function form(Schema $schema): Schema
+    {
+        return $schema->components([
+            Radio::make('mode')
+                ->label(__('section-engine-audience::sync.mode'))
+                ->options([
+                    UnsubscribeSyncMode::UnsubscribeSupplied->value => __('section-engine-audience::sync.modes.unsubscribe_supplied'),
+                    UnsubscribeSyncMode::KeepSupplied->value => __('section-engine-audience::sync.modes.keep_supplied'),
+                ])->required()->live(),
+            Textarea::make('pasted_addresses')
+                ->label(__('section-engine-audience::sync.pasted_addresses'))
+                ->helperText(__('section-engine-audience::sync.source_choice_help')),
+            FileUpload::make('csv_file')
+                ->label(__('section-engine-audience::sync.csv_file'))
+                ->acceptedFileTypes(['text/csv', 'text/plain', 'application/csv'])
+                ->storeFiles(false)
+                ->live(),
+            Select::make('email_column')
+                ->label(__('section-engine-audience::sync.email_column'))
+                ->options(fn (Get $get): array => $this->columnOptions($get('csv_file')))
+                ->visible(fn (Get $get): bool => filled($get('csv_file')))
+                ->required(fn (Get $get): bool => filled($get('csv_file'))),
+            DateTimePicker::make('cutoff')
+                ->label(__('section-engine-audience::sync.cutoff'))
+                ->helperText(__('section-engine-audience::sync.cutoff_help'))
+                ->visible(fn (Get $get): bool => $get('mode') === UnsubscribeSyncMode::KeepSupplied->value)
+                ->required(fn (Get $get): bool => $get('mode') === UnsubscribeSyncMode::KeepSupplied->value),
+            Textarea::make('source_note')
+                ->label(__('section-engine-audience::sync.source_note'))
+                ->required()->maxLength(1000),
+            Toggle::make('confirmed')
+                ->label(__('section-engine-audience::sync.confirmation'))
+                ->accepted()->required()
+                ->visible(fn (): bool => $this->previewToken !== null),
+        ])->statePath('data');
+    }
+
+    public function previewSync(ParseUnsubscribeInput $parser, PreviewUnsubscribeSync $previewer): void
+    {
+        $input = $this->input($parser);
+        $preview = $previewer->handle($this->list(), $input);
+        $this->preview = $preview->toArray();
+        $this->previewToken = $preview->token;
+        $this->result = null;
+        $this->data['confirmed'] = false;
+    }
+
+    public function executeSync(ParseUnsubscribeInput $parser, ExecuteUnsubscribeSync $executor): void
+    {
+        $state = $this->form->getState();
+        $input = $this->inputFromState($parser, $state)->withPreviewToken((string) $this->previewToken);
+        $admin = auth()->user();
+        abort_unless($admin instanceof Authenticatable, 403);
+        $result = $executor->handle($this->list(), $input, $admin, RequestProof::fromRequest(request()));
+        $this->result = $result->toArray();
+    }
+
+    private function input(ParseUnsubscribeInput $parser): UnsubscribeSyncInput
+    {
+        return $this->inputFromState($parser, $this->form->getState());
+    }
+
+    /** @param array<string, mixed> $state */
+    private function inputFromState(ParseUnsubscribeInput $parser, array $state): UnsubscribeSyncInput
+    {
+        $mode = UnsubscribeSyncMode::from((string) $state['mode']);
+        $cutoff = filled($state['cutoff'] ?? null) ? CarbonImmutable::parse((string) $state['cutoff']) : null;
+
+        return $parser->handle(
+            pastedAddresses: is_string($state['pasted_addresses'] ?? null) ? $state['pasted_addresses'] : null,
+            csv: $this->fileContent($state['csv_file'] ?? null),
+            emailColumn: is_string($state['email_column'] ?? null) ? $state['email_column'] : null,
+            mode: $mode,
+            cutoff: $cutoff,
+            sourceNote: (string) ($state['source_note'] ?? ''),
+        );
+    }
+
+    /** @return array<string, string> */
+    private function columnOptions(mixed $state): array
+    {
+        $csv = $this->fileContent($state);
+        if ($csv === null) {
+            return [];
+        }
+
+        return collect(app(ParseUnsubscribeInput::class)->columns($csv))
+            ->mapWithKeys(fn (string $column): array => [$column => $column])
+            ->all();
+    }
+
+    private function fileContent(mixed $state): ?string
+    {
+        $file = is_array($state) ? collect($state)->first() : $state;
+
+        return $file instanceof UploadedFile ? $file->getContent() : null;
+    }
+
+    private function list(): NewsletterList
+    {
+        /** @var NewsletterList $record */
+        $record = $this->getRecord();
+
+        return $record;
+    }
+}

@@ -130,6 +130,7 @@ class NewsletterListResource extends AuthorizedResource
             TextColumn::make('snippet')->label(__('section-engine-audience::admin.copy_snippet'))->state(fn (NewsletterList $record): string => '{{ newsletter:'.$record->key.' }}')->copyable(),
         ])->recordActions([
             Action::make('export')->label(__('section-engine-audience::sync.list_export'))->action(fn (NewsletterList $record) => app(ListExport::class)->stream($record)),
+            Action::make('reconcile')->label(__('section-engine-audience::sync.title'))->url(fn (NewsletterList $record): string => self::getUrl('reconcile', ['record' => $record])),
             Action::make('new_offer')->label(__('section-engine-audience::offers.offer'))->url(fn (NewsletterList $record): string => OfferResource::getUrl('create', ['list' => $record->id])),
             EditAction::make(),
             DeleteAction::make(),
@@ -138,6 +139,6 @@ class NewsletterListResource extends AuthorizedResource
 
     public static function getPages(): array
     {
-        return ['index' => Lists\Pages\ListNewsletterLists::route('/'), 'create' => Lists\Pages\CreateNewsletterList::route('/create'), 'edit' => Lists\Pages\EditNewsletterList::route('/{record}/edit')];
+        return ['index' => Lists\Pages\ListNewsletterLists::route('/'), 'create' => Lists\Pages\CreateNewsletterList::route('/create'), 'edit' => Lists\Pages\EditNewsletterList::route('/{record}/edit'), 'reconcile' => Lists\Pages\ReconcileUnsubscribes::route('/{record}/reconcile')];
     }
 }

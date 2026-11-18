@@ -8,6 +8,7 @@ Diese Seite beschreibt die technische Speicherung. Die Textbausteine sind neutra
 - Abonnement je Teilnehmer und Liste: Status, optionaler Tag, historische Herkunftsseiten-ID, Herkunfts-URL und -Sprache, exakter angezeigter Einwilligungstext einschließlich Checkboxlabel und SHA-256-Prüfsumme.
 - Anforderung und Bestätigung: Zeitpunkt, volle IP-Adresse und User-Agent; Abmeldung zusätzlich mit Zeitpunkt und voller IP im Abonnement.
 - Append-only-Ereignisse: angefordert, Mail tatsächlich übergeben, bestätigt, abgemeldet, erneute Anmeldung und Admin-Aktion, jeweils Zeitpunkt, volle IP, User-Agent und Herkunft. Bei Admin-Aktionen wird der Akteur im Metadatenfeld festgehalten. Der User-Agent einer Abmeldung steht im Ereignis.
+- Abmeldungsabgleich: Jede tatsächlich geänderte Mitgliedschaft erhält ein append-only Ereignis `unsubscribed_via_sync` mit Zeitpunkt, voller Admin-Request-IP, User-Agent, Admin-Kennung, Modus, Eingabe-Hash und der verpflichtenden Quellenotiz. Unbekannte Adressen werden nicht gespeichert; Kontakte und andere Listenmitgliedschaften werden nicht gelöscht.
 - Bestätigungstoken: in der Datenbank ausschließlich SHA-256-Hash und Ablaufzeit. Der unverhashte Token steht im versendeten Link und gegebenenfalls im geschützten Mail-/Queue-Log.
 - Angebote mit externer Weiterleitung: editorseitige HTTPS-Zielkonfiguration und optionale Parameterzuordnung. Änderungen der Zuordnung werden append-only mit Akteur, Zeitpunkt, IP und User-Agent protokolliert. Die Audits enthalten keine erzeugten URLs und keine Kontaktwerte.
 

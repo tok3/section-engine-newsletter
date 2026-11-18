@@ -10,6 +10,15 @@ Die Tabelle zeigt Bestätigt/Pending/Abgemeldet getrennt und bietet einen kopier
 
 Die Aktion **Liste als CSV exportieren** streamt alle Abonnements genau dieser Liste mit Status, Anforderungs-, Bestätigungs- und Abmeldedaten, Herkunft, Sprache, Nachweisreferenzen und signiertem Abmeldelink. Die Datei ist UTF-8-kodiert; Zellen mit Tabellenkalkulations-Formelpräfixen werden entschärft. Pending- und abgemeldete Einträge bleiben durch die Statusspalte eindeutig von bestätigten Empfängern getrennt.
 
+### Abmeldungen abgleichen
+
+Die Listenaktion **Abmeldungen abgleichen** verarbeitet entweder eingefügte E-Mail-Adressen oder eine hochgeladene CSV-Datei mit ausgewählter E-Mail-Spalte. Quelle und Zweck des Abgleichs werden als Pflichtnotiz dokumentiert.
+
+- **Diese Adressen abmelden:** Meldet ausschließlich die aufgeführten, derzeit bestätigten Abonnements dieser Liste ab.
+- **Nur diese behalten, alle anderen abmelden:** Behält die aufgeführten Adressen und meldet alle anderen bestätigten Abonnements ab, die bis einschließlich des gewählten Stichtags bestätigt wurden. Spätere Bestätigungen bleiben geschützt.
+
+Zuerst erscheint immer eine Vorschau mit gültigen, doppelten, ungültigen, leeren, bekannten und unbekannten Adressen sowie der tatsächlichen Zahl geplanter Abmeldungen. Bis zur ausdrücklichen Bestätigung ändert sich nichts. Unbekannte Adressen werden nur gezählt und ignoriert. Der Abgleich löscht keine Kontakte; wiederholtes Ausführen erzeugt weder einen zweiten Statuswechsel noch einen zweiten Nachweis.
+
 ## Teilnehmer und Filter
 
 Die Tabelle zeigt E-Mail-Adresse, Listen, Statuschips, Tags, Herkunft und Zeitpunkte. Die gemeinsamen Abonnementfilter umfassen Liste, Status, Tag, Herkunftsseiten-ID sowie den Zeitraum der Anforderung. Alle ausgewählten Kriterien müssen auf dasselbe Abonnement passen. Die E-Mail-Suche kann zusätzlich genutzt werden.
