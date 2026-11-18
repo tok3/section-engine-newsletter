@@ -282,6 +282,7 @@
 - [ ] Install the built archive in a clean fixture with Section Engine Core and Filament only; migrate, boot the panel, render both Live Tags, and verify published views/config/routes.
 - [ ] In `/Users/tobias/Sites/camindu` (Laravel 13, Filament 5, Core 1.10), use real SMTP delivery to an actual mailbox and a non-public local disk to smoke-test list signup and each offer delivery type, themed pages, repeated access, expiry, failures, source attribution, export, and both reconciliation modes; do not use a log mailer.
 - [ ] Inspect queues, database proof, HTTP headers, storage, and logs for idempotency and absence of raw secrets/unintended PII.
+- [ ] When `audience.allow_personal_data_in_urls` is disabled after an email mapping was saved, keep the public 404 fail-closed behaviour and show a persistent backend warning on every affected offer.
 - [ ] Fix only failures covered by a new regression test, rerun the full matrix, and commit each independently reviewable fix conventionally.
 - [ ] Commit documentation as `docs: document section engine audience` when verification is green.
 
