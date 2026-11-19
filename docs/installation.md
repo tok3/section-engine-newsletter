@@ -16,7 +16,7 @@ php artisan vendor:publish --tag=section-engine-audience-migrations
 php artisan migrate
 ```
 
-Laravel entdeckt den Service Provider automatisch. Die Migration erzeugt alle Tabellen mit Präfix `section_engine_audience_` für Listen, Kontakte, Abonnements, Nachweise, Angebote, Anfragen, Zugriffe und Auslieferungen. Die Herkunftsseiten-ID hat bewusst keinen Foreign Key.
+Laravel entdeckt den Service Provider automatisch. Die Migrationen erzeugen alle Tabellen mit Präfix `section_engine_audience_` für Listen, Kontakte, Abonnements, Nachweise, Angebote, Anfragen, Zugriffe, Auslieferungen, Standardtexte und isolierte Angebotstestläufe. Die Herkunftsseiten-ID hat bewusst keinen Foreign Key.
 
 ## Filament
 
@@ -28,7 +28,7 @@ use Tok3\SectionEngineAudience\SectionEngineAudiencePlugin;
 $panel->plugin(SectionEngineAudiencePlugin::make());
 ```
 
-Zugriff erhalten ausschließlich Benutzer, für die `SectionEngineAccess::allows()` gilt. Das Paket eröffnet keinen eigenen öffentlichen Admin-Zugang. Das Plugin registriert Listen, Kontakte und das 30-Tage-Widget.
+Zugriff erhalten ausschließlich Benutzer, für die `SectionEngineAccess::allows()` gilt. Das Paket eröffnet keinen eigenen öffentlichen Admin-Zugang. Das Plugin registriert Angebote, Listen, Kontakte, Standardtexte und das 30-Tage-Widget. Neue Angebote werden mit Titel, Datei/Link und optionaler Liste als Entwurf angelegt und anschließend in ihrer Detailansicht getestet und veröffentlicht.
 
 Personenbezogene Daten in externen URLs bleiben standardmäßig deaktiviert. Falls der Betrieb diesen Sonderfall bewusst benötigt, `audience.allow_personal_data_in_urls` aktivieren und optional das Gate `audience.map-personal-data` in der Host-Anwendung enger definieren. Audience definiert das Gate nur, wenn die Anwendung es noch nicht bereitstellt, und bringt keine eigenen Rollen oder Policies mit. Siehe [Externe Weiterleitungen](external-links.md).
 
@@ -57,6 +57,8 @@ Für Dateiangebote muss `audience.private_disk` ausdrücklich auf eine nicht öf
 ```
 
 `offer_page_prefix` bestimmt die öffentlichen automatischen Angebotsseiten. `source_parameter` benennt den optionalen Herkunftsparameter; angenommen werden nur die pro Angebot freigegebenen Werte und optional das globale `source_pattern`. Bestätigungs-, Ergebnis- und Zugriffsseiten sind immer `noindex,nofollow` sowie `private, no-store`. Automatische Angebotsseiten sind standardmäßig indexierbar; der Schalter „Suchmaschinen ausschließen“ setzt sie pro Angebot auf `noindex,nofollow`.
+
+Entwürfe sind öffentlich immer 404. Erst **Veröffentlichen** schaltet die automatische Seite und Live-Tag-Ausgabe frei. **Zurück in den Entwurf** verhindert neue Anfragen, ohne bestehende Zugriffslinks vorzeitig ungültig zu machen.
 
 ## Mail und Queue
 
@@ -99,6 +101,8 @@ In `config/audience.php`:
 Alle Audience-Mails sind Laravel-Markdown-Mails und übernehmen das konfigurierte Laravel-Mail-Theme. `mail.brand_name` und `mail.logo_url` ergänzen optional einen gemeinsamen Markenkopf; `mail.logo_width` legt dessen Darstellungsbreite zwischen 1 und 280 Pixeln fest. Für breite Wortmarken sind PNG- oder JPEG-Dateien mailclient-kompatibler als SVG. `mail.accent_color` ergänzt eine Akzentlinie als Hex-Farbe und `mail.footer` einen allgemeinen oder lokalisierten Footer. Bleiben die Werte leer, fügt Audience kein eigenes Branding hinzu. Für ein eigenes Mail-Theme können Laravels Mail-Views mit `php artisan vendor:publish --tag=laravel-mail` veröffentlicht und `mail.markdown.theme` beziehungsweise die Theme-CSS der Anwendung angepasst werden.
 
 > **Queue-Verbindungen brauchen einen laufenden Worker.** Sobald `audience.queue` beispielsweise auf `database` steht, muss für genau diese Anwendung und Verbindung dauerhaft ein Worker laufen (`php artisan queue:work database`). Sonst bleiben Bestätigungs- und Auslieferungsmails in `queued` liegen. Das Audience-Dashboard warnt standardmäßig nach fünf Minuten; `delivery_queue_warning_minutes` passt diese Schwelle an.
+
+Das gilt ebenso für **Testlauf an mich senden**. Ohne `audience.queue` werden die beiden Testlauf-Mails synchron versendet; mit einer konfigurierten Verbindung werden sie verschlüsselt eingereiht. Testläufe verwenden die Backend-Kontoadresse und keine echten Audience-Kontakte.
 
 **Für den Produktionsbetrieb wird eine dauerhafte Queue wie `database` oder `redis` mit laufendem Worker empfohlen.** Für kleine Websites kann stattdessen `QUEUE_CONNECTION=sync` verwendet und `audience.queue` auf `sync` gesetzt werden. Dann werden Jobs unmittelbar im Webprozess ausgeführt; ein Worker ist nicht nötig, die Entkopplung und dauerhafte Speicherung ausstehender Jobs entfallen jedoch.
 

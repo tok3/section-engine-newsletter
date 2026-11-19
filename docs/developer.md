@@ -53,6 +53,7 @@ Alle Schlüssel stehen unter `audience`:
 | `claim_resend_cooldown_minutes` | 10 | Wiederholungssperre offener Angebotsanfragen |
 | `access_lifetime_days` | 7 | Standardlaufzeit neuer Angebotszugriffe |
 | `delivery_lease_minutes` | 10 | Lease für idempotente Auslieferungsversuche |
+| `delivery_queue_warning_minutes` | 5 | Dashboard-Warnschwelle für hängen gebliebene Zustellungen |
 | `offer_page_prefix` | `angebot` | Präfix automatischer Angebotsseiten |
 | `source_parameter` | `quelle` | Name des erlaubnisgeprüften Herkunftsparameters |
 | `source_pattern` | `null` | Optionales zusätzliches Muster für freigegebene Quellenwerte |
@@ -67,6 +68,7 @@ Alle Schlüssel stehen unter `audience`:
 | `prune.pending_days` | 30 | Löschfrist unbestätigter Abonnements |
 | `prune.pending_claim_days` | 30 | Löschfrist nie bestätigter Angebotsanfragen |
 | `prune.expired_access_days` | 30 | Löschfrist abgelaufener Zugriffe samt Claim-Nachweis |
+| `prune.expired_test_run_days` | 7 | Löschfrist abgelaufener isolierter Angebotstestläufe |
 | `prune.unsubscribed_proof_years` | 3 | IP-/User-Agent-Anonymisierung nach Abmeldung |
 | `views.variants` | default/compact | Erlaubte Blade-Views |
 
@@ -74,7 +76,7 @@ Der verschlüsselte Kontext schützt Liste, Tag, Seiten-ID, URL, Locale, zufäll
 
 ## Routen und Antworten
 
-Namen beginnen mit `section-engine-audience.`: `subscribe`, `confirm.show`, `confirm`, `unsubscribe.show`, `unsubscribe`, `unsubscribe.one-click`, `claim.request`, `claim.confirm.show`, `claim.confirm`, `access`, `list-export` und der geschützte Nachweis `proof`. Automatische Seiten verwenden `section-engine-audience.offer-page.listed` beziehungsweise `.unlisted`. Die öffentlichen Formularrouten benutzen `web`; Abmeldungen verlangen eine Laravel-Signatur ohne Laufzeit. GET bestätigt/meldet niemals ab. RFC 8058 erwartet einen signierten POST mit `List-Unsubscribe=One-Click` und benötigt keinen CSRF-Token.
+Namen beginnen mit `section-engine-audience.`: `subscribe`, `confirm.show`, `confirm`, `unsubscribe.show`, `unsubscribe`, `unsubscribe.one-click`, `claim.request`, `claim.confirm.show`, `claim.confirm`, `access`, `list-export` und der geschützte Nachweis `proof`. Isolierte Testläufe verwenden `test-run.confirm.show`, `test-run.confirm`, `test-run.access` und `test-run.download`. Automatische Seiten verwenden `section-engine-audience.offer-page.listed` beziehungsweise `.unlisted`. Die öffentlichen Formularrouten benutzen `web`; Abmeldungen verlangen eine Laravel-Signatur ohne Laufzeit. GET bestätigt/meldet niemals ab. RFC 8058 erwartet einen signierten POST mit `List-Unsubscribe=One-Click` und benötigt keinen CSRF-Token.
 
 Mit `Accept: application/json`: Erfolg `{status:"success",title:"…",message:"…",email:"…",change:"…"}` (`title` seit 1.3.0, `email` und `change` seit 1.4.0; `Cache-Control: no-store, private`), Validierungsfehler HTTP 422. Alle gültigen Anmeldestatus und Rate-Limit-Fälle haben dieselbe Erfolgsantwort. Der Erfolg ersetzt nur die abgesendete Formularinstanz durch einen fokussierten Statushinweis. Ohne JS geschieht das nach dem Redirect zur Herkunfts-URL mit Formularanker und instanzgebundener Session-Rückmeldung. Ein belegter Honeypot oder zu schneller/ungültiger Kontext wird abgelehnt, ohne Teilnehmer anzulegen.
 

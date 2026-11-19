@@ -32,7 +32,7 @@ Unter „Kontakte & Angebote → Listen“ eine aktive Liste mit Einwilligungste
 
 Den Laravel-Mailer und den Scheduler einrichten. Besucher geben ihre E-Mail-Adresse ein und bestätigen anschließend über einen POST-Button im Mail-Link. Die reine Öffnung des Links bestätigt nichts.
 
-Angebote verwenden `{{ leadmagnet:angebotsschluessel }}` oder ihre automatisch erzeugte Angebotsseite. Die drei Einwilligungsmodi „Newsletter als Gegenleistung“, „Newsletter optional anbieten“ und „Nur ausliefern, keine Liste“ trennen Listenstatus und Ressourcenzugriff ausdrücklich. Details stehen in der [Filament-Verwaltung](docs/admin.md) und unter [Einbetten und gestalten](docs/embedding.md).
+Angebote werden mit nur Titel, Datei/Link und optionaler Liste als Entwurf angelegt. Die Detailseite bietet echte Vorschauen, einen isolierten Testlauf an das angemeldete Backend-Konto und anschließend **Veröffentlichen**. Veröffentlichte Angebote verwenden `{{ leadmagnet:angebotsschluessel }}` oder ihre automatische Angebotsseite. Zentrale **Standardtexte** liefern neutrale Vorgaben, die pro Angebot einzeln überschrieben werden können. Details stehen in der [Filament-Verwaltung](docs/admin.md) und unter [Einbetten und gestalten](docs/embedding.md).
 
 ## Dokumentation
 

@@ -14,6 +14,7 @@ Diese Seite beschreibt die technische Speicherung. Die Textbausteine sind neutra
 - Zugriffsfreigaben und Auslieferungen: Claim-Bezug, Ablauf und letzter Zugriff sowie Typ, Status, Versuchszahl und Zeitpunkte. Fehlerzusammenfassungen enthalten nur die Fehlerklasse, niemals erzeugte externe URLs oder die E-Mail-Adresse.
 - Claim-Nachweise: append-only Ereignisse für Anfrage, Mail, Bestätigung, Erfüllung und Zustellstatus samt notwendigen technischen Metadaten. Wiederholte erfolgreiche Zugriffe erzeugen keine zweite Erfüllung.
 - Angebote mit externer Weiterleitung: editorseitige HTTPS-Zielkonfiguration und optionale Parameterzuordnung. Änderungen der Zuordnung werden append-only mit Akteur, Zeitpunkt, IP und User-Agent protokolliert. Die Audits enthalten keine erzeugten URLs und keine Kontaktwerte.
+- Angebotstestläufe: Angebotsbezug, E-Mail-Adresse des angemeldeten Backend-Kontos, Locale, Bestätigungs-/Ablaufzeitpunkte sowie zweckgetrennte Hashes der Bestätigungs- und Zugriffstokens. Testläufe erzeugen keine Kontakte, Listenanmeldungen, Claims, Zugriffsfreigaben, Auslieferungen, Statistiken oder Exportzeilen. Externe Zielparameter verwenden ausschließlich dokumentierte synthetische Werte.
 
 Die Herkunftsseiten-ID ist historisch, ohne Foreign Key. Sie bleibt auch bei endgültiger Löschung der Seite erhalten. Die Herkunfts-URL ist die dauerhafte Herkunft im Nachweis. Einwilligungstexte in vergangenen Ereignissen werden bei einer späteren Listenbearbeitung nicht überschrieben.
 
@@ -34,6 +35,7 @@ Außerhalb des konfigurierten Wiederholungs-Cooldowns löst jede zulässige Anme
 - `pending`, nie bestätigt: Abonnement und zugehörige Ereignisse werden nach `prune.pending_days` (Standard 30 Tage seit letzter zulässiger Anforderung) gelöscht.
 - Offene, nie bestätigte Angebotsanfragen werden nach `prune.pending_claim_days` (Standard 30 Tage) gelöscht.
 - Abgelaufene Zugriffsfreigaben werden nach `prune.expired_access_days` (Standard 30 Tage nach Ablauf) samt zugehöriger Angebotsanfrage und Auslieferungsnachweisen gelöscht.
+- Abgelaufene Angebotstestläufe werden nach `prune.expired_test_run_days` (Standard sieben Tage nach Ablauf) gelöscht.
 - `unsubscribed`: Nach `prune.unsubscribed_proof_years` (Standard drei Jahre seit Abmeldung) werden alle IP-/User-Agent-Felder des Abonnements und seiner Ereignisse auf `null` gesetzt. Zeitpunkte, Einwilligungssnapshots, Herkunft und übrige Metadaten bleiben bestehen.
 - Bestätigte Abonnements werden durch diesen Command nicht verändert.
 

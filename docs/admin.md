@@ -40,7 +40,17 @@ Das Dashboard-Widget zählt Abonnements mit Anforderungszeitpunkt innerhalb der 
 
 ## Angebote
 
-Ein Angebot besitzt Titel, eindeutigen Schlüssel, lokalisierte Texte, Einwilligungsmodus, Zieltyp, Zugriffsdauer und Veröffentlichungseinstellungen. Deaktivieren oder Archivieren stoppt neue Anfragen; bereits gewährte Zugriffe bleiben bis zu ihrem Ablauf nutzbar.
+Die Angebotsverwaltung beginnt bewusst einfach. Im Leerzustand erklären drei Schritte Titel, Datei/Link und Testen/Veröffentlichen. **Neues Angebot** fragt nur drei Entscheidungen ab:
+
+1. **Titel**,
+2. **PDF / Datei** als privater Upload oder **Link (Seite oder Video)**,
+3. eine Newsletter-Liste oder **Keine Liste – nur Datei verschicken**.
+
+**Als Entwurf speichern** leitet Schlüssel, Zieltyp, Einwilligungsmodus und die siebentägige Standardlaufzeit automatisch ab und öffnet die Detailansicht. Gleichartige Schlüssel erhalten automatisch einen eindeutigen Suffix.
+
+Angebote haben den sichtbaren Status **Entwurf** oder **Veröffentlicht**. Neue Angebote beginnen als Entwurf. Ihre automatische Seite liefert 404 und der durchgestrichene Link im Backend ist nicht kopierbar. **Veröffentlichen** schaltet den Link frei; **Zurück in den Entwurf** sperrt neue Anfragen sofort. Bereits gewährte Zugriffe bleiben bis zu ihrem Ablauf nutzbar.
+
+Die Detailansicht zeigt links echte Vorschauen von Angebotsseite, Bestätigungs- und Auslieferungsmail sowie Dankeseite. Rechts folgen Link, Testlauf, Statusaktionen, **+ Neue Folge aus diesem Angebot**, optionale Textüberschreibungen und die eingeklappten Profieinstellungen. Vorschauen verwenden aktuelle Formwerte, die echten Templates und lösen keinen Versand aus.
 
 Die drei Einwilligungsmodi sind:
 
@@ -48,15 +58,21 @@ Die drei Einwilligungsmodi sind:
 - **Newsletter optional anbieten** (`list_optional`): Die Ressource kann ohne Listenbeitritt angefordert werden; die Liste wird getrennt und ausdrücklich angeboten.
 - **Nur ausliefern, keine Liste** (`no_list`): Das Angebot hat keine Liste und erteilt ausschließlich den Ressourcenzugriff.
 
-Als Zieltypen stehen private Datei, internes Ziel und externer HTTPS-Link bereit. Private Dateien liegen ausschließlich auf der konfigurierten nicht öffentlichen Disk und werden über einen zeitlich begrenzten Zugriff gestreamt. Interne Ziele müssen relativ sein oder denselben Host wie `APP_URL` verwenden; das Ziel selbst wird durch Audience nicht zusätzlich geschützt. Zugriffsmails und wiederholte Job-Ausführung sind idempotent. Ein Zugriffslink kann bis zum Ablauf wiederholt benutzt werden; danach verlinkt die Ablaufseite nur dann auf eine erneute Anforderung, wenn das aktive Angebot eine automatische Seite besitzt.
+Als Zieltypen stehen private Datei, internes Ziel und externer HTTPS-Link bereit. Private Dateien liegen ausschließlich auf der konfigurierten nicht öffentlichen Disk und werden über einen zeitlich begrenzten Zugriff gestreamt. Interne Ziele müssen relativ sein oder denselben Host wie `APP_URL` verwenden; das Ziel selbst wird durch Audience nicht zusätzlich geschützt. Zugriffsmails und wiederholte Job-Ausführung sind idempotent. Ein Zugriffslink kann bis zum Ablauf wiederholt benutzt werden; danach verlinkt die Ablaufseite nur dann auf eine erneute Anforderung, wenn das veröffentlichte Angebot erreichbar ist.
 
 ### Automatische Angebotsseiten und Einbettung
 
-Aktive Angebote können automatisch veröffentlicht werden. Angebote mit Liste verwenden `/{prefix}/{list}/{offer}`, Angebote ohne Liste `/{prefix}/{offer}`. Die **Automatische Angebotsseite** ist standardmäßig indexierbar; **Suchmaschinen ausschließen** setzt `noindex,nofollow`. Das Kopierfeld zeigt die tatsächliche URL. Alternativ bindet `{{ leadmagnet:angebotsschluessel }}` dasselbe Formular über Core ein und die Nutzungsanzeige findet gespeicherte Einbettungen.
+Veröffentlichte Angebote verwenden mit Liste `/{prefix}/{list}/{offer}`, ohne Liste `/{prefix}/{offer}`. Die automatische Angebotsseite ist standardmäßig indexierbar; **Suchmaschinen ausschließen** setzt `noindex,nofollow`. Das Kopierfeld zeigt die tatsächliche URL. Alternativ bindet `{{ leadmagnet:angebotsschluessel }}` dasselbe Formular über Core ein und die Nutzungsanzeige findet gespeicherte Einbettungen. Entwürfe werden weder öffentlich gerendert noch im Live-Tag-Picker angeboten.
 
 Der optionale URL-Parameter `?quelle=` wird nur übernommen, wenn sein Wert in der Whitelist des Angebots steht und ein optional konfiguriertes globales Muster erfüllt. Freie Besucherwerte werden nicht als Ziel, Mapping oder interner Tag verwendet.
 
-**Neue Folge aus diesem Angebot** dupliziert Konfiguration und Texte in ein neues, zunächst inaktives Angebot. Schlüssel und Titel müssen vor dem Speichern bewusst festgelegt werden; Kontakte, Anfragen und Auslieferungen werden nie kopiert.
+**Neue Folge aus diesem Angebot** übernimmt Liste, Einstellungen und Texte, fragt aber nur nach neuem Titel und neuer Datei beziehungsweise neuem Ziel. Die Folge erhält einen neuen Schlüssel und beginnt als Entwurf; Kontakte, Anfragen, Testläufe und Auslieferungen werden nie kopiert.
+
+### Standardtexte und Testlauf
+
+Unter **Standardtexte** werden deutsche und englische Vorgaben einmal zentral gepflegt: Angebotsseite, Bestätigung und E-Mails, Dankeseite sowie optional Absender, Logo, Logobreite, Akzent und Fußzeile. Leere Felder verwenden die neutralen Pakettexte. Ein Angebot überschreibt nur einzelne Texte; leere Angebotsfelder fallen weiterhin auf den aktuellen Standard zurück. Der Titel des Angebots bleibt immer die öffentliche Überschrift.
+
+**Testlauf an mich senden** startet den echten Bestätigungs- und Auslieferungsweg an die E-Mail-Adresse des angemeldeten Backend-Kontos. Beide Mails tragen eine deutliche Testkennzeichnung. Der Testlauf besitzt eigene kurzlebige, nur gehasht gespeicherte Tokens und erzeugt keine Kontakte, Listenanmeldungen, Angebotsanfragen, Zugriffsfreigaben, Auslieferungsstatistik oder Exportzeilen. Private Dateien werden tatsächlich über den geschützten Testzugriff geladen; interne Ziele werden wie konfiguriert geöffnet und externe Parameter ausschließlich mit synthetischen Werten aufgebaut. Bei konfigurierter `audience.queue` braucht auch der Testlauf einen Worker.
 
 ### Externe Angebote
 
@@ -72,7 +88,7 @@ Unter „Auslieferungen“ sind Status, Versuchszahl und knappe Fehlerzusammenfa
 
 - Keine Bestätigungs- oder Auslieferungsmail: Standard-Mailer, `audience.mailer`, Queue-Verbindung und laufenden Worker prüfen.
 - Private Datei nicht erreichbar: `audience.private_disk`, private Sichtbarkeit, Dateipfad und Storage-Rechte prüfen.
-- Automatische Seite 404: Angebot muss aktiv sein, die Seite aktiviert und bei listenbezogenen Angeboten auch die Liste aktiv sein.
+- Automatische Seite 404: Angebot muss veröffentlicht und bei listenbezogenen Angeboten auch die Liste aktiv sein.
 - Quelle fehlt: Angebots-Whitelist, `source_parameter` und optionales `source_pattern` prüfen.
 - Externer Zugriff 404: HTTPS-Ziel, Mapping, Pflichtbestätigung und bei E-Mail-Mapping Config-Flag plus Gate prüfen.
 

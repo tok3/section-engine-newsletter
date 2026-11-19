@@ -18,14 +18,14 @@ Das erste Argument bezeichnet den Listenschlüssel. `tag` ist eine optionale fre
 
 ## Angebot einbetten
 
-Ein aktives Angebot lässt sich unabhängig von seiner automatischen Seite über den Core-Live-Tag einbetten:
+Ein veröffentlichtes Angebot lässt sich über den Core-Live-Tag einbetten:
 
 ```text
 {{ leadmagnet:ki-inventur }}
 {{ leadmagnet:ki-inventur variant=compact }}
 ```
 
-Der Schlüssel kommt aus dem Angebotseditor; `variant` ist `default` oder `compact`. Der Core-Picker listet aktive Angebote und die Nutzungsanzeige im Backend findet gespeicherte `leadmagnet`-Einbettungen. Consent-Modus, lokalisierte Texte und Zielkonfiguration kommen ausschließlich aus dem gespeicherten Angebot, nicht aus Tag- oder Besucherparametern.
+Der Schlüssel kommt aus dem Angebotseditor; `variant` ist `default` oder `compact`. Der Core-Picker listet veröffentlichte Angebote und die Nutzungsanzeige im Backend findet gespeicherte `leadmagnet`-Einbettungen. Ein Entwurf bleibt auch über den Live-Tag öffentlich unsichtbar. Consent-Modus, lokalisierte Texte und Zielkonfiguration kommen ausschließlich aus dem gespeicherten Angebot, nicht aus Tag- oder Besucherparametern.
 
 Automatische Angebotsseiten verwenden standardmäßig `/angebot/{liste}/{angebot}` beziehungsweise ohne Liste `/angebot/{angebot}`. Der Prefix ist über `audience.offer_page_prefix` konfigurierbar. `?quelle=wert` wird nur nach der Angebots-Whitelist und dem optionalen globalen Muster übernommen.
 
