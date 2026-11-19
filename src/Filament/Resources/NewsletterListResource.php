@@ -16,8 +16,10 @@ use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\HtmlString;
 use Tok3\SectionEngine\Support\LiveTagUsageFinder;
+use Tok3\SectionEngineAudience\Enums\ListExportScope;
 use Tok3\SectionEngineAudience\Models\NewsletterList;
 use Tok3\SectionEngineAudience\Support\ListTextDefaults;
 
@@ -129,6 +131,16 @@ class NewsletterListResource extends AuthorizedResource
             TextColumn::make('snippet')->label(__('section-engine-audience::admin.copy_snippet'))->state(fn (NewsletterList $record): string => '{{ newsletter:'.$record->key.' }}')->copyable(),
         ])->recordActions([
             Action::make('export')->label(__('section-engine-audience::sync.list_export'))->url(fn (NewsletterList $record): string => route('section-engine-audience.list-export', $record)),
+            Action::make('export_complete')
+                ->label(__('section-engine-audience::sync.complete_list_export'))
+                ->requiresConfirmation()
+                ->modalHeading(__('section-engine-audience::sync.complete_export_heading'))
+                ->modalDescription(__('section-engine-audience::sync.complete_export_warning'))
+                ->modalSubmitActionLabel(__('section-engine-audience::sync.complete_export_confirm'))
+                ->action(fn (NewsletterList $record): RedirectResponse => redirect()->to(route('section-engine-audience.list-export', [
+                    'list' => $record,
+                    'scope' => ListExportScope::Complete->value,
+                ]))),
             Action::make('reconcile')->label(__('section-engine-audience::sync.title'))->url(fn (NewsletterList $record): string => self::getUrl('reconcile', ['record' => $record])),
             Action::make('new_offer')->label(__('section-engine-audience::offers.offer'))->url(fn (NewsletterList $record): string => OfferResource::getUrl('create', ['list' => $record->id])),
             EditAction::make(),

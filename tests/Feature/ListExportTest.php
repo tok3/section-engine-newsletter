@@ -19,7 +19,23 @@ use Tok3\SectionEngineAudience\Tests\AdminTestCase;
 
 class ListExportTest extends AdminTestCase
 {
-    public function test_per_list_export_streams_utf8_status_dates_source_locale_proofs_and_safe_cells(): void
+    public function test_default_list_export_contains_only_confirmed_members_and_uses_a_distinct_filename(): void
+    {
+        $list = NewsletterList::factory()->create(['key' => 'weekly']);
+        $this->subscription($list, SubscriptionStatus::Confirmed, ['email' => 'confirmed@example.org']);
+        $this->subscription($list, SubscriptionStatus::Pending, ['email' => 'pending@example.org']);
+        $this->subscription($list, SubscriptionStatus::Unsubscribed, ['email' => 'former@example.org']);
+
+        $response = app(ListExport::class)->stream($list);
+        $rows = $this->rows($this->content($response));
+
+        $this->assertStringContainsString('audience-list-weekly-confirmed.csv', (string) $response->headers->get('Content-Disposition'));
+        $this->assertCount(2, $rows);
+        $this->assertSame('confirmed@example.org', $rows[1][0]);
+        $this->assertSame('confirmed', $rows[1][2]);
+    }
+
+    public function test_explicit_complete_export_streams_all_statuses_dates_source_locale_proofs_and_safe_cells(): void
     {
         $list = NewsletterList::factory()->create(['key' => 'weekly']);
         $confirmed = $this->subscription($list, SubscriptionStatus::Confirmed, [
@@ -39,13 +55,13 @@ class ListExportTest extends AdminTestCase
         ]);
         $this->subscription(NewsletterList::factory()->create(), SubscriptionStatus::Confirmed, ['email' => 'other@example.org']);
 
-        $response = app(ListExport::class)->stream($list);
-        $csv = $this->content($response);
+        $response = $this->get(route('section-engine-audience.list-export', ['list' => $list, 'scope' => 'complete']))
+            ->assertOk()
+            ->assertDownload('audience-list-weekly-complete.csv');
+        $csv = $response->streamedContent();
         $rows = $this->rows($csv);
 
-        $this->assertInstanceOf(StreamedResponse::class, $response);
         $this->assertSame('text/csv; charset=UTF-8', $response->headers->get('Content-Type'));
-        $this->assertStringContainsString('audience-list-weekly.csv', (string) $response->headers->get('Content-Disposition'));
         $this->assertStringStartsWith("\xEF\xBB\xBF", $csv);
         $this->assertSame([
             'email', '_audience_email_formula_escaped', 'status', 'requested_at', 'confirmed_at', 'unsubscribed_at', 'source_tag',
@@ -80,7 +96,18 @@ class ListExportTest extends AdminTestCase
 
         $this->get(route('section-engine-audience.list-export', $list))
             ->assertOk()
-            ->assertDownload('audience-list-product-news.csv');
+            ->assertDownload('audience-list-product-news-confirmed.csv');
+    }
+
+    public function test_complete_export_is_a_separate_confirmed_action_with_a_delivery_warning(): void
+    {
+        $list = NewsletterList::factory()->create(['key' => 'product-news']);
+
+        Livewire::test(ListNewsletterLists::class)
+            ->assertTableActionExists('export_complete', fn (Action $action): bool => $action->isConfirmationRequired()
+                && (string) $action->getModalDescription() === __('section-engine-audience::sync.complete_export_warning'), $list)
+            ->callTableAction('export_complete', $list)
+            ->assertRedirect(route('section-engine-audience.list-export', ['list' => $list, 'scope' => 'complete']));
     }
 
     public function test_formula_safe_export_round_trips_distinct_valid_formula_prefix_addresses(): void

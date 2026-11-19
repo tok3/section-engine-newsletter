@@ -1,7 +1,11 @@
 <?php
 
 return [
-    'list_export' => 'Export list CSV',
+    'list_export' => 'Export confirmed contacts CSV',
+    'complete_list_export' => 'Export complete audit CSV',
+    'complete_export_heading' => 'Export all subscription states?',
+    'complete_export_warning' => 'This file also contains pending and unsubscribed contacts. It is for auditing only and must never be imported into a delivery system.',
+    'complete_export_confirm' => 'Export audit file',
     'title' => 'Reconcile unsubscribes',
     'mode' => 'Reconciliation mode',
     'modes' => [

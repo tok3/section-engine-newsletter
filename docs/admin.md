@@ -8,7 +8,9 @@ Für jede Website-Sprache stehen Einwilligungstext, Erfolgshinweis nach dem Abse
 
 Die Tabelle zeigt Bestätigt/Pending/Abgemeldet getrennt und bietet einen kopierbaren Einbettungscode. Nur die Bearbeitungsseite enthält den Abschnitt „Eingebunden auf“. Er zeigt gespeicherte Einbindungen mit Bearbeitungslinks über den Core-Usage-Finder, einschließlich Entwürfen und archivierten Inhalten, oder einen eindeutigen Leerzustand. Löschen archiviert die Liste per Soft Delete; vorhandene Abonnements und Nachweise bleiben erhalten.
 
-Die Aktion **Liste als CSV exportieren** streamt alle Abonnements genau dieser Liste mit Status, Anforderungs-, Bestätigungs- und Abmeldedaten, Herkunft, Sprache, Nachweisreferenzen und signiertem Abmeldelink. Die Datei ist UTF-8-kodiert; Zellen mit Tabellenkalkulations-Formelpräfixen werden entschärft. Die technische Spalte `_audience_email_formula_escaped` bewahrt dabei formelartig beginnende Adressen für einen späteren Audience-Abgleich eindeutig auf und sollte nicht entfernt werden. Pending- und abgemeldete Einträge bleiben durch die Statusspalte eindeutig von bestätigten Empfängern getrennt.
+Die Standardaktion **Bestätigte Kontakte als CSV exportieren** streamt ausschließlich aktuell bestätigte Abonnements genau dieser Liste mit Status, Anforderungs-, Bestätigungs- und Abmeldedaten, Herkunft, Sprache, Nachweisreferenzen und signiertem Abmeldelink. Ihr Dateiname endet auf `-confirmed.csv`. Die Datei ist UTF-8-kodiert; Zellen mit Tabellenkalkulations-Formelpräfixen werden entschärft. Die technische Spalte `_audience_email_formula_escaped` bewahrt dabei formelartig beginnende Adressen für einen späteren Audience-Abgleich eindeutig auf und sollte nicht entfernt werden.
+
+Die gesonderte Aktion **Vollständige Prüfdatei exportieren** verlangt eine ausdrückliche Bestätigung und erzeugt eine auf `-complete.csv` endende Datei einschließlich ausstehender und abgemeldeter Abonnements. Diese Datei dient ausschließlich der Prüfung und darf nicht in ein Versandsystem importiert werden.
 
 ### Abmeldungen abgleichen
 

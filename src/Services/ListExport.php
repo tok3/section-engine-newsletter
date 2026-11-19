@@ -7,6 +7,7 @@ use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Tok3\SectionEngine\Support\SectionEngineAccess;
 use Tok3\SectionEngineAudience\Data\ListMembership;
+use Tok3\SectionEngineAudience\Enums\ListExportScope;
 use Tok3\SectionEngineAudience\Models\NewsletterList;
 
 final readonly class ListExport
@@ -16,13 +17,13 @@ final readonly class ListExport
         private SectionEngineAccess $access,
     ) {}
 
-    public function stream(NewsletterList $list): StreamedResponse
+    public function stream(NewsletterList $list, ListExportScope $scope = ListExportScope::Confirmed): StreamedResponse
     {
         abort_unless($this->access->allows(), 403);
         $key = Str::slug($list->key, '-');
-        $filename = 'audience-list-'.($key !== '' ? $key : 'export').'.csv';
+        $filename = 'audience-list-'.($key !== '' ? $key : 'export').'-'.$scope->value.'.csv';
 
-        return response()->streamDownload(function () use ($list): void {
+        return response()->streamDownload(function () use ($list, $scope): void {
             $stream = fopen('php://output', 'w');
             if ($stream === false) {
                 throw new RuntimeException('Unable to open the CSV output stream.');
@@ -35,7 +36,10 @@ final readonly class ListExport
                 'subscription_reference', 'proof_references', 'unsubscribe_url',
             ], ',', '"', '');
 
-            foreach ($this->audience->all($list) as $membership) {
+            $memberships = $scope === ListExportScope::Confirmed
+                ? $this->audience->confirmed($list)
+                : $this->audience->all($list);
+            foreach ($memberships as $membership) {
                 fputcsv($stream, $this->row($membership), ',', '"', '');
             }
 
