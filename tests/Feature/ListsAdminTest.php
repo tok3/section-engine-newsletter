@@ -4,6 +4,8 @@ namespace Tok3\SectionEngineAudience\Tests\Feature;
 
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Textarea;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Illuminate\Support\Facades\DB;
@@ -18,6 +20,17 @@ use Tok3\SectionEngineAudience\Tests\AdminTestCase;
 
 class ListsAdminTest extends AdminTestCase
 {
+    public function test_list_form_uses_two_independent_responsive_stacks(): void
+    {
+        Livewire::test(CreateNewsletterList::class)
+            ->assertSchemaComponentExists('list-form-layout', null, fn ($component): bool => $component instanceof Grid
+                && $component->getColumns('default') === 1
+                && $component->getColumns('lg') === 2)
+            ->assertSchemaComponentExists('list-primary-stack', null, fn ($component): bool => $component instanceof Group)
+            ->assertSchemaComponentExists('list-copy-stack', null, fn ($component): bool => $component instanceof Group)
+            ->assertFormFieldExists('active');
+    }
+
     public function test_plugin_registers_resource_and_access_requires_core_access(): void
     {
         $this->assertContains(NewsletterListResource::class, Filament::getCurrentPanel()->getResources());

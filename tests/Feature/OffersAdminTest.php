@@ -4,7 +4,11 @@ namespace Tok3\SectionEngineAudience\Tests\Feature;
 
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Group;
+use Filament\Schemas\Components\Section;
 use Illuminate\Support\Facades\Mail;
 use Livewire\Livewire;
 use Tok3\SectionEngineAudience\Enums\ClaimStatus;
@@ -26,6 +30,20 @@ use Tok3\SectionEngineAudience\Tests\AdminTestCase;
 
 class OffersAdminTest extends AdminTestCase
 {
+    public function test_offer_form_uses_two_stacks_and_keeps_publishing_visible_and_copyable(): void
+    {
+        Livewire::test(CreateOffer::class)
+            ->assertSchemaComponentExists('offer-form-layout', null, fn ($component): bool => $component instanceof Grid
+                && $component->getColumns('default') === 1
+                && $component->getColumns('lg') === 2)
+            ->assertSchemaComponentExists('offer-primary-stack', null, fn ($component): bool => $component instanceof Group)
+            ->assertSchemaComponentExists('offer-settings-stack', null, fn ($component): bool => $component instanceof Group)
+            ->assertSchemaComponentExists('publishing-section', null, fn ($component): bool => $component instanceof Section && ! $component->isCollapsed())
+            ->assertFormFieldExists('active')
+            ->assertFormFieldExists('list_id')
+            ->assertFormFieldExists('automatic_page_url', fn ($field): bool => $field instanceof TextInput && $field->isCopyable());
+    }
+
     public function test_plugin_registers_offer_delivery_resources_and_overview_for_core_authorized_users(): void
     {
         $panel = Filament::getCurrentPanel();
@@ -79,7 +97,7 @@ class OffersAdminTest extends AdminTestCase
             ->assertTableColumnStateSet('snippet', '{{ leadmagnet:inventur }}', $offer);
 
         Livewire::test(EditOffer::class, ['record' => $offer->id])
-            ->assertSee('http://localhost/angebot/ki/inventur')
+            ->assertFormSet(['automatic_page_url' => 'http://localhost/angebot/ki/inventur'])
             ->assertSee('{{ leadmagnet:inventur }}')
             ->assertSee(__('section-engine-audience::offers.no_embeds'));
     }

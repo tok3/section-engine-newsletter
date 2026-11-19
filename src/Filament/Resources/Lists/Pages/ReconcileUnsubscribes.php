@@ -11,6 +11,8 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\Pages\Concerns\InteractsWithRecord;
 use Filament\Resources\Pages\Page;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Illuminate\Contracts\Auth\Authenticatable;
@@ -70,43 +72,51 @@ class ReconcileUnsubscribes extends Page
     public function form(Schema $schema): Schema
     {
         return $schema->components([
-            Radio::make('mode')
-                ->label(__('section-engine-audience::sync.mode'))
-                ->options([
-                    UnsubscribeSyncMode::UnsubscribeSupplied->value => __('section-engine-audience::sync.modes.unsubscribe_supplied'),
-                    UnsubscribeSyncMode::KeepSupplied->value => __('section-engine-audience::sync.modes.keep_supplied'),
-                ])->required()->live()->afterStateUpdated(fn () => $this->invalidatePreview()),
-            Textarea::make('pasted_addresses')
-                ->label(__('section-engine-audience::sync.pasted_addresses'))
-                ->helperText(__('section-engine-audience::sync.source_choice_help'))
-                ->live()->afterStateUpdated(fn () => $this->invalidatePreview()),
-            FileUpload::make('csv_file')
-                ->label(__('section-engine-audience::sync.csv_file'))
-                ->acceptedFileTypes(['text/csv', 'text/plain', 'application/csv'])
-                ->storeFiles(false)
-                ->live()->afterStateUpdated(fn () => $this->invalidatePreview()),
-            Select::make('email_column')
-                ->label(__('section-engine-audience::sync.email_column'))
-                ->options(fn (Get $get): array => $this->columnOptions($get('csv_file')))
-                ->visible(fn (Get $get): bool => filled($get('csv_file')))
-                ->required(fn (Get $get): bool => filled($get('csv_file')))
-                ->live()->afterStateUpdated(fn () => $this->invalidatePreview()),
-            DateTimePicker::make('cutoff')
-                ->label(__('section-engine-audience::sync.cutoff'))
-                ->helperText(__('section-engine-audience::sync.cutoff_help'))
-                ->visible(fn (Get $get): bool => $get('mode') === UnsubscribeSyncMode::KeepSupplied->value)
-                ->required(fn (Get $get): bool => $get('mode') === UnsubscribeSyncMode::KeepSupplied->value)
-                ->live()->afterStateUpdated(fn () => $this->invalidatePreview()),
-            Textarea::make('source_note')
-                ->label(__('section-engine-audience::sync.source_note'))
-                ->required()->maxLength(1000)
-                ->live()->afterStateUpdated(fn () => $this->invalidatePreview()),
-            Toggle::make('confirmed')
-                ->label(__('section-engine-audience::sync.confirmation'))
-                ->visible(fn (): bool => $this->previewToken !== null),
-            Toggle::make('high_impact_confirmed')
-                ->label(__('section-engine-audience::sync.high_impact_confirmation'))
-                ->visible(fn (): bool => ($this->preview['requiresHighImpactConfirmation'] ?? false) === true),
+            Grid::make(['default' => 1, 'lg' => 2])
+                ->key('sync-form-layout', isInheritable: false)
+                ->schema([
+                    Group::make([
+                        Radio::make('mode')
+                            ->label(__('section-engine-audience::sync.mode'))
+                            ->options([
+                                UnsubscribeSyncMode::UnsubscribeSupplied->value => __('section-engine-audience::sync.modes.unsubscribe_supplied'),
+                                UnsubscribeSyncMode::KeepSupplied->value => __('section-engine-audience::sync.modes.keep_supplied'),
+                            ])->required()->live()->afterStateUpdated(fn () => $this->invalidatePreview()),
+                        Textarea::make('pasted_addresses')
+                            ->label(__('section-engine-audience::sync.pasted_addresses'))
+                            ->helperText(__('section-engine-audience::sync.source_choice_help'))
+                            ->live()->afterStateUpdated(fn () => $this->invalidatePreview()),
+                        FileUpload::make('csv_file')
+                            ->label(__('section-engine-audience::sync.csv_file'))
+                            ->acceptedFileTypes(['text/csv', 'text/plain', 'application/csv'])
+                            ->storeFiles(false)
+                            ->live()->afterStateUpdated(fn () => $this->invalidatePreview()),
+                        Select::make('email_column')
+                            ->label(__('section-engine-audience::sync.email_column'))
+                            ->options(fn (Get $get): array => $this->columnOptions($get('csv_file')))
+                            ->visible(fn (Get $get): bool => filled($get('csv_file')))
+                            ->required(fn (Get $get): bool => filled($get('csv_file')))
+                            ->live()->afterStateUpdated(fn () => $this->invalidatePreview()),
+                    ])->key('sync-input-stack', isInheritable: false),
+                    Group::make([
+                        DateTimePicker::make('cutoff')
+                            ->label(__('section-engine-audience::sync.cutoff'))
+                            ->helperText(__('section-engine-audience::sync.cutoff_help'))
+                            ->visible(fn (Get $get): bool => $get('mode') === UnsubscribeSyncMode::KeepSupplied->value)
+                            ->required(fn (Get $get): bool => $get('mode') === UnsubscribeSyncMode::KeepSupplied->value)
+                            ->live()->afterStateUpdated(fn () => $this->invalidatePreview()),
+                        Textarea::make('source_note')
+                            ->label(__('section-engine-audience::sync.source_note'))
+                            ->required()->maxLength(1000)
+                            ->live()->afterStateUpdated(fn () => $this->invalidatePreview()),
+                        Toggle::make('confirmed')
+                            ->label(__('section-engine-audience::sync.confirmation'))
+                            ->visible(fn (): bool => $this->previewToken !== null),
+                        Toggle::make('high_impact_confirmed')
+                            ->label(__('section-engine-audience::sync.high_impact_confirmation'))
+                            ->visible(fn (): bool => ($this->preview['requiresHighImpactConfirmation'] ?? false) === true),
+                    ])->key('sync-review-stack', isInheritable: false),
+                ]),
         ])->statePath('data');
     }
 

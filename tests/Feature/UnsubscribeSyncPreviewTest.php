@@ -4,6 +4,8 @@ namespace Tok3\SectionEngineAudience\Tests\Feature;
 
 use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Group;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
@@ -20,6 +22,18 @@ use Tok3\SectionEngineAudience\Tests\AdminTestCase;
 
 class UnsubscribeSyncPreviewTest extends AdminTestCase
 {
+    public function test_sync_form_uses_two_independent_responsive_stacks(): void
+    {
+        $list = NewsletterList::factory()->create();
+
+        Livewire::test(ReconcileUnsubscribes::class, ['record' => $list->id])
+            ->assertSchemaComponentExists('sync-form-layout', null, fn ($component): bool => $component instanceof Grid
+                && $component->getColumns('default') === 1
+                && $component->getColumns('lg') === 2)
+            ->assertSchemaComponentExists('sync-input-stack', null, fn ($component): bool => $component instanceof Group)
+            ->assertSchemaComponentExists('sync-review-stack', null, fn ($component): bool => $component instanceof Group);
+    }
+
     public function test_mode_a_previews_confirmed_changes_unknowns_and_existing_states_without_mutation(): void
     {
         $list = NewsletterList::factory()->create();

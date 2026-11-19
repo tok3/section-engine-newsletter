@@ -9,6 +9,8 @@ use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
@@ -66,22 +68,30 @@ class NewsletterListResource extends AuthorizedResource
                 )->values()->all())];
 
         return $schema->components([
-            Section::make(__('section-engine-audience::admin.list_section'))
-                ->key('list-section', isInheritable: false)
+            Grid::make(['default' => 1, 'lg' => 2])
+                ->key('list-form-layout', isInheritable: false)
                 ->schema([
-                    TextInput::make('key')->label(__('section-engine-audience::admin.key'))->helperText(__('section-engine-audience::admin.key_help'))->required()->maxLength(255)->regex('/\A[a-z0-9_-]+\z/')->unique(ignoreRecord: true),
-                    TextInput::make('name')->label(__('section-engine-audience::admin.name'))->helperText(__('section-engine-audience::admin.name_help'))->required()->maxLength(255),
-                    Toggle::make('active')->label(__('section-engine-audience::admin.active'))->helperText(__('section-engine-audience::admin.active_help'))->default(true),
-                    Textarea::make('description')->label(__('section-engine-audience::admin.description'))->helperText(__('section-engine-audience::admin.description_help')),
-                ]),
-            Section::make(__('section-engine-audience::admin.texts_section'))
-                ->key('texts-section', isInheritable: false)
-                ->schema($textComponents),
-            Section::make(__('section-engine-audience::admin.embedded_on'))
-                ->key('usage-section', isInheritable: false)
-                ->visibleOn('edit')
-                ->schema([
-                    Placeholder::make('usage')->hiddenLabel()->content(fn (?NewsletterList $record) => $record ? static::usageHtml($record) : ''),
+                    Group::make([
+                        Section::make(__('section-engine-audience::admin.list_section'))
+                            ->key('list-section', isInheritable: false)
+                            ->schema([
+                                TextInput::make('key')->label(__('section-engine-audience::admin.key'))->helperText(__('section-engine-audience::admin.key_help'))->required()->maxLength(255)->regex('/\A[a-z0-9_-]+\z/')->unique(ignoreRecord: true),
+                                TextInput::make('name')->label(__('section-engine-audience::admin.name'))->helperText(__('section-engine-audience::admin.name_help'))->required()->maxLength(255),
+                                Toggle::make('active')->label(__('section-engine-audience::admin.active'))->helperText(__('section-engine-audience::admin.active_help'))->default(true),
+                                Textarea::make('description')->label(__('section-engine-audience::admin.description'))->helperText(__('section-engine-audience::admin.description_help')),
+                            ]),
+                        Section::make(__('section-engine-audience::admin.embedded_on'))
+                            ->key('usage-section', isInheritable: false)
+                            ->visibleOn('edit')
+                            ->schema([
+                                Placeholder::make('usage')->hiddenLabel()->content(fn (?NewsletterList $record) => $record ? static::usageHtml($record) : ''),
+                            ]),
+                    ])->key('list-primary-stack', isInheritable: false),
+                    Group::make([
+                        Section::make(__('section-engine-audience::admin.texts_section'))
+                            ->key('texts-section', isInheritable: false)
+                            ->schema($textComponents),
+                    ])->key('list-copy-stack', isInheritable: false),
                 ]),
         ]);
     }
