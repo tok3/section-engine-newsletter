@@ -10,6 +10,7 @@ use Illuminate\Mail\Mailable;
 use Illuminate\Mail\SentMessage;
 use Tok3\SectionEngineAudience\Models\Claim;
 use Tok3\SectionEngineAudience\Support\ClaimVerifier;
+use Tok3\SectionEngineAudience\Support\MailBranding;
 
 final class ConfirmClaimMail extends Mailable implements ShouldBeEncrypted
 {
@@ -36,7 +37,7 @@ final class ConfirmClaimMail extends Mailable implements ShouldBeEncrypted
                 'intro' => (string) ($copy['confirmation_intro'] ?? __('section-engine-audience::offers.confirmation_intro', ['offer' => $claim->offer_title_snapshot], $locale)),
                 'confirmationUrl' => route('section-engine-audience.claim.confirm.show', ['claim' => $claim, 'verifier' => $this->verifier]),
                 'buttonText' => __('section-engine-audience::offers.confirm_claim_button', [], $locale),
-            ]);
+            ] + app(MailBranding::class)->forLocale($locale));
     }
 
     /** @param Factory|Mailer|null $mailer */

@@ -1,0 +1,5 @@
+@if($audienceFooter)
+---
+
+{{ $audienceFooter }}
+@endif

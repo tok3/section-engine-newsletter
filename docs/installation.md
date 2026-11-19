@@ -85,8 +85,9 @@ In `config/audience.php`:
 'queue' => null,  // null/leer = Versand nach der HTTP-Antwort; sonst Queue-Verbindungsname
 'from' => ['address' => null, 'name' => null], // Laravel mail.from als Standard
 'mail' => [
-    'brand_name' => config('app.name'),
+    'brand_name' => null,
     'logo_url' => null,
+    'accent_color' => null, // #RGB oder #RRGGBB
     'footer' => null, // String oder z. B. ['de' => '…', 'en' => '…']
 ],
 'private_disk' => 'audience-private',
@@ -94,7 +95,7 @@ In `config/audience.php`:
 'allow_personal_data_in_urls' => false,
 ```
 
-Die Bestätigungsmail ist eine Laravel-Markdown-Mail und übernimmt das konfigurierte Laravel-Mail-Theme. `mail.brand_name` benennt den Absender im Inhalt, `mail.logo_url` ergänzt optional ein Logo und `mail.footer` einen allgemeinen oder lokalisierten Footer. Für ein eigenes Mail-Theme können Laravels Mail-Views mit `php artisan vendor:publish --tag=laravel-mail` veröffentlicht und `mail.markdown.theme` beziehungsweise die Theme-CSS der Anwendung angepasst werden.
+Alle Audience-Mails sind Laravel-Markdown-Mails und übernehmen das konfigurierte Laravel-Mail-Theme. `mail.brand_name` und `mail.logo_url` ergänzen optional einen gemeinsamen Markenkopf, `mail.accent_color` eine Akzentlinie als Hex-Farbe und `mail.footer` einen allgemeinen oder lokalisierten Footer. Bleiben die Werte leer, fügt Audience kein eigenes Branding hinzu. Für ein eigenes Mail-Theme können Laravels Mail-Views mit `php artisan vendor:publish --tag=laravel-mail` veröffentlicht und `mail.markdown.theme` beziehungsweise die Theme-CSS der Anwendung angepasst werden.
 
 > **Queue-Verbindungen brauchen einen laufenden Worker.** Sobald `audience.queue` beispielsweise auf `database` steht, muss für genau diese Anwendung und Verbindung dauerhaft ein Worker laufen (`php artisan queue:work database`). Sonst bleiben Bestätigungs- und Auslieferungsmails in `queued` liegen. Das Audience-Dashboard warnt standardmäßig nach fünf Minuten; `delivery_queue_warning_minutes` passt diese Schwelle an.
 

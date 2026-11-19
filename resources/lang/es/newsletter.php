@@ -13,6 +13,7 @@ return [
     'already_confirmed_text' => 'Esta suscripción al boletín ya ha sido confirmada.',
     'mail_subject' => 'Confirma tu suscripción al boletín',
     'mail_greeting' => 'Hola desde :brand',
+    'mail_greeting_neutral' => 'Hola',
     'mail_list' => 'Confirma tu suscripción a :list.',
     'mail_intro' => 'Confirma que deseas recibir este boletín.',
     'mail_fallback' => 'Si el botón no funciona, copia esta URL en tu navegador:',

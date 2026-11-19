@@ -13,6 +13,7 @@ return [
     'already_confirmed_text' => 'This newsletter subscription has already been confirmed.',
     'mail_subject' => 'Please confirm your newsletter subscription',
     'mail_greeting' => 'Hello from :brand',
+    'mail_greeting_neutral' => 'Hello',
     'mail_list' => 'Please confirm your subscription to :list.',
     'mail_intro' => 'Please confirm that you would like to receive this newsletter.',
     'mail_fallback' => 'If the button does not work, copy this URL into your browser:',

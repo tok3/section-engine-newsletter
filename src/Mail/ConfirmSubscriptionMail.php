@@ -10,6 +10,7 @@ use Illuminate\Mail\Mailable;
 use Illuminate\Mail\SentMessage;
 use Tok3\SectionEngineAudience\Models\Subscription;
 use Tok3\SectionEngineAudience\Support\FormContext;
+use Tok3\SectionEngineAudience\Support\MailBranding;
 
 class ConfirmSubscriptionMail extends Mailable implements ShouldBeEncrypted
 {
@@ -26,12 +27,7 @@ class ConfirmSubscriptionMail extends Mailable implements ShouldBeEncrypted
         $locale = $this->locale ?? $subscription->source_locale;
         $subject = FormContext::localized($subscription->list->confirmation_subject, $locale, __('section-engine-audience::newsletter.mail_subject', [], $locale));
         $intro = FormContext::localized($subscription->list->confirmation_intro, $locale, __('section-engine-audience::newsletter.mail_intro', [], $locale));
-        $brandName = (string) (config('audience.mail.brand_name') ?: config('app.name'));
-        $logoUrl = config('audience.mail.logo_url');
-        $footerConfig = config('audience.mail.footer');
-        $footer = is_array($footerConfig)
-            ? FormContext::localized($footerConfig, $locale)
-            : (is_string($footerConfig) ? $footerConfig : null);
+        $branding = app(MailBranding::class)->forLocale($locale);
         $address = config('audience.from.address') ?: config('mail.from.address');
         $name = config('audience.from.name') ?: config('mail.from.name');
         $confirmationUrl = rtrim((string) config('app.url'), '/').route('section-engine-audience.confirm.show', [
@@ -40,18 +36,17 @@ class ConfirmSubscriptionMail extends Mailable implements ShouldBeEncrypted
         ], absolute: false);
 
         return $this->from($address, $name)->subject($subject)->markdown('section-engine-audience::mail.confirm', [
-            'brandName' => $brandName,
-            'logoUrl' => is_string($logoUrl) && $logoUrl !== '' ? $logoUrl : null,
             'listName' => $subscription->list->name,
             'intro' => $intro,
             'confirmationUrl' => $confirmationUrl,
-            'greeting' => __('section-engine-audience::newsletter.mail_greeting', ['brand' => $brandName], $locale),
+            'greeting' => $branding['audienceBrandName'] === null
+                ? __('section-engine-audience::newsletter.mail_greeting_neutral', [], $locale)
+                : __('section-engine-audience::newsletter.mail_greeting', ['brand' => $branding['audienceBrandName']], $locale),
             'listText' => __('section-engine-audience::newsletter.mail_list', ['list' => $subscription->list->name], $locale),
             'confirmLabel' => __('section-engine-audience::newsletter.confirm_button', [], $locale),
             'fallbackLabel' => __('section-engine-audience::newsletter.mail_fallback', [], $locale),
             'ignoreNotice' => __('section-engine-audience::newsletter.mail_ignore', [], $locale),
-            'footer' => $footer,
-        ]);
+        ] + $branding);
     }
 
     /** @param Factory|Mailer|null $mailer */

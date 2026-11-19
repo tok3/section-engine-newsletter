@@ -7,8 +7,9 @@ return [
     'queue' => null,
     'from' => ['address' => null, 'name' => null],
     'mail' => [
-        'brand_name' => config('app.name'),
+        'brand_name' => null,
         'logo_url' => null,
+        'accent_color' => null,
         'footer' => null,
     ],
     'confirmation_ttl_hours' => 48,

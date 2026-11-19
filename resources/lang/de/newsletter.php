@@ -13,6 +13,7 @@ return [
     'already_confirmed_text' => 'Diese Newsletter-Anmeldung wurde bereits bestätigt.',
     'mail_subject' => 'Bitte bestätige deine Newsletter-Anmeldung',
     'mail_greeting' => 'Hallo von :brand',
+    'mail_greeting_neutral' => 'Hallo',
     'mail_list' => 'Bitte bestätige deine Anmeldung für :list.',
     'mail_intro' => 'Bitte bestätige, dass du diesen Newsletter erhalten möchtest.',
     'mail_fallback' => 'Falls der Button nicht funktioniert, kopiere diese URL in deinen Browser:',

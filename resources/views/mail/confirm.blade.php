@@ -1,7 +1,5 @@
 <x-mail::message>
-@if($logoUrl)
-<img src="{{ $logoUrl }}" alt="{{ $brandName }}">
-@endif
+@include('section-engine-audience::mail.branding-header')
 
 # {{ $greeting }}
 
@@ -19,9 +17,5 @@
 
 {{ $ignoreNotice }}
 
-@if($footer)
----
-
-{{ $footer }}
-@endif
+@include('section-engine-audience::mail.branding-footer')
 </x-mail::message>

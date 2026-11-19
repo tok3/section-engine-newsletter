@@ -7,6 +7,7 @@ use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Tok3\SectionEngineAudience\Models\Delivery;
+use Tok3\SectionEngineAudience\Support\MailBranding;
 
 final class DeliverOfferMail extends Mailable
 {
@@ -22,11 +23,14 @@ final class DeliverOfferMail extends Mailable
 
     private string $subjectLine;
 
+    private string $audienceLocale;
+
     public function __construct(public readonly int $deliveryId, string $token)
     {
         $delivery = Delivery::query()->with('claim.offer')->findOrFail($deliveryId);
         $claim = $delivery->claim;
         $locale = $claim->locale;
+        $this->audienceLocale = $locale;
         $copy = is_array($claim->offer->copy[$locale] ?? null) ? $claim->offer->copy[$locale] : [];
         $this->offerTitle = $claim->offer_title_snapshot;
         $this->intro = (string) ($copy['delivery_intro'] ?? __('section-engine-audience::offers.delivery_intro', ['offer' => $this->offerTitle], $locale));
@@ -43,6 +47,9 @@ final class DeliverOfferMail extends Mailable
 
     public function content(): Content
     {
-        return new Content(markdown: 'section-engine-audience::mail.deliver-offer');
+        return new Content(
+            markdown: 'section-engine-audience::mail.deliver-offer',
+            with: app(MailBranding::class)->forLocale($this->audienceLocale),
+        );
     }
 }
