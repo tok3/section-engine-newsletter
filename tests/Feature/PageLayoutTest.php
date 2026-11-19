@@ -60,6 +60,8 @@ class PageLayoutTest extends TestCase
         $this->assertStringContainsString('--sea-color: currentColor', $styles);
         $this->assertStringContainsString('font-family: inherit', $styles);
         $this->assertDoesNotMatchRegularExpression('/#[0-9a-f]{3,8}\b/i', $styles);
+        $this->assertMatchesRegularExpression('/:where\(\\.sea-newsletter--page \\.sea-newsletter__button\)\s*\{[^}]*width:\s*fit-content/', $styles);
+        $this->assertDoesNotMatchRegularExpression('/:where\(\\.sea-newsletter__button\)\s*\{[^}]*width:\s*fit-content/', $styles);
     }
 
     public function test_success_state_has_a_heading_and_one_sentence_with_and_without_javascript(): void

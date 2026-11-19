@@ -11,6 +11,7 @@ use Tok3\SectionEngineAudience\Actions\Claims\RequestClaim;
 use Tok3\SectionEngineAudience\Data\OfferRequestData;
 use Tok3\SectionEngineAudience\Data\RequestProof;
 use Tok3\SectionEngineAudience\Enums\ClaimStatus;
+use Tok3\SectionEngineAudience\Enums\DeliveryStatus;
 use Tok3\SectionEngineAudience\Events\ClaimConfirmed;
 use Tok3\SectionEngineAudience\Events\ClaimRequested;
 use Tok3\SectionEngineAudience\Jobs\DeliverClaim;
@@ -68,10 +69,20 @@ class ClaimConfirmationTest extends TestCase
 
         $repeat = $this->post($url)
             ->assertOk()
-            ->assertSee('The access link was sent by email.')
+            ->assertSee('The access link will be sent by email.')
             ->assertSee('Request this offer again')
             ->assertSee('/angebot/repeat-offer', false)
             ->assertSee('class="sea-newsletter__button"', false);
+        $claim->delivery->update(['status' => DeliveryStatus::Succeeded]);
+        $this->post($url)
+            ->assertOk()
+            ->assertSee('The access link was sent by email.')
+            ->assertSee('Request this offer again');
+        $claim->delivery->update(['status' => DeliveryStatus::Failed]);
+        $this->post($url)
+            ->assertOk()
+            ->assertSee('The access link could not be sent. Please request the offer again.')
+            ->assertSee('Request this offer again');
         $this->assertPrivatePageHeaders($repeat);
         $this->assertDatabaseCount('section_engine_audience_access_grants', 1);
         $this->assertDatabaseCount('section_engine_audience_deliveries', 1);

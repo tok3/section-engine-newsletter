@@ -105,6 +105,8 @@
     padding: var(--sea-padding);
     text-align: center;
     text-decoration: none;
+}
+:where(.sea-newsletter--page .sea-newsletter__button) {
     width: fit-content;
 }
 :where(.sea-newsletter__button:hover) {

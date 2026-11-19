@@ -40,6 +40,9 @@ class ConfirmController
                 'includeStyles' => false, 'checkboxLabel' => __('section-engine-audience::newsletter.checkbox', [], $subscription->source_locale), 'feedback' => [],
             ])->render();
         }
+        if ($subscription->status === SubscriptionStatus::Confirmed) {
+            return $this->alreadyConfirmedPage($themePage, $subscription);
+        }
 
         $html = view('section-engine-audience::pages.confirm', [
             'subscription' => $subscription,
@@ -97,14 +100,7 @@ class ConfirmController
             }
 
             if ($alreadyConfirmed) {
-                return $this->resultPage(
-                    $themePage,
-                    __('section-engine-audience::newsletter.already_confirmed_title', [], $subscription->source_locale),
-                    __('section-engine-audience::newsletter.already_confirmed_text', [], $subscription->source_locale),
-                    $subscription->source_locale,
-                    returnUrl: url('/'),
-                    returnLabel: __('section-engine-audience::newsletter.return_to_site', [], $subscription->source_locale),
-                );
+                return $this->alreadyConfirmedPage($themePage, $subscription);
             }
 
             if ($sourceUrl = $safeSourceUrl->get($subscription->source_url)) {
@@ -120,6 +116,18 @@ class ConfirmController
                 $subscription->source_locale,
             );
         });
+    }
+
+    private function alreadyConfirmedPage(ThemePageResponse $themePage, Subscription $subscription): Response
+    {
+        return $this->resultPage(
+            $themePage,
+            __('section-engine-audience::newsletter.already_confirmed_title', [], $subscription->source_locale),
+            __('section-engine-audience::newsletter.already_confirmed_text', [], $subscription->source_locale),
+            $subscription->source_locale,
+            returnUrl: url('/'),
+            returnLabel: __('section-engine-audience::newsletter.return_to_site', [], $subscription->source_locale),
+        );
     }
 
     private function validToken(Subscription $subscription, string $token): bool

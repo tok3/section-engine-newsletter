@@ -240,6 +240,12 @@ class ConfirmationTest extends SubscribeTest
         $this->assertSame(SubscriptionStatus::Confirmed, $subscription->status);
         $this->assertSame('2001:db8::9', $subscription->confirmed_ip);
         $this->assertDatabaseHas('section_engine_audience_events', ['type' => 'confirmed', 'ip' => '2001:db8::9', 'user_agent' => 'Confirm browser']);
+        $this->get($url)
+            ->assertOk()
+            ->assertSee('Subscription already confirmed')
+            ->assertSee('Return to the site')
+            ->assertSee('href="http://localhost"', false)
+            ->assertDontSee('method="post"', false);
         $this->post($url)
             ->assertOk()
             ->assertSee('Subscription already confirmed')

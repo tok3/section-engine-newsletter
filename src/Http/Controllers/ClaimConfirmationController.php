@@ -8,6 +8,7 @@ use Tok3\SectionEngine\Support\ThemePageResponse;
 use Tok3\SectionEngineAudience\Actions\Claims\ConfirmClaim;
 use Tok3\SectionEngineAudience\Data\RequestProof;
 use Tok3\SectionEngineAudience\Enums\ClaimStatus;
+use Tok3\SectionEngineAudience\Enums\DeliveryStatus;
 use Tok3\SectionEngineAudience\Models\Claim;
 use Tok3\SectionEngineAudience\Support\AutomaticOfferPage;
 use Tok3\SectionEngineAudience\Support\ClaimVerifier;
@@ -90,6 +91,13 @@ final class ClaimConfirmationController
         $copy = is_array($claim->offer->copy[$claim->locale] ?? null) ? $claim->offer->copy[$claim->locale] : [];
         if ($outcome === 'confirmed' && filled($copy['result_text'] ?? null)) {
             $message = (string) $copy['result_text'];
+        }
+        if ($outcome === 'already_confirmed') {
+            $message .= ' '.match ($claim->delivery?->status) {
+                DeliveryStatus::Succeeded => __('section-engine-audience::offers.claim_access_sent', [], $claim->locale),
+                DeliveryStatus::Failed => __('section-engine-audience::offers.claim_access_failed', [], $claim->locale),
+                default => __('section-engine-audience::offers.claim_access_pending', [], $claim->locale),
+            };
         }
         $offerUrl = $outcome === 'already_confirmed'
             ? $this->automaticPage->availableUrl($claim->offer)
