@@ -3,12 +3,15 @@
 namespace Tok3\SectionEngineAudience\Tests\Feature;
 
 use Tok3\SectionEngineAudience\Mail\ConfirmClaimMail;
+use Tok3\SectionEngineAudience\Mail\ConfirmOfferTestRunMail;
 use Tok3\SectionEngineAudience\Mail\ConfirmSubscriptionMail;
 use Tok3\SectionEngineAudience\Mail\DeliverOfferMail;
-use Tok3\SectionEngineAudience\Mail\OfferPreviewMail;
+use Tok3\SectionEngineAudience\Mail\DeliverOfferTestRunMail;
 use Tok3\SectionEngineAudience\Models\Claim;
 use Tok3\SectionEngineAudience\Models\Delivery;
+use Tok3\SectionEngineAudience\Models\OfferTestRun;
 use Tok3\SectionEngineAudience\Models\Subscription;
+use Tok3\SectionEngineAudience\Support\OfferTestToken;
 use Tok3\SectionEngineAudience\Tests\TestCase;
 
 class MailBrandingTest extends TestCase
@@ -35,11 +38,24 @@ class MailBrandingTest extends TestCase
             'confirmation_expires_at' => now()->addHour(),
         ]);
         $delivery = Delivery::factory()->create(['claim_id' => $claim->id]);
+        $testVerifier = str_repeat('t', 64);
+        $testAccess = str_repeat('x', 64);
+        $testRun = OfferTestRun::query()->create([
+            'offer_id' => $claim->offer_id,
+            'recipient' => 'editor@example.org',
+            'locale' => 'en',
+            'confirmation_token_hash' => OfferTestToken::hashConfirmation($testVerifier),
+            'access_token_hash' => OfferTestToken::hashAccess($testAccess),
+            'confirmation_expires_at' => now()->addHour(),
+            'access_expires_at' => now()->addDay(),
+            'confirmed_at' => now(),
+        ]);
         $mails = [
             new ConfirmSubscriptionMail($subscription->id, $subscriptionToken, null, null),
             new ConfirmClaimMail($claim->id, $verifier, null, null),
             new DeliverOfferMail($delivery->id, str_repeat('a', 64)),
-            new OfferPreviewMail('Synthetic offer', 'en', 'https://example.test/synthetic'),
+            new ConfirmOfferTestRunMail($testRun->id, $testVerifier),
+            new DeliverOfferTestRunMail($testRun->id, $testAccess),
         ];
 
         foreach ($mails as $mail) {
@@ -69,7 +85,15 @@ class MailBrandingTest extends TestCase
             'audience.mail.footer' => null,
         ]);
 
-        $html = (new OfferPreviewMail('Synthetic offer', 'en', 'https://example.test/synthetic'))->render();
+        $claim = Claim::factory()->create(['locale' => 'en']);
+        $testRun = OfferTestRun::query()->create([
+            'offer_id' => $claim->offer_id,
+            'recipient' => 'editor@example.org',
+            'locale' => 'en',
+            'confirmation_token_hash' => OfferTestToken::hashConfirmation(str_repeat('t', 64)),
+            'confirmation_expires_at' => now()->addHour(),
+        ]);
+        $html = (new ConfirmOfferTestRunMail($testRun->id, str_repeat('t', 64)))->render();
 
         $this->assertStringNotContainsString('data-sea-audience-brand', $html);
     }

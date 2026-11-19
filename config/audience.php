@@ -32,7 +32,7 @@ return [
     'styles' => true,
     'validate_dns' => false,
     'rate_limits' => ['per_ip' => 10, 'per_email' => 3],
-    'prune' => ['pending_days' => 30, 'pending_claim_days' => 30, 'expired_access_days' => 30, 'unsubscribed_proof_years' => 3],
+    'prune' => ['pending_days' => 30, 'pending_claim_days' => 30, 'expired_access_days' => 30, 'expired_test_run_days' => 7, 'unsubscribed_proof_years' => 3],
     'views' => [
         'variants' => ['default' => 'section-engine-audience::form.default', 'compact' => 'section-engine-audience::form.compact'],
         'offer_variants' => ['default' => 'section-engine-audience::offer.default', 'compact' => 'section-engine-audience::offer.compact'],

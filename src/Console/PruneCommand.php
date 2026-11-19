@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\DB;
 use Tok3\SectionEngineAudience\Enums\ClaimStatus;
 use Tok3\SectionEngineAudience\Models\AccessGrant;
 use Tok3\SectionEngineAudience\Models\Claim;
+use Tok3\SectionEngineAudience\Models\OfferTestRun;
 use Tok3\SectionEngineAudience\Models\Subscription;
 
 class PruneCommand extends Command
@@ -33,6 +34,12 @@ class PruneCommand extends Command
                 ->whereIn('id', (clone $expiredGrants)->select('claim_id'))
                 ->update(['status' => ClaimStatus::Expired, 'expired_at' => now(), 'updated_at' => now()]);
             $expiredGrants->delete();
+
+            $testCutoff = now()->subDays((int) config('audience.prune.expired_test_run_days', 7));
+            OfferTestRun::query()
+                ->where('confirmation_expires_at', '<', $testCutoff)
+                ->where(fn ($query) => $query->whereNull('access_expires_at')->orWhere('access_expires_at', '<', $testCutoff))
+                ->delete();
 
             $old = Subscription::query()->where('status', 'unsubscribed')->where('unsubscribed_at', '<', now()->subYears(config('audience.prune.unsubscribed_proof_years')));
             DB::table('section_engine_audience_events')->whereIn('subscription_id', (clone $old)->select('id'))->update(['ip' => null, 'user_agent' => null]);

@@ -4,16 +4,13 @@ namespace Tok3\SectionEngineAudience\Tests\Feature;
 
 use Filament\Forms\Components\Placeholder;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Mail;
 use Livewire\Livewire;
 use Tok3\SectionEngineAudience\Enums\DeliveryType;
 use Tok3\SectionEngineAudience\Filament\Resources\Offers\Pages\EditOffer;
-use Tok3\SectionEngineAudience\Mail\OfferPreviewMail;
 use Tok3\SectionEngineAudience\Models\Claim;
 use Tok3\SectionEngineAudience\Models\Contact;
 use Tok3\SectionEngineAudience\Models\Offer;
 use Tok3\SectionEngineAudience\Services\ExternalUrlBuilder;
-use Tok3\SectionEngineAudience\Services\SendOfferTestMail;
 use Tok3\SectionEngineAudience\Tests\AdminTestCase;
 
 class ExternalPreviewTest extends AdminTestCase
@@ -40,23 +37,6 @@ class ExternalPreviewTest extends AdminTestCase
         $this->assertStringNotContainsString('real.person', $preview);
         $this->assertStringNotContainsString('real-contact-reference', $preview);
         $this->assertStringNotContainsString('real-claim-reference', $preview);
-    }
-
-    public function test_external_test_mail_uses_synthetic_preview_url(): void
-    {
-        Mail::fake();
-        config(['audience.allow_personal_data_in_urls' => true]);
-        $offer = $this->externalOffer();
-        Contact::factory()->create(['email' => 'stored.person@example.org']);
-
-        app(SendOfferTestMail::class)->handle($offer, 'editor@example.org', 'en');
-
-        Mail::assertSent(OfferPreviewMail::class, function (OfferPreviewMail $mail): bool {
-            $mail->assertTo('editor@example.org');
-
-            return str_contains($mail->syntheticAccessUrl, 'email=synthetic%40example.test')
-                && ! str_contains($mail->syntheticAccessUrl, 'stored.person');
-        });
     }
 
     public function test_synthetic_preview_remains_available_when_runtime_personal_data_is_disabled(): void

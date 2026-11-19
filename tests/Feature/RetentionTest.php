@@ -14,6 +14,8 @@ use Tok3\SectionEngineAudience\Events\SubscriptionUnsubscribed;
 use Tok3\SectionEngineAudience\Mail\ConfirmSubscriptionMail;
 use Tok3\SectionEngineAudience\Models\AccessGrant;
 use Tok3\SectionEngineAudience\Models\Claim;
+use Tok3\SectionEngineAudience\Models\Offer;
+use Tok3\SectionEngineAudience\Models\OfferTestRun;
 use Tok3\SectionEngineAudience\Models\Subscription;
 use Tok3\SectionEngineAudience\Models\SubscriptionEvent;
 
@@ -101,5 +103,29 @@ class RetentionTest extends SubscribeTest
         $events = collect(app(Schedule::class)->events())->filter(fn ($event) => str_contains($event->command ?? '', 'section-engine-audience:prune'));
         $this->assertCount(1, $events);
         $this->assertSame('0 0 * * *', $events->first()->expression);
+    }
+
+    public function test_prune_removes_only_test_runs_expired_beyond_the_retention_window(): void
+    {
+        $offer = Offer::factory()->withoutList()->create();
+        $old = OfferTestRun::query()->create([
+            'offer_id' => $offer->id,
+            'recipient' => 'old@example.org',
+            'locale' => 'en',
+            'confirmation_token_hash' => str_repeat('a', 64),
+            'confirmation_expires_at' => now()->subDays(8),
+        ]);
+        $fresh = OfferTestRun::query()->create([
+            'offer_id' => $offer->id,
+            'recipient' => 'fresh@example.org',
+            'locale' => 'en',
+            'confirmation_token_hash' => str_repeat('b', 64),
+            'confirmation_expires_at' => now()->subDays(6),
+        ]);
+
+        $this->artisan('section-engine-audience:prune')->assertSuccessful();
+
+        $this->assertNull($old->fresh());
+        $this->assertNotNull($fresh->fresh());
     }
 }

@@ -5,7 +5,6 @@ namespace Tok3\SectionEngineAudience\Tests\Feature;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\ToggleButtons;
 use Filament\Schemas\Components\Section;
-use Illuminate\Support\Facades\Mail;
 use Livewire\Livewire;
 use Tok3\SectionEngineAudience\Enums\ClaimStatus;
 use Tok3\SectionEngineAudience\Enums\ConsentMode;
@@ -18,12 +17,10 @@ use Tok3\SectionEngineAudience\Filament\Resources\Offers\Pages\CreateOffer;
 use Tok3\SectionEngineAudience\Filament\Resources\Offers\Pages\EditOffer;
 use Tok3\SectionEngineAudience\Filament\Resources\Offers\Pages\ListOffers;
 use Tok3\SectionEngineAudience\Filament\Widgets\AudienceOverview;
-use Tok3\SectionEngineAudience\Mail\OfferPreviewMail;
 use Tok3\SectionEngineAudience\Models\Claim;
 use Tok3\SectionEngineAudience\Models\Delivery;
 use Tok3\SectionEngineAudience\Models\NewsletterList;
 use Tok3\SectionEngineAudience\Models\Offer;
-use Tok3\SectionEngineAudience\Services\SendOfferTestMail;
 use Tok3\SectionEngineAudience\Tests\AdminTestCase;
 
 class OffersAdminTest extends AdminTestCase
@@ -153,20 +150,6 @@ class OffersAdminTest extends AdminTestCase
             ->assertFormFieldExists('copy.en.download_text')
             ->assertFormFieldExists('copy.en.download_button')
             ->assertFormFieldExists('copy.en.download_home');
-    }
-
-    public function test_test_mail_uses_synthetic_preview_data_and_the_requested_address(): void
-    {
-        Mail::fake();
-        $offer = Offer::factory()->create();
-
-        app(SendOfferTestMail::class)->handle($offer, 'editor@example.org', 'de');
-
-        Mail::assertSent(OfferPreviewMail::class, function (OfferPreviewMail $mail): bool {
-            $mail->assertTo('editor@example.org');
-
-            return $mail->offerTitle !== '' && $mail->audienceLocale === 'de' && $mail->syntheticAccessUrl === 'https://example.test/angebot/test-zugriff';
-        });
     }
 
     public function test_overview_separates_claim_states_and_groups_them_by_offer_list_source_and_page(): void

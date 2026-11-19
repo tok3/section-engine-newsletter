@@ -27,6 +27,7 @@ use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\HtmlString;
 use Illuminate\Validation\ValidationException;
 use Tok3\SectionEngine\Support\LiveTagUsageFinder;
@@ -42,7 +43,7 @@ use Tok3\SectionEngineAudience\Models\Offer;
 use Tok3\SectionEngineAudience\Services\DeriveOfferDraft;
 use Tok3\SectionEngineAudience\Services\ExternalMappingConfiguration;
 use Tok3\SectionEngineAudience\Services\ExternalUrlBuilder;
-use Tok3\SectionEngineAudience\Services\SendOfferTestMail;
+use Tok3\SectionEngineAudience\Services\StartOfferTestRun;
 use Tok3\SectionEngineAudience\Support\AutomaticOfferPage;
 use Tok3\SectionEngineAudience\Support\OfferPreviewRenderer;
 use Tok3\SectionEngineAudience\Support\OfferTextResolver;
@@ -201,12 +202,12 @@ class OfferResource extends AuthorizedResource
             ->key('test-section', isInheritable: false)
             ->schema([
                 SchemaActions::make([
-                    Action::make('send_test_mail')
+                    Action::make('send_test_run')
                         ->label(__('section-engine-audience::offers.test_to_me'))
                         ->action(function (Offer $record): void {
-                            $email = data_get(auth()->user(), 'email');
-                            abort_unless(is_string($email) && filter_var($email, FILTER_VALIDATE_EMAIL), 422);
-                            app(SendOfferTestMail::class)->handle($record, $email, app()->getLocale());
+                            $user = auth()->user();
+                            abort_unless($user instanceof Authenticatable, 403);
+                            app(StartOfferTestRun::class)->handle($record, $user, app()->getLocale());
                             Notification::make()->title(__('section-engine-audience::offers.test_sent'))->success()->send();
                         }),
                 ])->key('test-actions', isInheritable: false),
