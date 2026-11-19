@@ -68,27 +68,52 @@ class OfferEditorDetailTest extends AdminTestCase
     {
         Mail::fake();
         app()->setLocale('de');
-        $offer = Offer::factory()->withoutList()->draft()->create(['title' => 'Vorschau PDF']);
+        $offer = Offer::factory()->draft()->create(['title' => 'Vorschau PDF']);
         $copy = ['de' => [
             'intro' => 'Noch nicht gespeicherte Einleitung',
+            'cta' => 'PDF jetzt anfordern',
+            'consent_text' => 'Ich möchte das PDF und den Newsletter erhalten.',
             'confirmation_subject' => 'Vorschau jetzt bestätigen',
             'confirmation_intro' => 'Noch nicht gespeicherte Bestätigung',
             'delivery_subject' => 'Vorschau ist bereit',
             'delivery_intro' => 'Noch nicht gespeicherte Auslieferung',
             'download_text' => 'Noch nicht gespeicherter Dank',
+            'download_button' => 'Datei herunterladen',
+            'download_home' => 'Zur Startseite',
         ]];
 
         $previews = app(OfferPreviewRenderer::class)->render($offer, 'de', $copy);
 
         $this->assertStringContainsString('data-test-theme-layout', $previews['offer_page']);
+        $this->assertStringContainsString('<form', $previews['offer_page']);
+        $this->assertStringContainsString('name="email"', $previews['offer_page']);
+        $this->assertStringContainsString('type="checkbox"', $previews['offer_page']);
         $this->assertStringContainsString('Noch nicht gespeicherte Einleitung', $previews['offer_page']);
+        $this->assertStringContainsString('Ich möchte das PDF und den Newsletter erhalten.', $previews['offer_page']);
+        $this->assertStringContainsString('PDF jetzt anfordern', $previews['offer_page']);
         $this->assertStringContainsString('Vorschau jetzt bestätigen', $previews['confirmation_mail']);
         $this->assertStringContainsString('Noch nicht gespeicherte Bestätigung', $previews['confirmation_mail']);
+        $this->assertStringContainsString('https://example.test/audience/test-confirmation', $previews['confirmation_mail']);
         $this->assertStringContainsString('Vorschau ist bereit', $previews['delivery_mail']);
         $this->assertStringContainsString('Noch nicht gespeicherte Auslieferung', $previews['delivery_mail']);
+        $this->assertStringContainsString('https://example.test/audience/test-access', $previews['delivery_mail']);
         $this->assertStringContainsString('data-test-theme-layout', $previews['thank_you']);
         $this->assertStringContainsString('Noch nicht gespeicherter Dank', $previews['thank_you']);
+        $this->assertStringContainsString('Datei herunterladen', $previews['thank_you']);
+        $this->assertStringContainsString('Zur Startseite', $previews['thank_you']);
         Mail::assertNothingSent();
         Mail::assertNothingQueued();
+    }
+
+    public function test_preview_frame_has_a_consumer_independent_full_width_viewport(): void
+    {
+        $html = view('section-engine-audience::filament.offers.preview-frame', [
+            'title' => 'Angebotsseite',
+            'html' => '<form><input type="email"></form>',
+        ])->render();
+
+        $this->assertStringContainsString('data-sea-audience-preview-frame', $html);
+        $this->assertStringContainsString('width: 100%', $html);
+        $this->assertStringContainsString('min-height: 36rem', $html);
     }
 }
