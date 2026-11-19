@@ -25,6 +25,12 @@ final class AccessController
         $grant->forceFill(['last_accessed_at' => now()])->save();
 
         if ($grant->claim->offer->delivery_type === DeliveryType::PrivateFile) {
+            try {
+                $deliveries->driver(DeliveryType::PrivateFile)->response($grant);
+            } catch (ValidationException) {
+                abort(404);
+            }
+
             return $this->secure($this->downloadPage($grant, $token, $themePage));
         }
 

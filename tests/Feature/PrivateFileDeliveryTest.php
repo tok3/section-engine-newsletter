@@ -37,12 +37,17 @@ class PrivateFileDeliveryTest extends TestCase
         $this->assertNotSame('public', config('filesystems.disks.private.visibility'));
         $issued = app(FulfilClaim::class)->handle($claim->fresh());
 
-        $response = $this->get((string) $issued->url())->assertOk();
+        $landing = $this->get((string) $issued->url())
+            ->assertOk()
+            ->assertSee('data-test-theme-layout', false)
+            ->assertSee((string) $issued->url().'/download', false);
+        $response = $this->get((string) $issued->url().'/download')->assertOk();
 
         $this->assertSame('%PDF-private-body', $response->streamedContent());
         $this->assertStringContainsString('attachment', (string) $response->headers->get('Content-Disposition'));
         $this->assertStringContainsString('check.pdf', (string) $response->headers->get('Content-Disposition'));
         $this->assertSame('nosniff', $response->headers->get('X-Content-Type-Options'));
+        $this->assertSame('noindex, nofollow', $landing->headers->get('X-Robots-Tag'));
         $this->assertNull(config('filesystems.disks.private.url'));
     }
 
