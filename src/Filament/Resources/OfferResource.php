@@ -164,12 +164,12 @@ class OfferResource extends AuthorizedResource
             ->schema([
                 Toggle::make('automatic_page_enabled')->label(__('section-engine-audience::offers.automatic_page'))->default(true),
                 Toggle::make('exclude_from_search_engines')->label(__('section-engine-audience::offers.exclude_search'))->helperText(__('section-engine-audience::offers.exclude_search_help'))->default(false),
-                TextInput::make('default_source_tag')->maxLength(64),
-                TagsInput::make('allowed_source_values'),
                 TextInput::make('automatic_page_url')->label(__('section-engine-audience::offers.page_link'))
                     ->formatStateUsing(fn (?Offer $record): string => $record ? self::automaticPageUrl($record) : '—')
                     ->readOnly()->dehydrated(false)->copyable(),
                 Placeholder::make('snippet')->label(__('section-engine-audience::offers.leadmagnet_tag'))->content(fn (?Offer $record): string => $record ? '{{ leadmagnet:'.$record->key.' }}' : '—'),
+                TextInput::make('default_source_tag')->maxLength(64),
+                TagsInput::make('allowed_source_values'),
                 Placeholder::make('usage')->hiddenLabel()->content(fn (?Offer $record): HtmlString|string => $record ? self::usageHtml($record) : ''),
             ]);
 

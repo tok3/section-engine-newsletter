@@ -39,7 +39,15 @@ class OffersAdminTest extends AdminTestCase
                 && $component->getColumnSpan('default') === 'full')
             ->assertSchemaComponentExists('offer-primary-stack', null, fn ($component): bool => $component instanceof Group)
             ->assertSchemaComponentExists('offer-settings-stack', null, fn ($component): bool => $component instanceof Group)
-            ->assertSchemaComponentExists('publishing-section', null, fn ($component): bool => $component instanceof Section && ! $component->isCollapsed())
+            ->assertSchemaComponentExists('publishing-section', null, function ($component): bool {
+                if (! $component instanceof Section || $component->isCollapsed()) {
+                    return false;
+                }
+
+                $fields = collect($component->getChildComponents())->map(fn ($field): ?string => method_exists($field, 'getName') ? $field->getName() : null);
+
+                return $fields->search('automatic_page_url') < $fields->search('default_source_tag');
+            })
             ->assertFormFieldExists('active')
             ->assertFormFieldExists('list_id')
             ->assertFormFieldExists('automatic_page_url', fn ($field): bool => $field instanceof TextInput && $field->isCopyable());
