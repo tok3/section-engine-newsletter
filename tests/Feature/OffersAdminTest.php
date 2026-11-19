@@ -84,6 +84,14 @@ class OffersAdminTest extends AdminTestCase
     {
         app()->setLocale('de');
 
+        $emptyState = view('section-engine-audience::filament.offers.empty-state', [
+            'createUrl' => OfferResource::getUrl('create'),
+        ])->render();
+        $this->assertStringContainsString('data-sea-audience-empty-state', $emptyState);
+        $this->assertStringContainsString('data-sea-audience-empty-steps', $emptyState);
+        $this->assertSame(3, substr_count($emptyState, '<div data-sea-audience-empty-step>'));
+        $this->assertStringContainsString('grid-template-columns: repeat(3, minmax(0, 1fr))', $emptyState);
+
         Livewire::test(ListOffers::class)
             ->assertSee(__('section-engine-audience::offers.empty.heading'))
             ->assertSee(__('section-engine-audience::offers.empty.step_title'))

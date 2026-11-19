@@ -1,16 +1,63 @@
-<div class="space-y-6 text-center">
+<style>
+    [data-sea-audience-empty-state] {
+        display: grid;
+        gap: 1.5rem;
+        justify-items: center;
+        margin-inline: auto;
+        max-width: 64rem;
+        padding: 1.5rem;
+        text-align: center;
+        width: 100%;
+    }
+    [data-sea-audience-empty-state] h2,
+    [data-sea-audience-empty-state] p {
+        margin: 0;
+    }
+    [data-sea-audience-empty-state] h2 {
+        font-size: 1.25rem;
+        font-weight: 600;
+    }
+    [data-sea-audience-empty-state] p {
+        margin-top: .5rem;
+    }
+    [data-sea-audience-empty-steps] {
+        align-items: stretch;
+        display: grid;
+        gap: 1rem;
+        grid-auto-rows: 1fr;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        width: 100%;
+    }
+    [data-sea-audience-empty-step] {
+        align-items: center;
+        border: 1px solid currentColor;
+        border-color: color-mix(in srgb, currentColor 18%, transparent);
+        border-radius: .75rem;
+        display: flex;
+        justify-content: center;
+        min-height: 6.5rem;
+        padding: 1rem;
+    }
+    @media (max-width: 48rem) {
+        [data-sea-audience-empty-steps] {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+
+<div data-sea-audience-empty-state>
     <div>
-        <h2 class="text-xl font-semibold">{{ __('section-engine-audience::offers.empty.heading') }}</h2>
-        <p class="mt-2 text-sm text-gray-600 dark:text-gray-400">{{ __('section-engine-audience::offers.empty.description') }}</p>
+        <h2>{{ __('section-engine-audience::offers.empty.heading') }}</h2>
+        <p>{{ __('section-engine-audience::offers.empty.description') }}</p>
     </div>
-    <div class="grid gap-3 md:grid-cols-3">
-        <div class="rounded-xl border border-gray-200 p-4 dark:border-white/10">
+    <div data-sea-audience-empty-steps>
+        <div data-sea-audience-empty-step>
             <strong>{{ __('section-engine-audience::offers.empty.step_title') }}</strong>
         </div>
-        <div class="rounded-xl border border-gray-200 p-4 dark:border-white/10">
+        <div data-sea-audience-empty-step>
             <strong>{{ __('section-engine-audience::offers.empty.step_resource') }}</strong>
         </div>
-        <div class="rounded-xl border border-gray-200 p-4 dark:border-white/10">
+        <div data-sea-audience-empty-step>
             <strong>{{ __('section-engine-audience::offers.empty.step_publish') }}</strong>
         </div>
     </div>
