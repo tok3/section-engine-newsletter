@@ -8,6 +8,7 @@ use Filament\Forms\Components\Toggle;
 use Illuminate\Support\Facades\Mail;
 use Livewire\Livewire;
 use Tok3\SectionEngineAudience\Enums\ClaimStatus;
+use Tok3\SectionEngineAudience\Enums\DeliveryType;
 use Tok3\SectionEngineAudience\Filament\Resources\DeliveryResource;
 use Tok3\SectionEngineAudience\Filament\Resources\OfferResource;
 use Tok3\SectionEngineAudience\Filament\Resources\Offers\Pages\CreateOffer;
@@ -79,6 +80,29 @@ class OffersAdminTest extends AdminTestCase
             ->assertSee('http://localhost/angebot/ki/inventur')
             ->assertSee('{{ leadmagnet:inventur }}')
             ->assertSee(__('section-engine-audience::offers.no_embeds'));
+    }
+
+    public function test_saved_email_mappings_show_a_persistent_backend_warning_when_runtime_mapping_is_disabled(): void
+    {
+        config(['audience.allow_personal_data_in_urls' => false]);
+        $offers = Offer::factory()->count(2)->create([
+            'delivery_type' => DeliveryType::ExternalRedirect,
+            'delivery_config' => [
+                'url' => 'https://vendor.example/resource',
+                'mode' => 'parameterized',
+                'mappings' => [['parameter' => 'email', 'source' => 'email']],
+                'personal_data_acknowledged' => true,
+            ],
+        ]);
+        $warning = __('section-engine-audience::offers.personal_data_mapping_disabled_warning');
+
+        $list = Livewire::test(ListOffers::class);
+        $this->assertSame(2, substr_count($list->html(), $warning));
+
+        foreach ($offers as $offer) {
+            Livewire::test(EditOffer::class, ['record' => $offer->id])
+                ->assertSee($warning);
+        }
     }
 
     public function test_offer_form_exposes_localized_copy_for_every_configured_site_language(): void

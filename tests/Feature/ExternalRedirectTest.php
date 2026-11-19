@@ -106,4 +106,26 @@ class ExternalRedirectTest extends TestCase
 
         $this->assertNull($response->headers->get('Location'));
     }
+
+    public function test_disabling_personal_data_mapping_after_fulfilment_keeps_access_fail_closed(): void
+    {
+        Queue::fake();
+        config(['audience.allow_personal_data_in_urls' => true]);
+        $claim = Claim::factory()->create(['status' => ClaimStatus::Confirmed]);
+        $claim->offer->update([
+            'delivery_type' => DeliveryType::ExternalRedirect,
+            'delivery_config' => [
+                'url' => 'https://vendor.example/resource',
+                'mode' => 'parameterized',
+                'mappings' => [['parameter' => 'email', 'source' => 'email']],
+                'personal_data_acknowledged' => true,
+            ],
+        ]);
+        $issued = app(FulfilClaim::class)->handle($claim->fresh());
+
+        config(['audience.allow_personal_data_in_urls' => false]);
+        $response = $this->get((string) $issued->url())->assertNotFound();
+
+        $this->assertNull($response->headers->get('Location'));
+    }
 }

@@ -75,6 +75,10 @@ class OfferResource extends AuthorizedResource
             Section::make(__('section-engine-audience::offers.basics'))
                 ->key('basics-section', isInheritable: false)
                 ->schema([
+                    Placeholder::make('personal_data_mapping_disabled_warning')
+                        ->hiddenLabel()
+                        ->content(fn (): HtmlString => new HtmlString('<strong>'.e(__('section-engine-audience::offers.personal_data_mapping_disabled_warning')).'</strong>'))
+                        ->visible(fn (?Offer $record): bool => $record !== null && self::hasDisabledPersonalDataMapping($record)),
                     TextInput::make('title')->label(__('section-engine-audience::admin.name'))->required()->maxLength(255)->live(onBlur: true)
                         ->afterStateUpdated(fn (Set $set, ?string $state): mixed => $set('key', Str::slug((string) $state))),
                     TextInput::make('key')->label(__('section-engine-audience::admin.key'))->required()->maxLength(255)->regex('/\A[a-z0-9_-]+\z/')->unique(ignoreRecord: true)->live(onBlur: true),
@@ -198,6 +202,28 @@ class OfferResource extends AuthorizedResource
         );
     }
 
+    private static function hasDisabledPersonalDataMapping(Offer $offer): bool
+    {
+        if (config('audience.allow_personal_data_in_urls', false)) {
+            return false;
+        }
+
+        if ($offer->delivery_type !== DeliveryType::ExternalRedirect) {
+            return false;
+        }
+
+        $config = $offer->delivery_config;
+        if (($config['mode'] ?? null) !== ExternalRedirectMode::Parameterized->value) {
+            return false;
+        }
+
+        $mappings = $config['mappings'] ?? null;
+
+        return is_array($mappings) && collect($mappings)->contains(
+            fn ($mapping): bool => is_array($mapping) && ($mapping['source'] ?? null) === ExternalMappingSource::Email->value,
+        );
+    }
+
     private static function externalPreview(Get $get): string
     {
         $config = $get('delivery_config');
@@ -240,6 +266,13 @@ class OfferResource extends AuthorizedResource
             TextColumn::make('title')->label(__('section-engine-audience::admin.name'))->searchable(),
             TextColumn::make('list.name')->label(__('section-engine-audience::admin.list')),
             TextColumn::make('consent_mode')->label(__('section-engine-audience::offers.consent_mode'))->formatStateUsing(fn (ConsentMode $state): string => self::consentModeOptions()[$state->value]),
+            TextColumn::make('personal_data_mapping_warning')
+                ->label(__('section-engine-audience::offers.data_transfer'))
+                ->state(fn (Offer $record): ?string => self::hasDisabledPersonalDataMapping($record)
+                    ? __('section-engine-audience::offers.personal_data_mapping_disabled_warning')
+                    : null)
+                ->color('danger')
+                ->wrap(),
             TextColumn::make('automatic_page_url')->label(__('section-engine-audience::offers.page_link'))->state(fn (Offer $record): string => self::automaticPageUrl($record))->copyable(),
             TextColumn::make('snippet')->label(__('section-engine-audience::offers.leadmagnet_tag'))->state(fn (Offer $record): string => '{{ leadmagnet:'.$record->key.' }}')->copyable(),
         ])->recordActions([
