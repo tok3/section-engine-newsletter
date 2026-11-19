@@ -20,6 +20,7 @@ final readonly class UnsubscribeSyncInput
         public int $invalidRows,
         public int $blankRows,
         public ?string $previewToken = null,
+        public bool $highImpactConfirmed = false,
     ) {}
 
     public function fingerprint(): string
@@ -46,7 +47,7 @@ final readonly class UnsubscribeSyncInput
         return hash('sha256', $payload);
     }
 
-    public function withPreviewToken(string $token): self
+    public function withPreviewToken(string $token, bool $highImpactConfirmed = false): self
     {
         return new self(
             emails: $this->emails,
@@ -59,6 +60,7 @@ final readonly class UnsubscribeSyncInput
             invalidRows: $this->invalidRows,
             blankRows: $this->blankRows,
             previewToken: $token,
+            highImpactConfirmed: $highImpactConfirmed,
         );
     }
 }

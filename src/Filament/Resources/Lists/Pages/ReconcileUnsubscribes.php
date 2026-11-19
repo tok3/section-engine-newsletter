@@ -38,7 +38,7 @@ class ReconcileUnsubscribes extends Page
     /** @var array<string, mixed> */
     public ?array $data = [];
 
-    /** @var array<string, int|string>|null */
+    /** @var array<string, bool|int|string>|null */
     public ?array $preview = null;
 
     /** @var array<string, int>|null */
@@ -58,6 +58,7 @@ class ReconcileUnsubscribes extends Page
             'cutoff' => null,
             'source_note' => null,
             'confirmed' => false,
+            'high_impact_confirmed' => false,
         ]);
     }
 
@@ -103,6 +104,9 @@ class ReconcileUnsubscribes extends Page
             Toggle::make('confirmed')
                 ->label(__('section-engine-audience::sync.confirmation'))
                 ->visible(fn (): bool => $this->previewToken !== null),
+            Toggle::make('high_impact_confirmed')
+                ->label(__('section-engine-audience::sync.high_impact_confirmation'))
+                ->visible(fn (): bool => ($this->preview['requiresHighImpactConfirmation'] ?? false) === true),
         ])->statePath('data');
     }
 
@@ -114,6 +118,7 @@ class ReconcileUnsubscribes extends Page
         $this->previewToken = $preview->token;
         $this->result = null;
         $this->data['confirmed'] = false;
+        $this->data['high_impact_confirmed'] = false;
     }
 
     public function executeSync(ParseUnsubscribeInput $parser, ExecuteUnsubscribeSync $executor): void
@@ -123,8 +128,17 @@ class ReconcileUnsubscribes extends Page
                 'data.confirmed' => __('section-engine-audience::sync.confirmation_required'),
             ]);
         }
+        if (($this->preview['requiresHighImpactConfirmation'] ?? false) === true
+            && ($this->data['high_impact_confirmed'] ?? false) !== true) {
+            throw ValidationException::withMessages([
+                'data.high_impact_confirmed' => __('section-engine-audience::sync.errors.high_impact_confirmation'),
+            ]);
+        }
         $state = $this->form->getState();
-        $input = $this->inputFromState($parser, $state)->withPreviewToken((string) $this->previewToken);
+        $input = $this->inputFromState($parser, $state)->withPreviewToken(
+            (string) $this->previewToken,
+            (bool) ($state['high_impact_confirmed'] ?? false),
+        );
         $admin = auth()->user();
         abort_unless($admin instanceof Authenticatable, 403);
         $result = $executor->handle($this->list(), $input, $admin, RequestProof::fromRequest(request()));
@@ -142,14 +156,25 @@ class ReconcileUnsubscribes extends Page
         $mode = UnsubscribeSyncMode::from((string) $state['mode']);
         $cutoff = filled($state['cutoff'] ?? null) ? CarbonImmutable::parse((string) $state['cutoff']) : null;
 
-        return $parser->handle(
-            pastedAddresses: is_string($state['pasted_addresses'] ?? null) ? $state['pasted_addresses'] : null,
-            csv: $this->fileContent($state['csv_file'] ?? null),
-            emailColumn: is_string($state['email_column'] ?? null) ? $state['email_column'] : null,
-            mode: $mode,
-            cutoff: $cutoff,
-            sourceNote: (string) ($state['source_note'] ?? ''),
-        );
+        $csv = $this->fileContent($state['csv_file'] ?? null);
+        try {
+            return $parser->handle(
+                pastedAddresses: is_string($state['pasted_addresses'] ?? null) ? $state['pasted_addresses'] : null,
+                csv: $csv,
+                emailColumn: is_string($state['email_column'] ?? null) ? $state['email_column'] : null,
+                mode: $mode,
+                cutoff: $cutoff,
+                sourceNote: (string) ($state['source_note'] ?? ''),
+            );
+        } catch (ValidationException $exception) {
+            if (isset($exception->errors()['emails'])) {
+                throw ValidationException::withMessages([
+                    'data.'.($csv === null ? 'pasted_addresses' : 'csv_file') => $exception->errors()['emails'],
+                ]);
+            }
+
+            throw $exception;
+        }
     }
 
     /** @return array<string, string> */
@@ -182,6 +207,7 @@ class ReconcileUnsubscribes extends Page
         $this->previewToken = null;
         $this->result = null;
         $this->data['confirmed'] = false;
+        $this->data['high_impact_confirmed'] = false;
     }
 
     private function list(): NewsletterList

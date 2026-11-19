@@ -172,6 +172,40 @@ class UnsubscribeSyncExecutionTest extends AdminTestCase
         $this->assertDatabaseCount('section_engine_audience_events', 0);
     }
 
+    public function test_high_impact_mode_b_execution_requires_the_additional_confirmation(): void
+    {
+        $list = NewsletterList::factory()->create();
+        $kept = $this->subscription($list, 'keep@example.org', SubscriptionStatus::Confirmed, '2026-10-01 09:00:00');
+        $firstRemoval = $this->subscription($list, 'remove-one@example.org', SubscriptionStatus::Confirmed, '2026-10-01 09:00:00');
+        $secondRemoval = $this->subscription($list, 'remove-two@example.org', SubscriptionStatus::Confirmed, '2026-10-01 09:00:00');
+        $input = app(ParseUnsubscribeInput::class)->handle(
+            'keep@example.org',
+            null,
+            null,
+            UnsubscribeSyncMode::KeepSupplied,
+            CarbonImmutable::parse('2026-10-01 10:00:00'),
+            'High impact without confirmation',
+        );
+        $preview = app(PreviewUnsubscribeSync::class)->handle($list, $input);
+
+        try {
+            app(ExecuteUnsubscribeSync::class)->handle(
+                $list,
+                $input->withPreviewToken($preview->token),
+                auth()->user(),
+                new RequestProof(null, null),
+            );
+            $this->fail('High-impact mode B execution must require its own confirmation.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('high_impact_confirmation', $exception->errors());
+        }
+
+        $this->assertSame(SubscriptionStatus::Confirmed, $kept->fresh()->status);
+        $this->assertSame(SubscriptionStatus::Confirmed, $firstRemoval->fresh()->status);
+        $this->assertSame(SubscriptionStatus::Confirmed, $secondRemoval->fresh()->status);
+        $this->assertDatabaseCount('section_engine_audience_events', 0);
+    }
+
     public function test_execution_requires_an_unchanged_preview_token_and_confirmation_input(): void
     {
         $list = NewsletterList::factory()->create();

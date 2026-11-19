@@ -37,6 +37,11 @@ final readonly class ExecuteUnsubscribeSync
         }
 
         $preview = $this->previewer->handle($list, $input);
+        if ($preview->requiresHighImpactConfirmation && ! $input->highImpactConfirmed) {
+            throw ValidationException::withMessages([
+                'high_impact_confirmation' => __('section-engine-audience::sync.errors.high_impact_confirmation'),
+            ]);
+        }
         $inputHash = $input->fingerprint();
         $changed = DB::transaction(function () use ($list, $input, $inputHash, $admin, $proof): array {
             $subscriptions = $this->candidates->query($list, $input)->lockForUpdate()->get();

@@ -140,4 +140,24 @@ class UnsubscribeSyncCsvTest extends TestCase
             }
         }
     }
+
+    public function test_keep_supplied_mode_rejects_input_without_a_valid_address(): void
+    {
+        try {
+            app(ParseUnsubscribeInput::class)->handle(
+                pastedAddresses: "not-an-email\nstill-invalid",
+                csv: null,
+                emailColumn: null,
+                mode: UnsubscribeSyncMode::KeepSupplied,
+                cutoff: CarbonImmutable::parse('2026-11-01T00:00:00Z'),
+                sourceNote: 'Empty keep list',
+            );
+            $this->fail('Keep-supplied mode must never execute without one valid address.');
+        } catch (ValidationException $exception) {
+            $this->assertSame(
+                ['Keep-supplied mode requires at least one valid email address.'],
+                $exception->errors()['emails'] ?? [],
+            );
+        }
+    }
 }

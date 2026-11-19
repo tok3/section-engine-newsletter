@@ -24,6 +24,10 @@ final class PreviewUnsubscribeSync
             ->get();
         $knownEmails = $known->pluck('contact.email')->unique()->all();
         $candidateIds = $this->candidates->query($list, $input)->pluck('id')->map(fn ($id): int => (int) $id)->all();
+        $confirmedSubscriptions = $list->subscriptions()->where('status', SubscriptionStatus::Confirmed)->count();
+        $requiresHighImpactConfirmation = $input->mode === UnsubscribeSyncMode::KeepSupplied
+            && $confirmedSubscriptions > 0
+            && count($candidateIds) * 2 > $confirmedSubscriptions;
 
         if ($input->mode === UnsubscribeSyncMode::UnsubscribeSupplied) {
             $alreadyUnsubscribed = $known->where('status', SubscriptionStatus::Unsubscribed)->count();
@@ -50,6 +54,8 @@ final class PreviewUnsubscribeSync
             alreadyUnsubscribed: $alreadyUnsubscribed,
             notConfirmed: $notConfirmed,
             protectedAfterCutoff: $protectedAfterCutoff,
+            confirmedSubscriptions: $confirmedSubscriptions,
+            requiresHighImpactConfirmation: $requiresHighImpactConfirmation,
             token: $this->tokens->issue($list, $input, $candidateIds),
         );
     }

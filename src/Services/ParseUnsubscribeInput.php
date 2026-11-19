@@ -49,6 +49,9 @@ final class ParseUnsubscribeInput
             ? $this->csvValues((string) $csv, $emailColumn)
             : $this->pastedValues((string) $pastedAddresses);
         [$emails, $duplicateRows, $invalidRows] = $this->normalize($values);
+        if ($mode === UnsubscribeSyncMode::KeepSupplied && $emails === []) {
+            throw $this->invalid('emails', __('section-engine-audience::sync.errors.keep_requires_address'));
+        }
 
         return new UnsubscribeSyncInput(
             emails: $emails,

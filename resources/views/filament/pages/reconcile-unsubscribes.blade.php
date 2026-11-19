@@ -15,6 +15,11 @@
         @if ($preview)
             <section class="space-y-3 rounded-xl border border-gray-200 p-4 dark:border-gray-700" aria-live="polite">
                 <h2 class="text-lg font-semibold">{{ __('section-engine-audience::sync.preview_heading') }}</h2>
+                @if ($preview['requiresHighImpactConfirmation'])
+                    <div class="rounded-xl border border-danger-300 bg-danger-50 p-4 font-semibold text-danger-900 dark:border-danger-700 dark:bg-danger-950 dark:text-danger-100" role="alert">
+                        {{ __('section-engine-audience::sync.high_impact_warning', ['affected' => $preview['willUnsubscribe'], 'confirmed' => $preview['confirmedSubscriptions']]) }}
+                    </div>
+                @endif
                 <dl class="grid gap-2 sm:grid-cols-2">
                     @foreach (['inputRows', 'validAddresses', 'duplicateRows', 'invalidRows', 'blankRows', 'knownAddresses', 'unknownAddresses', 'willUnsubscribe', 'alreadyUnsubscribed', 'notConfirmed', 'protectedAfterCutoff'] as $key)
                         <div><dt class="font-medium">{{ __('section-engine-audience::sync.counts.'.$key) }}</dt><dd>{{ $preview[$key] }}</dd></div>

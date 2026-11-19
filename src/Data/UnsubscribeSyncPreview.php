@@ -16,10 +16,12 @@ final readonly class UnsubscribeSyncPreview
         public int $alreadyUnsubscribed,
         public int $notConfirmed,
         public int $protectedAfterCutoff,
+        public int $confirmedSubscriptions,
+        public bool $requiresHighImpactConfirmation,
         public string $token,
     ) {}
 
-    /** @return array<string, int|string> */
+    /** @return array<string, bool|int|string> */
     public function toArray(): array
     {
         return get_object_vars($this);

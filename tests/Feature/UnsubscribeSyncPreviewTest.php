@@ -84,6 +84,38 @@ class UnsubscribeSyncPreviewTest extends AdminTestCase
         $this->assertSame(SubscriptionStatus::Confirmed, $new->fresh()->status);
     }
 
+    public function test_mode_b_marks_only_impacts_over_half_of_confirmed_members_as_high_impact(): void
+    {
+        $list = NewsletterList::factory()->create();
+        $this->subscription($list, 'keep@example.org', SubscriptionStatus::Confirmed, '2026-10-01 09:00:00');
+        $this->subscription($list, 'remove-one@example.org', SubscriptionStatus::Confirmed, '2026-10-01 09:00:00');
+        $this->subscription($list, 'remove-two@example.org', SubscriptionStatus::Confirmed, '2026-10-01 09:00:00');
+        $parser = app(ParseUnsubscribeInput::class);
+        $previewer = app(PreviewUnsubscribeSync::class);
+
+        $highImpact = $previewer->handle($list, $parser->handle(
+            'keep@example.org',
+            null,
+            null,
+            UnsubscribeSyncMode::KeepSupplied,
+            CarbonImmutable::parse('2026-10-01 10:00:00'),
+            'High impact',
+        ));
+        $exactlyHalf = $previewer->handle($list, $parser->handle(
+            "keep@example.org\nremove-one@example.org",
+            null,
+            null,
+            UnsubscribeSyncMode::KeepSupplied,
+            CarbonImmutable::parse('2026-10-01 10:00:00'),
+            'Exactly half or less',
+        ));
+
+        $this->assertSame(3, $highImpact->toArray()['confirmedSubscriptions'] ?? null);
+        $this->assertSame(2, $highImpact->willUnsubscribe);
+        $this->assertTrue($highImpact->toArray()['requiresHighImpactConfirmation'] ?? false);
+        $this->assertFalse($exactlyHalf->toArray()['requiresHighImpactConfirmation'] ?? false);
+    }
+
     public function test_admin_page_requires_preview_and_explicit_confirmation_before_execution(): void
     {
         $list = NewsletterList::factory()->create();
@@ -149,6 +181,57 @@ class UnsubscribeSyncPreviewTest extends AdminTestCase
             ->call('previewSync')
             ->assertHasNoFormErrors()
             ->assertSet('preview.willUnsubscribe', 1);
+    }
+
+    public function test_high_impact_mode_b_preview_warns_and_requires_a_second_confirmation(): void
+    {
+        $list = NewsletterList::factory()->create();
+        $kept = $this->subscription($list, 'keep@example.org', SubscriptionStatus::Confirmed, '2026-10-01 09:00:00');
+        $firstRemoval = $this->subscription($list, 'remove-one@example.org', SubscriptionStatus::Confirmed, '2026-10-01 09:00:00');
+        $secondRemoval = $this->subscription($list, 'remove-two@example.org', SubscriptionStatus::Confirmed, '2026-10-01 09:00:00');
+
+        $page = Livewire::test(ReconcileUnsubscribes::class, ['record' => $list->id])
+            ->fillForm([
+                'mode' => UnsubscribeSyncMode::KeepSupplied->value,
+                'pasted_addresses' => 'keep@example.org',
+                'cutoff' => '2026-10-01 10:00:00',
+                'source_note' => 'High-impact reconciliation',
+            ])
+            ->call('previewSync')
+            ->assertSet('preview.requiresHighImpactConfirmation', true)
+            ->assertSee(__('section-engine-audience::sync.high_impact_warning', ['affected' => 2, 'confirmed' => 3]));
+
+        $page->fillForm(['confirmed' => true])
+            ->call('executeSync')
+            ->assertHasFormErrors(['high_impact_confirmed']);
+
+        $this->assertSame(SubscriptionStatus::Confirmed, $firstRemoval->fresh()->status);
+        $this->assertSame(SubscriptionStatus::Confirmed, $secondRemoval->fresh()->status);
+
+        $page->fillForm(['high_impact_confirmed' => true])
+            ->call('executeSync')
+            ->assertHasNoFormErrors()
+            ->assertSet('result.unsubscribed', 2);
+
+        $this->assertSame(SubscriptionStatus::Confirmed, $kept->fresh()->status);
+        $this->assertSame(SubscriptionStatus::Unsubscribed, $firstRemoval->fresh()->status);
+        $this->assertSame(SubscriptionStatus::Unsubscribed, $secondRemoval->fresh()->status);
+    }
+
+    public function test_mode_b_without_a_valid_address_marks_the_visible_source_field(): void
+    {
+        $list = NewsletterList::factory()->create();
+
+        Livewire::test(ReconcileUnsubscribes::class, ['record' => $list->id])
+            ->fillForm([
+                'mode' => UnsubscribeSyncMode::KeepSupplied->value,
+                'pasted_addresses' => 'not-an-email',
+                'cutoff' => '2026-10-01 10:00:00',
+                'source_note' => 'Invalid keep list',
+            ])
+            ->call('previewSync')
+            ->assertHasFormErrors(['pasted_addresses'])
+            ->assertSee(__('section-engine-audience::sync.errors.keep_requires_address'));
     }
 
     private function subscription(NewsletterList $list, string $email, SubscriptionStatus $status, ?string $confirmedAt = null): Subscription
