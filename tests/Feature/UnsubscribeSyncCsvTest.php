@@ -90,6 +90,34 @@ class UnsubscribeSyncCsvTest extends TestCase
             $this->fail('Structurally malformed CSV must stop reconciliation.');
         } catch (ValidationException $exception) {
             $this->assertArrayHasKey('csv', $exception->errors());
+            $this->assertSame(
+                [__('section-engine-audience::sync.errors.csv_unterminated')],
+                $exception->errors()['csv'],
+            );
+        }
+    }
+
+    public function test_parser_service_validation_messages_are_translated(): void
+    {
+        app()->setLocale('de');
+        $parser = app(ParseUnsubscribeInput::class);
+        $cases = [
+            ['source', 'source_choice', fn () => $parser->handle(null, null, null, UnsubscribeSyncMode::UnsubscribeSupplied, null, 'Quelle')],
+            ['source_note', 'source_note', fn () => $parser->handle('one@example.org', null, null, UnsubscribeSyncMode::UnsubscribeSupplied, null, '')],
+            ['cutoff', 'cutoff_required', fn () => $parser->handle('one@example.org', null, null, UnsubscribeSyncMode::KeepSupplied, null, 'Quelle')],
+            ['email_column', 'email_column', fn () => $parser->handle(null, "email\none@example.org\n", 'missing', UnsubscribeSyncMode::UnsubscribeSupplied, null, 'Quelle')],
+        ];
+
+        foreach ($cases as [$field, $translation, $invalid]) {
+            try {
+                $invalid();
+                $this->fail('Invalid reconciliation input must be rejected.');
+            } catch (ValidationException $exception) {
+                $this->assertSame(
+                    [__('section-engine-audience::sync.errors.'.$translation)],
+                    $exception->errors()[$field] ?? null,
+                );
+            }
         }
     }
 

@@ -32,7 +32,7 @@ final readonly class ExecuteUnsubscribeSync
         abort_unless($this->access->allows($admin), 403);
         if ($input->previewToken === null || ! $this->tokens->matchesScope($list, $input, $input->previewToken)) {
             throw ValidationException::withMessages([
-                'preview_token' => 'Preview the unchanged input before executing reconciliation.',
+                'preview_token' => __('section-engine-audience::sync.errors.preview_required'),
             ]);
         }
 
@@ -48,7 +48,7 @@ final readonly class ExecuteUnsubscribeSync
             $candidateIds = $subscriptions->pluck('id')->map(fn ($id): int => (int) $id)->all();
             if ($candidateIds !== [] && ! $this->tokens->matchesCandidates((string) $input->previewToken, $candidateIds)) {
                 throw ValidationException::withMessages([
-                    'preview_token' => 'The affected subscriptions changed. Calculate a new preview before executing reconciliation.',
+                    'preview_token' => __('section-engine-audience::sync.errors.preview_changed'),
                 ]);
             }
             $changed = [];

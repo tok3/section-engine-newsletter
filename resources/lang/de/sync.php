@@ -29,7 +29,17 @@ return [
     'execute_action' => 'Abmeldungen jetzt ausführen',
     'result' => ':count Abonnements wurden abgemeldet; :unknown unbekannte Adressen wurden ignoriert.',
     'errors' => [
+        'source_choice' => 'Füge entweder E-Mail-Adressen ein oder lade genau eine CSV-Datei hoch.',
+        'source_note' => 'Gib eine Quelle und Notiz mit höchstens 1.000 Zeichen an.',
+        'cutoff_required' => 'Wähle für „Nur diese behalten“ einen Stichtag.',
+        'csv_unreadable' => 'Die CSV-Datei konnte nicht gelesen werden.',
+        'email_column' => 'Wähle eine vorhandene E-Mail-Spalte aus der CSV-Datei.',
+        'csv_escape_marker' => 'Die CSV-Datei enthält eine ungültige Audience-Schutzmarkierung.',
+        'csv_malformed' => 'Die CSV-Datei enthält einen fehlerhaft gesetzten Anführungszeichen-Bereich.',
+        'csv_unterminated' => 'Die CSV-Datei enthält einen nicht geschlossenen Anführungszeichen-Bereich.',
         'keep_requires_address' => 'Für „Nur diese behalten“ ist mindestens eine gültige E-Mail-Adresse erforderlich.',
+        'preview_required' => 'Berechne zuerst eine neue Vorschau mit unveränderten Eingaben.',
+        'preview_changed' => 'Die betroffenen Abonnements haben sich geändert. Berechne und prüfe eine neue Vorschau.',
         'high_impact_confirmation' => 'Bestätige die Warnung zur hohen Auswirkung, bevor du die Abmeldungen ausführst.',
     ],
     'counts' => [

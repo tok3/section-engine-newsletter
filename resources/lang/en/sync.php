@@ -29,7 +29,17 @@ return [
     'execute_action' => 'Execute unsubscribes now',
     'result' => ':count subscriptions were unsubscribed; :unknown unknown addresses were ignored.',
     'errors' => [
+        'source_choice' => 'Either paste email addresses or upload exactly one CSV file.',
+        'source_note' => 'Provide a source and note of no more than 1,000 characters.',
+        'cutoff_required' => 'Choose a cut-off for keep-supplied mode.',
+        'csv_unreadable' => 'The CSV file could not be read.',
+        'email_column' => 'Choose an existing email column from the CSV file.',
+        'csv_escape_marker' => 'The CSV file contains an invalid Audience protection marker.',
+        'csv_malformed' => 'The CSV file contains a malformed quoted record.',
+        'csv_unterminated' => 'The CSV file contains an unterminated quoted record.',
         'keep_requires_address' => 'Keep-supplied mode requires at least one valid email address.',
+        'preview_required' => 'First calculate a new preview with unchanged input.',
+        'preview_changed' => 'The affected subscriptions changed. Calculate and review a new preview.',
         'high_impact_confirmation' => 'Confirm the high-impact warning before executing the unsubscribes.',
     ],
     'counts' => [

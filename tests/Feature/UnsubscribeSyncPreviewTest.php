@@ -160,6 +160,43 @@ class UnsubscribeSyncPreviewTest extends AdminTestCase
             ->assertFormFieldExists('email_column', fn ($field): bool => $field->getOptions() === ['Name' => 'Name', 'Email' => 'Email']);
     }
 
+    public function test_admin_page_maps_ambiguous_sources_to_both_visible_input_fields(): void
+    {
+        $list = NewsletterList::factory()->create();
+        Storage::fake('audience-temporary-uploads');
+        config(['livewire.temporary_file_upload.disk' => 'audience-temporary-uploads']);
+        $file = UploadedFile::fake()->createWithContent('mailer.csv', "email\none@example.org\n");
+
+        Livewire::test(ReconcileUnsubscribes::class, ['record' => $list->id])
+            ->fillForm([
+                'pasted_addresses' => 'two@example.org',
+                'csv_file' => $file,
+                'email_column' => 'email',
+                'source_note' => 'Doppelte Quelle',
+            ])
+            ->call('previewSync')
+            ->assertHasFormErrors(['pasted_addresses', 'csv_file'])
+            ->assertSee(__('section-engine-audience::sync.errors.source_choice'));
+    }
+
+    public function test_admin_page_maps_malformed_csv_to_the_upload_field(): void
+    {
+        $list = NewsletterList::factory()->create();
+        Storage::fake('audience-temporary-uploads');
+        config(['livewire.temporary_file_upload.disk' => 'audience-temporary-uploads']);
+        $file = UploadedFile::fake()->createWithContent('broken.csv', "email,note\none@example.org,\"unterminated\n");
+
+        Livewire::test(ReconcileUnsubscribes::class, ['record' => $list->id])
+            ->fillForm([
+                'csv_file' => $file,
+                'email_column' => 'email',
+                'source_note' => 'Kaputte CSV',
+            ])
+            ->call('previewSync')
+            ->assertHasFormErrors(['csv_file'])
+            ->assertSee(__('section-engine-audience::sync.errors.csv_unterminated'));
+    }
+
     public function test_editing_input_clears_stale_preview_and_allows_repreview_without_old_confirmation(): void
     {
         $list = NewsletterList::factory()->create();
@@ -232,6 +269,31 @@ class UnsubscribeSyncPreviewTest extends AdminTestCase
             ->call('previewSync')
             ->assertHasFormErrors(['pasted_addresses'])
             ->assertSee(__('section-engine-audience::sync.errors.keep_requires_address'));
+    }
+
+    public function test_admin_page_maps_a_stale_service_preview_to_the_confirmation_field(): void
+    {
+        $list = NewsletterList::factory()->create();
+        $this->subscription($list, 'approved@example.org', SubscriptionStatus::Confirmed, '2026-10-01 10:00:00');
+        $newTarget = $this->subscription($list, 'new@example.org', SubscriptionStatus::Pending);
+
+        $page = Livewire::test(ReconcileUnsubscribes::class, ['record' => $list->id])
+            ->fillForm([
+                'pasted_addresses' => "approved@example.org\nnew@example.org",
+                'source_note' => 'Veraltete Vorschau',
+            ])
+            ->call('previewSync')
+            ->assertSet('preview.willUnsubscribe', 1);
+
+        $newTarget->forceFill([
+            'status' => SubscriptionStatus::Confirmed,
+            'confirmed_at' => now(),
+        ])->save();
+
+        $page->fillForm(['confirmed' => true])
+            ->call('executeSync')
+            ->assertHasFormErrors(['confirmed'])
+            ->assertSee(__('section-engine-audience::sync.errors.preview_changed'));
     }
 
     private function subscription(NewsletterList $list, string $email, SubscriptionStatus $status, ?string $confirmedAt = null): Subscription

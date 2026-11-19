@@ -29,7 +29,17 @@ return [
     'execute_action' => 'Ejecutar las bajas ahora',
     'result' => 'Se dieron de baja :count suscripciones; se ignoraron :unknown direcciones desconocidas.',
     'errors' => [
+        'source_choice' => 'Pega direcciones de correo o sube exactamente un archivo CSV.',
+        'source_note' => 'Indica un origen y una nota de no más de 1.000 caracteres.',
+        'cutoff_required' => 'Elige una fecha límite para el modo «Conservar solo estas».',
+        'csv_unreadable' => 'No se pudo leer el archivo CSV.',
+        'email_column' => 'Elige una columna de correo existente del archivo CSV.',
+        'csv_escape_marker' => 'El archivo CSV contiene un marcador de protección de Audience no válido.',
+        'csv_malformed' => 'El archivo CSV contiene un registro entrecomillado no válido.',
+        'csv_unterminated' => 'El archivo CSV contiene un registro entrecomillado sin cerrar.',
         'keep_requires_address' => 'El modo «Conservar solo estas» requiere al menos una dirección de correo válida.',
+        'preview_required' => 'Calcula primero una vista previa nueva sin cambiar los datos.',
+        'preview_changed' => 'Las suscripciones afectadas han cambiado. Calcula y revisa una vista previa nueva.',
         'high_impact_confirmation' => 'Confirma la advertencia de alto impacto antes de ejecutar las bajas.',
     ],
     'counts' => [

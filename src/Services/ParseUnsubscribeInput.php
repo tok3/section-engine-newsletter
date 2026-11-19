@@ -36,13 +36,13 @@ final class ParseUnsubscribeInput
         $sourceNote = trim($sourceNote);
 
         if ($hasPaste === $hasCsv) {
-            throw $this->invalid('source', 'Choose either pasted addresses or one CSV file.');
+            throw $this->invalid('source', __('section-engine-audience::sync.errors.source_choice'));
         }
         if ($sourceNote === '' || mb_strlen($sourceNote) > 1000) {
-            throw $this->invalid('source_note', 'A source note is required.');
+            throw $this->invalid('source_note', __('section-engine-audience::sync.errors.source_note'));
         }
         if ($mode === UnsubscribeSyncMode::KeepSupplied && $cutoff === null) {
-            throw $this->invalid('cutoff', 'A cut-off is required for keep-supplied mode.');
+            throw $this->invalid('cutoff', __('section-engine-audience::sync.errors.cutoff_required'));
         }
 
         [$values, $inputRows, $blankRows] = $hasCsv
@@ -99,7 +99,7 @@ final class ParseUnsubscribeInput
         $this->assertValidCsvStructure($csv, $delimiter);
         $stream = fopen('php://temp', 'w+');
         if ($stream === false) {
-            throw $this->invalid('csv', 'The CSV input could not be read.');
+            throw $this->invalid('csv', __('section-engine-audience::sync.errors.csv_unreadable'));
         }
         fwrite($stream, $csv);
         rewind($stream);
@@ -110,7 +110,7 @@ final class ParseUnsubscribeInput
         if ($column === false) {
             fclose($stream);
 
-            throw $this->invalid('email_column', 'Choose an existing email column.');
+            throw $this->invalid('email_column', __('section-engine-audience::sync.errors.email_column'));
         }
 
         $values = [];
@@ -134,7 +134,7 @@ final class ParseUnsubscribeInput
                 if (! str_starts_with($value, "'") || preg_match('/^[=+\-@]/u', substr($value, 1)) !== 1) {
                     fclose($stream);
 
-                    throw $this->invalid('csv', 'The Audience email escape marker is invalid.');
+                    throw $this->invalid('csv', __('section-engine-audience::sync.errors.csv_escape_marker'));
                 }
                 $value = substr($value, 1);
             }
@@ -202,7 +202,7 @@ final class ParseUnsubscribeInput
                     continue;
                 }
 
-                throw $this->invalid('csv', 'The CSV contains a malformed quoted record.');
+                throw $this->invalid('csv', __('section-engine-audience::sync.errors.csv_malformed'));
             }
 
             if ($atFieldStart && $character === '"') {
@@ -217,13 +217,13 @@ final class ParseUnsubscribeInput
                 continue;
             }
             if ($character === '"') {
-                throw $this->invalid('csv', 'The CSV contains a malformed quoted record.');
+                throw $this->invalid('csv', __('section-engine-audience::sync.errors.csv_malformed'));
             }
             $atFieldStart = false;
         }
 
         if ($inQuotes) {
-            throw $this->invalid('csv', 'The CSV contains an unterminated quoted record.');
+            throw $this->invalid('csv', __('section-engine-audience::sync.errors.csv_unterminated'));
         }
     }
 

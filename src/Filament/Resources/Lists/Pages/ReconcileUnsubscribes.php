@@ -141,7 +141,11 @@ class ReconcileUnsubscribes extends Page
         );
         $admin = auth()->user();
         abort_unless($admin instanceof Authenticatable, 403);
-        $result = $executor->handle($this->list(), $input, $admin, RequestProof::fromRequest(request()));
+        try {
+            $result = $executor->handle($this->list(), $input, $admin, RequestProof::fromRequest(request()));
+        } catch (ValidationException $exception) {
+            throw $this->mapServiceErrors($exception, filled($state['csv_file'] ?? null));
+        }
         $this->result = $result->toArray();
     }
 
@@ -167,14 +171,32 @@ class ReconcileUnsubscribes extends Page
                 sourceNote: (string) ($state['source_note'] ?? ''),
             );
         } catch (ValidationException $exception) {
-            if (isset($exception->errors()['emails'])) {
-                throw ValidationException::withMessages([
-                    'data.'.($csv === null ? 'pasted_addresses' : 'csv_file') => $exception->errors()['emails'],
-                ]);
-            }
-
-            throw $exception;
+            throw $this->mapServiceErrors($exception, $csv !== null);
         }
+    }
+
+    private function mapServiceErrors(ValidationException $exception, bool $hasCsv): ValidationException
+    {
+        $mapped = [];
+        foreach ($exception->errors() as $field => $messages) {
+            $targets = match ($field) {
+                'source' => ['data.pasted_addresses', 'data.csv_file'],
+                'source_note' => ['data.source_note'],
+                'cutoff' => ['data.cutoff'],
+                'csv' => ['data.csv_file'],
+                'email_column' => ['data.email_column'],
+                'emails' => ['data.'.($hasCsv ? 'csv_file' : 'pasted_addresses')],
+                'preview_token' => ['data.confirmed'],
+                'high_impact_confirmation' => ['data.high_impact_confirmed'],
+                default => [$field],
+            };
+
+            foreach ($targets as $target) {
+                $mapped[$target] = array_merge($mapped[$target] ?? [], $messages);
+            }
+        }
+
+        return ValidationException::withMessages($mapped);
     }
 
     /** @return array<string, string> */
