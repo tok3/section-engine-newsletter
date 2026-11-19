@@ -1,6 +1,7 @@
 # Section Engine Audience – Product and Package Design (Revision 2)
 
 **Status:** Approved direction after senior review, 2026-11-18
+**Editor UX amendment:** Revision 2.1, approved with Tobias, 2026-11-19
 **Supersedes:** Draft of 2026-11-18 (Revision 1)
 **New package:** `tok3/section-engine-audience`
 **New namespace:** `Tok3\SectionEngineAudience`
@@ -316,11 +317,10 @@ admin user. Unknown addresses in the input are ignored and reported.
 
 ```text
 Kontakte & Angebote
-├── Übersicht
-├── Kontakte
-├── Listen          (each list has an "Angebote" section, export, Abmeldungen abgleichen)
 ├── Angebote        (all offers across lists)
-└── Auslieferungen
+├── Listen          (each list has an "Angebote" section, export, Abmeldungen abgleichen)
+├── Kontakte
+└── Standardtexte
 ```
 
 ### Offer workflow
@@ -347,6 +347,102 @@ Generated keys, clear file validation, preview and synthetic test for every
 destination, automatic appearance in the Plugin Tag picker, usage display from
 Core, impact warnings before destructive actions, JavaScript-free accessible forms
 and result pages, operator-first documentation.
+
+## Editor UX (Revision 2.1)
+
+This section supersedes the technical one-screen offer workflow above. The binding
+reference for structure, order, German labels and behaviour is
+`2026-11-19-audience-editor-ux-prototype.md`. The backend uses ordinary Filament
+components; public pages use the consumer's Section Engine theme.
+
+### Offer lifecycle
+
+- The editor-facing status is **Entwurf** or **Veröffentlicht**. New offers always
+  start as drafts; there is no editor-facing "Aktiv" switch.
+- A draft's automatic page returns 404. Its share link remains visible in the
+  backend, struck through and accompanied by an explanation that it is not yet
+  reachable.
+- **Veröffentlichen** exposes the automatic page. **Zurück in den Entwurf** blocks
+  new requests immediately, while access already granted remains reusable until
+  its original expiry.
+- Existing pre-live test offers may be migrated directly to the new status model;
+  no compatibility layer for the old editor is required.
+
+### Creating an offer
+
+The create screen contains exactly three decisions:
+
+1. **Titel**.
+2. **Was bekommen Besucher?** — either **PDF / Datei** with a private upload or
+   **Link (Seite oder Video)** with a URL.
+3. **Für welche Newsletter-Liste?** — one existing list or **Keine Liste – nur
+   Datei verschicken**.
+
+Saving creates a draft and opens its detail page. The application derives the key
+from the title, the delivery type from the selected resource (private file, internal
+same-domain page, or anonymous external HTTPS redirect), the consent mode from the
+list choice (`list_required` or `no_list`), and an access lifetime of seven days.
+These derived values are not asked on the create screen. The empty offer list
+explains title, resource and testing/publishing in three short steps and leads to
+**Erstes Angebot anlegen**.
+
+### Offer detail and preview
+
+The detail page has a wide preview area and a narrow action column, stacked on
+small screens. Preview tabs show **Angebotsseite**, **Bestätigungsmail**,
+**Auslieferungsmail** and **Dankeseite** through the real public/mail templates with
+the current offer texts, without sending mail.
+
+The action column contains, in this order:
+
+1. the share link, copyable only while published;
+2. **Testlauf an mich senden**, addressed to the authenticated backend user and
+   clearly marked as a test;
+3. publish/draft status actions and **+ Neue Folge aus diesem Angebot**;
+4. collapsed **Texte anpassen**, containing only optional per-offer overrides where
+   an empty value means the standard text;
+5. collapsed **Erweitert**, containing consent mode, lifetime, allowed `?quelle=`
+   values, search-engine exclusion, key and embed tag, and parameterized redirects
+   under the existing personal-data safeguards.
+
+A test run exercises the visitor flow but is isolated from production audience
+data: it creates no real list subscription, claim statistic, export row or delivery
+statistic. It may use synthetic/test records dedicated to that purpose. The preview
+and test paths must never expose a draft automatic page to anonymous visitors.
+
+### Standard texts
+
+**Standardtexte** is a first-class menu entry. German and English defaults cover
+the offer page, confirmation and delivery mails, sender/logo presentation and the
+download thank-you page. Defaults are neutral wherever possible (for example
+"E-Mail-Adresse eintragen", "Jetzt anfordern", "Download starten" and "Vielen
+Dank!"); where direct address cannot be avoided, German uses **du**. There is no
+Du/Sie switch.
+
+Editors set standard texts once and may override individual fields per offer.
+Empty offer fields resolve to the current standard text, including in all previews.
+The standard-text screen includes a live offer-page preview. Mail branding is
+optional and neutral when no logo or brand values are configured.
+
+### Public result and delivery pages
+
+All Audience pages — offer form, mailbox prompt, confirmation, already confirmed,
+result, expired access, unsubscribe and error — use the consumer theme with a
+centered, accessible layout and package-owned prefixed CSS requiring no consumer
+build. They work without JavaScript and retain the required noindex/no-store
+headers.
+
+Private-file access first shows a themed thank-you page with **Vielen Dank!**, a
+download button and **Zur Startseite**. The download begins without JavaScript and
+the page remains available. An already-confirmed result is not a dead end: it points
+to the delivery email and back to the automatic offer page where available,
+otherwise to the home page.
+
+Queued deliveries that remain pending beyond the documented threshold are visible
+as a backend warning. Installation documentation states that a queue worker must
+run, or that small sites may intentionally use `QUEUE_CONNECTION=sync`; cooldown
+behaviour is documented separately so operators can distinguish it from a stopped
+worker.
 
 ## Security and privacy
 
