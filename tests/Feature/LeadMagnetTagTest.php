@@ -32,16 +32,18 @@ class LeadMagnetTagTest extends AdminTestCase
     {
         $offer = Offer::factory()->withoutList()->create([
             'key' => 'safe-offer',
-            'copy' => ['de' => ['heading' => '<script>heading</script>', 'intro' => '<b>intro</b>', 'cta' => 'Jetzt öffnen']],
+            'title' => '<script>Offer title</script>',
+            'copy' => ['de' => ['heading' => 'Legacy heading', 'intro' => '<b>intro</b>', 'cta' => 'Jetzt öffnen']],
         ]);
         $page = new Page(['id' => 91, 'lang' => 'de']);
 
         $html = $this->render($offer, ['variant' => 'compact'], LiveTokenRenderContext::frontend('de', $page, 'https://example.org/article'));
 
         $this->assertStringContainsString('sea-audience-offer--compact', $html);
-        $this->assertStringContainsString('&lt;script&gt;heading', $html);
+        $this->assertStringContainsString('&lt;script&gt;Offer title', $html);
         $this->assertStringContainsString('&lt;b&gt;intro', $html);
-        $this->assertStringNotContainsString('<script>heading', $html);
+        $this->assertStringNotContainsString('<script>Offer title', $html);
+        $this->assertStringNotContainsString('Legacy heading', $html);
         preg_match('/name="context" value="([^"]+)"/', $html, $match);
         $context = json_decode(Crypt::decryptString(html_entity_decode($match[1])), true);
         $this->assertSame('safe-offer', $context['offer']);
