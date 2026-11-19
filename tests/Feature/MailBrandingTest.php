@@ -18,6 +18,7 @@ class MailBrandingTest extends TestCase
         config([
             'audience.mail.brand_name' => 'Audience Brand',
             'audience.mail.logo_url' => 'https://brand.example/audience.svg',
+            'audience.mail.logo_width' => 160,
             'audience.mail.accent_color' => '#336699',
             'audience.mail.footer' => ['en' => 'Shared audience footer'],
         ]);
@@ -45,6 +46,7 @@ class MailBrandingTest extends TestCase
             $html = $mail->locale('en')->render();
             $this->assertStringContainsString('data-sea-audience-brand', $html);
             $this->assertStringContainsString('https://brand.example/audience.svg', $html);
+            $this->assertStringContainsString('width="160"', $html);
             $this->assertStringContainsString('Audience Brand', $html);
             $this->assertStringContainsString('#336699', $html);
             $this->assertStringContainsString('Shared audience footer', $html);

@@ -4,11 +4,16 @@ namespace Tok3\SectionEngineAudience\Support;
 
 final class MailBranding
 {
-    /** @return array{audienceBrandName: ?string, audienceLogoUrl: ?string, audienceAccentColor: ?string, audienceFooter: ?string} */
+    /** @return array{audienceBrandName: ?string, audienceLogoUrl: ?string, audienceLogoWidth: ?int, audienceAccentColor: ?string, audienceFooter: ?string} */
     public function forLocale(string $locale): array
     {
         $brandName = $this->nonEmptyString(config('audience.mail.brand_name'));
         $logoUrl = $this->nonEmptyString(config('audience.mail.logo_url'));
+        $logoWidth = filter_var(
+            config('audience.mail.logo_width'),
+            FILTER_VALIDATE_INT,
+            ['options' => ['min_range' => 1, 'max_range' => 280]],
+        );
         $accentColor = $this->nonEmptyString(config('audience.mail.accent_color'));
         $footerConfig = config('audience.mail.footer');
         $footer = is_array($footerConfig)
@@ -22,6 +27,7 @@ final class MailBranding
         return [
             'audienceBrandName' => $brandName,
             'audienceLogoUrl' => $logoUrl,
+            'audienceLogoWidth' => $logoWidth === false ? null : $logoWidth,
             'audienceAccentColor' => $accentColor,
             'audienceFooter' => $footer,
         ];

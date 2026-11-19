@@ -1,4 +1,4 @@
-<x-section-engine-audience-mail-message :brand-name="$audienceBrandName" :logo-url="$audienceLogoUrl" :accent-color="$audienceAccentColor">
+<x-section-engine-audience-mail-message :brand-name="$audienceBrandName" :logo-url="$audienceLogoUrl" :logo-width="$audienceLogoWidth" :accent-color="$audienceAccentColor">
 # {{ $greeting }}
 
 {{ $listText }}

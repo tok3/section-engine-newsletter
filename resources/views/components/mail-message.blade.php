@@ -4,7 +4,7 @@
 @if($logoUrl || $brandName || $accentColor)
 <span data-sea-audience-brand style="display: inline-block;@if($accentColor) border-bottom: 4px solid {{ $accentColor }}; padding-bottom: 12px;@endif">
 @if($logoUrl)
-<img src="{{ $logoUrl }}" alt="{{ $brandName ?? config('app.name') }}" style="display: block; height: auto; max-height: 80px; max-width: 280px; width: auto;">
+<img src="{{ $logoUrl }}" alt="{{ $brandName ?? config('app.name') }}" @if($logoWidth) width="{{ $logoWidth }}" @endif style="display: block; height: auto; max-height: 80px; max-width: 100%; width: {{ $logoWidth ? $logoWidth.'px' : 'auto' }};">
 @else
 {{ $brandName ?? config('app.name') }}
 @endif

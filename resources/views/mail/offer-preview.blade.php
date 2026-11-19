@@ -1,4 +1,4 @@
-<x-section-engine-audience-mail-message :brand-name="$audienceBrandName" :logo-url="$audienceLogoUrl" :accent-color="$audienceAccentColor">
+<x-section-engine-audience-mail-message :brand-name="$audienceBrandName" :logo-url="$audienceLogoUrl" :logo-width="$audienceLogoWidth" :accent-color="$audienceAccentColor">
 # {{ __('section-engine-audience::offers.test_mail_heading', [], $audienceLocale) }}
 
 {{ __('section-engine-audience::offers.test_mail_text', ['offer' => $offerTitle], $audienceLocale) }}

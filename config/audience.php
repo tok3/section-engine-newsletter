@@ -9,6 +9,7 @@ return [
     'mail' => [
         'brand_name' => null,
         'logo_url' => null,
+        'logo_width' => null,
         'accent_color' => null,
         'footer' => null,
     ],

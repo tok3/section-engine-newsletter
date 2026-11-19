@@ -10,6 +10,7 @@ final class MailMessage extends Component
     public function __construct(
         public readonly ?string $brandName = null,
         public readonly ?string $logoUrl = null,
+        public readonly ?int $logoWidth = null,
         public readonly ?string $accentColor = null,
     ) {}
 

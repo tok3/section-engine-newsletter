@@ -87,6 +87,7 @@ In `config/audience.php`:
 'mail' => [
     'brand_name' => null,
     'logo_url' => null,
+    'logo_width' => null, // Darstellungsbreite in Pixeln, 1–280
     'accent_color' => null, // #RGB oder #RRGGBB
     'footer' => null, // String oder z. B. ['de' => '…', 'en' => '…']
 ],
@@ -95,7 +96,7 @@ In `config/audience.php`:
 'allow_personal_data_in_urls' => false,
 ```
 
-Alle Audience-Mails sind Laravel-Markdown-Mails und übernehmen das konfigurierte Laravel-Mail-Theme. `mail.brand_name` und `mail.logo_url` ergänzen optional einen gemeinsamen Markenkopf, `mail.accent_color` eine Akzentlinie als Hex-Farbe und `mail.footer` einen allgemeinen oder lokalisierten Footer. Bleiben die Werte leer, fügt Audience kein eigenes Branding hinzu. Für ein eigenes Mail-Theme können Laravels Mail-Views mit `php artisan vendor:publish --tag=laravel-mail` veröffentlicht und `mail.markdown.theme` beziehungsweise die Theme-CSS der Anwendung angepasst werden.
+Alle Audience-Mails sind Laravel-Markdown-Mails und übernehmen das konfigurierte Laravel-Mail-Theme. `mail.brand_name` und `mail.logo_url` ergänzen optional einen gemeinsamen Markenkopf; `mail.logo_width` legt dessen Darstellungsbreite zwischen 1 und 280 Pixeln fest. Für breite Wortmarken sind PNG- oder JPEG-Dateien mailclient-kompatibler als SVG. `mail.accent_color` ergänzt eine Akzentlinie als Hex-Farbe und `mail.footer` einen allgemeinen oder lokalisierten Footer. Bleiben die Werte leer, fügt Audience kein eigenes Branding hinzu. Für ein eigenes Mail-Theme können Laravels Mail-Views mit `php artisan vendor:publish --tag=laravel-mail` veröffentlicht und `mail.markdown.theme` beziehungsweise die Theme-CSS der Anwendung angepasst werden.
 
 > **Queue-Verbindungen brauchen einen laufenden Worker.** Sobald `audience.queue` beispielsweise auf `database` steht, muss für genau diese Anwendung und Verbindung dauerhaft ein Worker laufen (`php artisan queue:work database`). Sonst bleiben Bestätigungs- und Auslieferungsmails in `queued` liegen. Das Audience-Dashboard warnt standardmäßig nach fünf Minuten; `delivery_queue_warning_minutes` passt diese Schwelle an.
 
