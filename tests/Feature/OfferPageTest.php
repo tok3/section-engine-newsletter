@@ -86,4 +86,45 @@ class OfferPageTest extends TestCase
         $this->assertStringContainsString('private', (string) $result->headers->get('Cache-Control'));
         $this->assertStringContainsString('no-store', (string) $result->headers->get('Cache-Control'));
     }
+
+    public function test_automatic_offer_form_and_success_state_share_one_standalone_page_heading(): void
+    {
+        Queue::fake();
+        config(['audience.queue' => 'sync']);
+        $offer = Offer::factory()->withoutList()->create([
+            'key' => 'standalone-layout',
+            'consent_mode' => ConsentMode::NoList,
+            'copy' => ['en' => ['heading' => 'Download the guide']],
+        ]);
+
+        $page = $this->get('/downloads/standalone-layout')->assertOk();
+        $xpath = $this->xpath($page->getContent());
+        $container = '//*[contains(concat(" ", normalize-space(@class), " "), " sea-newsletter--page ")]';
+        $this->assertSame(1, $xpath->query($container)->length);
+        $this->assertSame(1, $xpath->query($container.'//form//h1')->length);
+        $this->assertSame('Download the guide', trim($xpath->query($container.'//form//h1')->item(0)?->textContent ?? ''));
+
+        preg_match('/name="context" value="([^"]+)"/', $page->getContent(), $match);
+        $this->travel(4)->seconds();
+        $redirect = $this->post('/audience/claim/'.$offer->key, [
+            '_token' => csrf_token(),
+            'email' => 'standalone@example.org',
+            'context' => html_entity_decode($match[1]),
+            'website' => '',
+        ])->assertRedirect();
+
+        $result = $this->get($redirect->headers->get('Location'))->assertOk();
+        $resultXpath = $this->xpath($result->getContent());
+        $this->assertSame(0, $resultXpath->query($container.'//form')->length);
+        $this->assertSame(1, $resultXpath->query($container.'//h1')->length);
+        $this->assertSame('Check your inbox', trim($resultXpath->query($container.'//h1')->item(0)?->textContent ?? ''));
+    }
+
+    private function xpath(string $html): \DOMXPath
+    {
+        $dom = new \DOMDocument;
+        @$dom->loadHTML('<?xml encoding="utf-8" ?>'.$html);
+
+        return new \DOMXPath($dom);
+    }
 }

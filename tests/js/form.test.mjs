@@ -86,6 +86,18 @@ test('success shows the title as a heading and the message as one sentence', asy
   assert.equal(notice.querySelector('p.sea-newsletter__text').textContent, 'Bitte bestätigen.');
   assert.equal(document.activeElement, notice);
 });
+test('standalone offer success replaces its form heading with one page heading', async () => {
+  const dom = new JSDOM('<div class="sea-newsletter sea-newsletter--page"><form data-sea-newsletter-form data-sea-audience-page action="/audience/claim/test"><h1 class="sea-newsletter__title">Old offer title</h1><input name="email"><button type="submit">Send</button><div data-sea-newsletter-status></div></form></div>', { url: 'http://localhost', runScripts: 'outside-only' });
+  dom.window.fetch = async () => ({ ok: true, json: async () => ({ title: 'Check your inbox', message: 'Please confirm the email.' }) });
+  dom.window.eval(source);
+  const form = dom.window.document.querySelector('form');
+  form.dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true }));
+  await settle();
+  assert.equal(dom.window.document.querySelector('form'), null);
+  assert.equal(dom.window.document.querySelectorAll('h1').length, 1);
+  assert.equal(dom.window.document.querySelector('h1').textContent, 'Check your inbox');
+  assert.equal(dom.window.document.body.textContent.includes('Old offer title'), false);
+});
 test('success highlights the submitted address as text and the change link brings the form back', async () => {
   const { document, submit } = setup(async () => ({ ok: true, json: async () => ({ status: 'success', title: 'Fast geschafft', message: 'Mail an <b>x</b>@example.org ist unterwegs.', email: '<b>x</b>@example.org', change: 'Andere Adresse eingeben' }) }));
   const { node } = submit(); await settle();

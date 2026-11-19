@@ -44,7 +44,7 @@
                 notice.setAttribute('tabindex', '-1');
                 notice.setAttribute('data-sea-newsletter-success', '');
                 if (result.title) {
-                    const title = document.createElement('h2');
+                    const title = document.createElement(form.hasAttribute('data-sea-audience-page') ? 'h1' : 'h2');
                     title.className = 'sea-newsletter__title';
                     title.textContent = result.title;
                     const text = document.createElement('p');

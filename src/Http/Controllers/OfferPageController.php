@@ -67,6 +67,7 @@ final class OfferPageController
             LiveTokenRenderContext::frontend($locale, url: $request->fullUrl()),
             'default',
             $sources->fromRequest($offer, $request),
+            true,
         );
         $private = $request->attributes->get(PrivateNewsletterFeedback::ATTRIBUTE) === true;
         $robots = $private || $offer->exclude_from_search_engines ? 'noindex, nofollow' : 'index, follow';

@@ -1,10 +1,14 @@
 @php($id = 'leadmagnet-'.$data['form_id'])
 @if($includeStyles)@include('section-engine-audience::form.styles')@endif
-<div class="sea-newsletter sea-newsletter--{{ $variant }} sea-audience-offer sea-audience-offer--{{ $variant }}" id="{{ $anchor }}" lang="{{ $data['locale'] }}">
+<div class="sea-newsletter sea-newsletter--{{ $variant }} sea-audience-offer sea-audience-offer--{{ $variant }}{{ $standalone ? ' sea-newsletter--page' : '' }}" id="{{ $anchor }}" lang="{{ $data['locale'] }}" aria-labelledby="{{ $id }}-title">
     @if($preview)<small class="sea-newsletter__preview sea-audience-offer__preview">{{ __('section-engine-audience::offers.preview', ['offer' => $offer->title], $data['locale']) }}</small>@endif
-    <h2 class="sea-newsletter__title sea-audience-offer__title">{{ $heading }}</h2>
-    <p class="sea-newsletter__text sea-audience-offer__intro">{{ $intro }}</p>
-    <form class="sea-newsletter__form sea-audience-offer__form" id="{{ $id }}" action="{{ route('section-engine-audience.claim.request', ['offer' => $offer->key]) }}" method="post" data-sea-newsletter-form data-sea-audience-form data-error-message="{{ __('section-engine-audience::newsletter.network_error', [], $data['locale']) }}">
+    <form class="sea-newsletter__form sea-audience-offer__form" id="{{ $id }}" action="{{ route('section-engine-audience.claim.request', ['offer' => $offer->key]) }}" method="post" data-sea-newsletter-form data-sea-audience-form @if($standalone) data-sea-audience-page @endif data-error-message="{{ __('section-engine-audience::newsletter.network_error', [], $data['locale']) }}">
+        @if($standalone)
+            <h1 class="sea-newsletter__title sea-audience-offer__title" id="{{ $id }}-title">{{ $heading }}</h1>
+        @else
+            <h2 class="sea-newsletter__title sea-audience-offer__title" id="{{ $id }}-title">{{ $heading }}</h2>
+        @endif
+        <p class="sea-newsletter__text sea-audience-offer__intro">{{ $intro }}</p>
         <input type="hidden" name="_token" value="{{ csrf_token() }}" @disabled($preview)>
         <input type="hidden" name="context" value="{{ $encryptedContext }}" @disabled($preview)>
         <div class="sea-newsletter__honeypot sea-audience-offer__honeypot" aria-hidden="true">

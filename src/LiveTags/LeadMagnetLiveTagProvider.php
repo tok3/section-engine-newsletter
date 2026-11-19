@@ -35,7 +35,7 @@ final class LeadMagnetLiveTagProvider implements LiveTagProvider
         return $this->renderOffer($offer, $context, $tag->option('variant', 'default'), $tag->option('source_tag'));
     }
 
-    public function renderOffer(Offer $offer, LiveTokenRenderContext $context, string $variant = 'default', ?string $sourceTag = null): string
+    public function renderOffer(Offer $offer, LiveTokenRenderContext $context, string $variant = 'default', ?string $sourceTag = null, bool $standalone = false): string
     {
         $variants = config('audience.views.offer_variants', [
             'default' => 'section-engine-audience::offer.default',
@@ -61,6 +61,7 @@ final class LeadMagnetLiveTagProvider implements LiveTagProvider
                 'message' => $feedback['message'],
                 'includeScript' => $includeScript,
                 'includeStyles' => $includeStyles,
+                'standalone' => $standalone,
             ])->render();
         }
 
@@ -76,6 +77,7 @@ final class LeadMagnetLiveTagProvider implements LiveTagProvider
             'variant' => $variant,
             'includeScript' => $includeScript,
             'includeStyles' => $includeStyles,
+            'standalone' => $standalone,
             'heading' => (string) ($copy['heading'] ?? __('section-engine-audience::offers.defaults.heading', [], $data['locale'])),
             'intro' => (string) ($copy['intro'] ?? __('section-engine-audience::offers.defaults.intro', [], $data['locale'])),
             'cta' => (string) ($copy['cta'] ?? __('section-engine-audience::offers.defaults.cta', [], $data['locale'])),

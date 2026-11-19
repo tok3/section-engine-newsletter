@@ -69,6 +69,17 @@ class OfferAccessibilityTest extends TestCase
         $this->assertStringNotContainsString('email=', $context['url']);
     }
 
+    public function test_embedded_offer_keeps_a_section_heading_without_standalone_page_spacing(): void
+    {
+        $html = $this->render(Offer::factory()->withoutList()->create());
+
+        $this->assertStringContainsString('<h2 class="sea-newsletter__title sea-audience-offer__title"', $html);
+        $dom = new \DOMDocument;
+        @$dom->loadHTML($html);
+        $xpath = new \DOMXPath($dom);
+        $this->assertSame(0, $xpath->query('//*[contains(concat(" ", normalize-space(@class), " "), " sea-audience-offer ") and contains(concat(" ", normalize-space(@class), " "), " sea-newsletter--page ")]')->length);
+    }
+
     private function render(Offer $offer, string $variant = 'default'): string
     {
         return app(LiveTagRegistry::class)->get('leadmagnet')->render(
