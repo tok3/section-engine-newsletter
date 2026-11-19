@@ -22,7 +22,8 @@ class OfferPageTest extends TestCase
         app()->setLocale('de');
         $listed = Offer::factory()->create([
             'key' => 'check',
-            'copy' => ['de' => ['heading' => 'Deutscher Check', 'intro' => 'Deutsche Einleitung']],
+            'title' => 'Deutscher Check',
+            'copy' => ['de' => ['heading' => 'Veraltete Überschrift', 'intro' => 'Deutsche Einleitung']],
         ]);
         $noList = Offer::factory()->withoutList()->create(['key' => 'free']);
 
@@ -94,8 +95,9 @@ class OfferPageTest extends TestCase
         config(['audience.queue' => 'sync']);
         $offer = Offer::factory()->withoutList()->create([
             'key' => 'standalone-layout',
+            'title' => 'Download the guide',
             'consent_mode' => ConsentMode::NoList,
-            'copy' => ['en' => ['heading' => 'Download the guide']],
+            'copy' => ['en' => ['heading' => 'Legacy heading']],
         ]);
 
         $page = $this->get('/downloads/standalone-layout')->assertOk();

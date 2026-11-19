@@ -8,6 +8,7 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Filament\Schemas\Components\Fieldset;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
@@ -133,32 +134,47 @@ class StandardTexts extends Page
         Notification::make()->title(__('section-engine-audience::standard-texts.saved'))->success()->send();
     }
 
-    /** @return array<int, TextInput|Textarea> */
+    /** @return array<int, Fieldset> */
     private function localeFields(string $locale): array
     {
-        $fields = [
+        $offerPage = [
             Textarea::make('offer_copy.'.$locale.'.intro')->label(__('section-engine-audience::offers.copy.intro')),
             TextInput::make('offer_copy.'.$locale.'.cta')->label(__('section-engine-audience::offers.copy.cta')),
+        ];
+        $emails = [
             TextInput::make('offer_copy.'.$locale.'.confirmation_subject')->label(__('section-engine-audience::offers.copy.confirmation_subject')),
             Textarea::make('offer_copy.'.$locale.'.confirmation_intro')->label(__('section-engine-audience::offers.copy.confirmation_intro')),
+            Textarea::make('offer_copy.'.$locale.'.result_text')->label(__('section-engine-audience::offers.copy.result_text')),
             TextInput::make('offer_copy.'.$locale.'.delivery_subject')->label(__('section-engine-audience::offers.copy.delivery_subject')),
             Textarea::make('offer_copy.'.$locale.'.delivery_intro')->label(__('section-engine-audience::offers.copy.delivery_intro')),
             TextInput::make('offer_copy.'.$locale.'.button_text')->label(__('section-engine-audience::offers.copy.button_text')),
+            TextInput::make('mail_footer.'.$locale)->label(__('section-engine-audience::standard-texts.footer')),
+        ];
+        $download = [
             TextInput::make('offer_copy.'.$locale.'.download_title')->label(__('section-engine-audience::offers.copy.download_title')),
             Textarea::make('offer_copy.'.$locale.'.download_text')->label(__('section-engine-audience::offers.copy.download_text')),
             TextInput::make('offer_copy.'.$locale.'.download_button')->label(__('section-engine-audience::offers.copy.download_button')),
             TextInput::make('offer_copy.'.$locale.'.download_home')->label(__('section-engine-audience::offers.copy.download_home')),
-            TextInput::make('mail_footer.'.$locale)->label(__('section-engine-audience::standard-texts.footer')),
         ];
 
-        foreach ($fields as $field) {
+        foreach ([...$offerPage, ...$emails, ...$download] as $field) {
             if (str_starts_with($field->getName(), 'offer_copy.')) {
                 $field->placeholder(__('section-engine-audience::offers.defaults.'.str($field->getName())->afterLast('.'), [], $locale));
             }
             $field->live(onBlur: true);
         }
 
-        return $fields;
+        return [
+            Fieldset::make(__('section-engine-audience::standard-texts.offer_page'))
+                ->key('standard-offer-page-'.$locale, isInheritable: false)
+                ->schema($offerPage)->columns(1),
+            Fieldset::make(__('section-engine-audience::standard-texts.emails'))
+                ->key('standard-emails-'.$locale, isInheritable: false)
+                ->schema($emails)->columns(1),
+            Fieldset::make(__('section-engine-audience::standard-texts.download'))
+                ->key('standard-download-'.$locale, isInheritable: false)
+                ->schema($download)->columns(1),
+        ];
     }
 
     private function previewHtml(Get $get): string

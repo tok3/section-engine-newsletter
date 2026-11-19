@@ -353,7 +353,6 @@ class OfferResource extends AuthorizedResource
     private static function localeCopyFields(string $locale): array
     {
         $fields = [
-            TextInput::make('copy.'.$locale.'.heading')->label(__('section-engine-audience::offers.copy.heading')),
             Textarea::make('copy.'.$locale.'.intro')->label(__('section-engine-audience::offers.copy.intro')),
             TextInput::make('copy.'.$locale.'.cta')->label(__('section-engine-audience::offers.copy.cta')),
             Textarea::make('copy.'.$locale.'.consent_text')->label(__('section-engine-audience::offers.copy.consent_text')),

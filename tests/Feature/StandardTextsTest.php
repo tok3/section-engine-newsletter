@@ -3,6 +3,7 @@
 namespace Tok3\SectionEngineAudience\Tests\Feature;
 
 use Filament\Facades\Filament;
+use Filament\Schemas\Components\Fieldset;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
@@ -34,7 +35,7 @@ class StandardTextsTest extends AdminTestCase
         ]);
         $offer = Offer::factory()->create([
             'title' => 'KI-Inventur',
-            'copy' => ['de' => ['cta' => 'Check anfordern', 'intro' => '']],
+            'copy' => ['de' => ['heading' => 'Nicht verwenden', 'cta' => 'Check anfordern', 'intro' => '']],
         ]);
 
         $copy = app(OfferTextResolver::class)->forOffer($offer, 'de');
@@ -53,7 +54,11 @@ class StandardTextsTest extends AdminTestCase
         $this->assertTrue(StandardTexts::canAccess());
 
         Livewire::test(StandardTexts::class)
+            ->assertSchemaComponentExists('standard-offer-page-de', null, fn ($component): bool => $component instanceof Fieldset)
+            ->assertSchemaComponentExists('standard-emails-de', null, fn ($component): bool => $component instanceof Fieldset)
+            ->assertSchemaComponentExists('standard-download-de', null, fn ($component): bool => $component instanceof Fieldset)
             ->assertFormFieldExists('offer_copy.de.intro')
+            ->assertFormFieldExists('offer_copy.de.result_text')
             ->assertFormFieldExists('offer_copy.de.confirmation_subject')
             ->assertFormFieldExists('offer_copy.en.delivery_intro')
             ->assertFormFieldExists('mail_logo_path')

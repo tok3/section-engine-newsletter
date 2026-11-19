@@ -24,12 +24,15 @@ final class OfferTextResolver
             }
         }
 
-        return collect($resolved)
+        $resolved = collect($resolved)
             ->map(fn (string $value): string => strtr($value, [
                 '{Titel}' => $offer->title,
                 '{Title}' => $offer->title,
             ]))
             ->all();
+        $resolved['heading'] = $offer->title;
+
+        return $resolved;
     }
 
     /** @return array<string, string> */
