@@ -3,6 +3,7 @@
 namespace Tok3\SectionEngineAudience\Tests\Feature;
 
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tok3\SectionEngineAudience\Actions\Claims\FulfilClaim;
 use Tok3\SectionEngineAudience\Enums\ClaimStatus;
@@ -112,6 +113,56 @@ class AccessLinkTest extends TestCase
         $claim->offer->delete();
 
         $this->get((string) $issued->url())->assertRedirect('/promised-resource');
+    }
+
+    public function test_private_file_access_shows_a_themed_download_page_then_serves_identical_reusable_bytes(): void
+    {
+        Queue::fake();
+        config([
+            'audience.private_disk' => 'private',
+            'filesystems.disks.private' => ['driver' => 'local', 'root' => storage_path('audience-tests')],
+        ]);
+        Storage::fake('private');
+        $bytes = "%PDF-1.4\n% Audience test\n%%EOF\n";
+        Storage::disk('private')->put('offers/guide.pdf', $bytes);
+        $claim = Claim::factory()->create(['status' => ClaimStatus::Confirmed, 'locale' => 'en']);
+        $claim->offer->update([
+            'delivery_type' => DeliveryType::PrivateFile,
+            'delivery_config' => ['disk' => 'private', 'path' => 'offers/guide.pdf'],
+            'copy' => ['en' => [
+                'download_title' => 'Your guide is ready',
+                'download_text' => 'Thank you. Your download starts now.',
+                'download_button' => 'Download the guide',
+                'download_home' => 'Back home',
+            ]],
+        ]);
+        $issued = app(FulfilClaim::class)->handle($claim->fresh());
+        $accessUrl = (string) $issued->url();
+        $downloadUrl = $accessUrl.'/download';
+
+        $page = $this->get($accessUrl)
+            ->assertOk()
+            ->assertSee('data-test-theme-layout', false)
+            ->assertSee('<meta name="robots" content="noindex, nofollow">', false)
+            ->assertSee('http-equiv="refresh"', false)
+            ->assertSee('url='.$downloadUrl, false)
+            ->assertSee('Your guide is ready')
+            ->assertSee('Thank you. Your download starts now.')
+            ->assertSee('href="'.$downloadUrl.'"', false)
+            ->assertSee('Download the guide')
+            ->assertSee('href="http://localhost"', false)
+            ->assertSee('Back home');
+        $this->assertPrivateAccessHeaders($page);
+
+        foreach (range(1, 2) as $_) {
+            $download = $this->get($downloadUrl)
+                ->assertOk()
+                ->assertHeader('Content-Type', 'application/pdf')
+                ->assertHeader('Content-Length', (string) strlen($bytes));
+            $this->assertStringContainsString('attachment', (string) $download->headers->get('Content-Disposition'));
+            $this->assertSame($bytes, $download->streamedContent());
+            $this->assertPrivateAccessHeaders($download);
+        }
     }
 
     private function assertPrivateAccessHeaders($response): void

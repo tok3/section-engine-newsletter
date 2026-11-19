@@ -25,6 +25,7 @@ Route::middleware('web')
 Route::middleware('web')->prefix(trim(config('audience.route_prefix', 'audience'), '/'))->name('section-engine-audience.')->group(function (): void {
     Route::get('lists/{list}/export', ListExportController::class)->name('list-export');
     Route::get('access/{token}', AccessController::class)->name('access');
+    Route::get('access/{token}/download', [AccessController::class, 'download'])->name('access.download');
     Route::post('claim/{offer}', ClaimRequestController::class)->name('claim.request');
     Route::get('claim-confirm/{claim}/{verifier}', [ClaimConfirmationController::class, 'show'])->name('claim.confirm.show');
     Route::post('claim-confirm/{claim}/{verifier}', [ClaimConfirmationController::class, 'confirm'])->name('claim.confirm');

@@ -123,7 +123,11 @@ class OffersAdminTest extends AdminTestCase
             ->assertFormFieldExists('copy.de.delivery_subject')
             ->assertFormFieldExists('copy.en.heading')
             ->assertFormFieldExists('copy.en.delivery_intro')
-            ->assertFormFieldExists('copy.en.button_text');
+            ->assertFormFieldExists('copy.en.button_text')
+            ->assertFormFieldExists('copy.en.download_title')
+            ->assertFormFieldExists('copy.en.download_text')
+            ->assertFormFieldExists('copy.en.download_button')
+            ->assertFormFieldExists('copy.en.download_home');
     }
 
     public function test_test_mail_uses_synthetic_preview_data_and_the_requested_address(): void

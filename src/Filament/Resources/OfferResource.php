@@ -186,6 +186,10 @@ class OfferResource extends AuthorizedResource
             TextInput::make('copy.'.$locale.'.delivery_subject')->label(__('section-engine-audience::offers.copy.delivery_subject'))->default(fn (string $operation): ?string => $operation === 'create' ? __('section-engine-audience::offers.defaults.delivery_subject', [], $locale) : null),
             Textarea::make('copy.'.$locale.'.delivery_intro')->label(__('section-engine-audience::offers.copy.delivery_intro')),
             TextInput::make('copy.'.$locale.'.button_text')->label(__('section-engine-audience::offers.copy.button_text'))->default(fn (string $operation): ?string => $operation === 'create' ? __('section-engine-audience::offers.defaults.button_text', [], $locale) : null),
+            TextInput::make('copy.'.$locale.'.download_title')->label(__('section-engine-audience::offers.copy.download_title'))->default(fn (string $operation): ?string => $operation === 'create' ? __('section-engine-audience::offers.defaults.download_title', [], $locale) : null),
+            Textarea::make('copy.'.$locale.'.download_text')->label(__('section-engine-audience::offers.copy.download_text'))->default(fn (string $operation): ?string => $operation === 'create' ? __('section-engine-audience::offers.defaults.download_text', [], $locale) : null),
+            TextInput::make('copy.'.$locale.'.download_button')->label(__('section-engine-audience::offers.copy.download_button'))->default(fn (string $operation): ?string => $operation === 'create' ? __('section-engine-audience::offers.defaults.download_button', [], $locale) : null),
+            TextInput::make('copy.'.$locale.'.download_home')->label(__('section-engine-audience::offers.copy.download_home'))->default(fn (string $operation): ?string => $operation === 'create' ? __('section-engine-audience::offers.defaults.download_home', [], $locale) : null),
         ];
     }
 
