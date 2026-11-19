@@ -24,6 +24,9 @@ class PackageIdentityTest extends TestCase
         $this->assertArrayHasKey('filament/filament', $composer['require']);
         $this->assertArrayNotHasKey('tok3/section-engine-editorial', $composer['require']);
         $this->assertStringNotContainsString('SectionEngineEditorial', $runtimeSource);
+        foreach (['Camindu', 'KI-Inventur', 'ki-im-unternehmen'] as $consumerTerm) {
+            $this->assertStringNotContainsStringIgnoringCase($consumerTerm, $runtimeSource);
+        }
         $this->assertStringNotContainsString('section-engine-editorial', (string) file_get_contents($root.'/testbench.yaml'));
         $this->assertDoesNotMatchRegularExpression('/\b(?:npm|node|vite)\b/i', $composerScripts);
         $this->assertStringContainsString('kein npm- oder Build-Schritt', (string) file_get_contents($root.'/README.md'));
