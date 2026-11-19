@@ -1,0 +1,27 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('section_engine_audience_settings', function (Blueprint $table): void {
+            $table->unsignedTinyInteger('id')->primary();
+            $table->json('offer_copy')->nullable();
+            $table->string('mail_brand_name')->nullable();
+            $table->string('mail_logo_path')->nullable();
+            $table->unsignedSmallInteger('mail_logo_width')->nullable();
+            $table->string('mail_accent_color', 7)->nullable();
+            $table->json('mail_footer')->nullable();
+            $table->timestamps();
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('section_engine_audience_settings');
+    }
+};

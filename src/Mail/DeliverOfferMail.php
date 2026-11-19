@@ -8,6 +8,7 @@ use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Tok3\SectionEngineAudience\Models\Delivery;
 use Tok3\SectionEngineAudience\Support\MailBranding;
+use Tok3\SectionEngineAudience\Support\OfferTextResolver;
 
 final class DeliverOfferMail extends Mailable
 {
@@ -31,11 +32,11 @@ final class DeliverOfferMail extends Mailable
         $claim = $delivery->claim;
         $locale = $claim->locale;
         $this->audienceLocale = $locale;
-        $copy = is_array($claim->offer->copy[$locale] ?? null) ? $claim->offer->copy[$locale] : [];
+        $copy = app(OfferTextResolver::class)->forOffer($claim->offer, $locale);
         $this->offerTitle = $claim->offer_title_snapshot;
-        $this->intro = (string) ($copy['delivery_intro'] ?? __('section-engine-audience::offers.delivery_intro', ['offer' => $this->offerTitle], $locale));
-        $this->buttonText = (string) ($copy['button_text'] ?? __('section-engine-audience::offers.defaults.button_text', [], $locale));
-        $this->subjectLine = (string) ($copy['delivery_subject'] ?? __('section-engine-audience::offers.defaults.delivery_subject', [], $locale));
+        $this->intro = $copy['delivery_intro'];
+        $this->buttonText = $copy['button_text'];
+        $this->subjectLine = $copy['delivery_subject'];
         $this->accessUrl = route('section-engine-audience.access', ['token' => $token]);
         $this->locale($locale);
     }

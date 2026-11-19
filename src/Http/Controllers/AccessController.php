@@ -11,6 +11,7 @@ use Tok3\SectionEngineAudience\Enums\DeliveryType;
 use Tok3\SectionEngineAudience\Models\AccessGrant;
 use Tok3\SectionEngineAudience\Support\AccessToken;
 use Tok3\SectionEngineAudience\Support\AutomaticOfferPage;
+use Tok3\SectionEngineAudience\Support\OfferTextResolver;
 
 final class AccessController
 {
@@ -75,16 +76,16 @@ final class AccessController
     {
         $claim = $grant->claim;
         $locale = $claim->locale;
-        $copy = is_array($claim->offer->copy[$locale] ?? null) ? $claim->offer->copy[$locale] : [];
-        $title = (string) ($copy['download_title'] ?? __('section-engine-audience::offers.defaults.download_title', [], $locale));
+        $copy = app(OfferTextResolver::class)->forOffer($claim->offer, $locale);
+        $title = $copy['download_title'];
         $downloadUrl = route('section-engine-audience.access.download', ['token' => $token]);
         $html = view('section-engine-audience::pages.access-download', [
             'title' => $title,
-            'text' => (string) ($copy['download_text'] ?? __('section-engine-audience::offers.defaults.download_text', [], $locale)),
+            'text' => $copy['download_text'],
             'downloadUrl' => $downloadUrl,
-            'downloadButton' => (string) ($copy['download_button'] ?? __('section-engine-audience::offers.defaults.download_button', [], $locale)),
+            'downloadButton' => $copy['download_button'],
             'homeUrl' => url('/'),
-            'homeLabel' => (string) ($copy['download_home'] ?? __('section-engine-audience::offers.defaults.download_home', [], $locale)),
+            'homeLabel' => $copy['download_home'],
         ])->render();
         $headHtml = '<meta http-equiv="refresh" content="0;url='.e($downloadUrl).'">';
 

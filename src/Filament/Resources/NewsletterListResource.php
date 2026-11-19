@@ -28,6 +28,8 @@ use Tok3\SectionEngineAudience\Support\ListTextDefaults;
 /** @extends AuthorizedResource<NewsletterList> */
 class NewsletterListResource extends AuthorizedResource
 {
+    protected static ?int $navigationSort = 20;
+
     protected static ?string $model = NewsletterList::class;
 
     protected static ?string $slug = 'audience-lists';

@@ -11,6 +11,7 @@ use Illuminate\Mail\SentMessage;
 use Tok3\SectionEngineAudience\Models\Claim;
 use Tok3\SectionEngineAudience\Support\ClaimVerifier;
 use Tok3\SectionEngineAudience\Support\MailBranding;
+use Tok3\SectionEngineAudience\Support\OfferTextResolver;
 
 final class ConfirmClaimMail extends Mailable implements ShouldBeEncrypted
 {
@@ -29,12 +30,12 @@ final class ConfirmClaimMail extends Mailable implements ShouldBeEncrypted
     {
         $claim = Claim::query()->with('offer')->findOrFail($this->claimId);
         $locale = $this->locale ?? $claim->locale;
-        $copy = is_array($claim->offer->copy[$locale] ?? null) ? $claim->offer->copy[$locale] : [];
+        $copy = app(OfferTextResolver::class)->forOffer($claim->offer, $locale);
 
-        return $this->subject((string) ($copy['confirmation_subject'] ?? __('section-engine-audience::offers.defaults.confirmation_subject', [], $locale)))
+        return $this->subject($copy['confirmation_subject'])
             ->markdown('section-engine-audience::mail.confirm-claim', [
                 'offerTitle' => $claim->offer_title_snapshot,
-                'intro' => (string) ($copy['confirmation_intro'] ?? __('section-engine-audience::offers.confirmation_intro', ['offer' => $claim->offer_title_snapshot], $locale)),
+                'intro' => $copy['confirmation_intro'],
                 'confirmationUrl' => route('section-engine-audience.claim.confirm.show', ['claim' => $claim, 'verifier' => $this->verifier]),
                 'buttonText' => __('section-engine-audience::offers.confirm_claim_button', [], $locale),
             ] + app(MailBranding::class)->forLocale($locale));

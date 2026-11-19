@@ -12,6 +12,7 @@ use Tok3\SectionEngineAudience\Enums\DeliveryStatus;
 use Tok3\SectionEngineAudience\Models\Claim;
 use Tok3\SectionEngineAudience\Support\AutomaticOfferPage;
 use Tok3\SectionEngineAudience\Support\ClaimVerifier;
+use Tok3\SectionEngineAudience\Support\OfferTextResolver;
 
 final class ClaimConfirmationController
 {
@@ -29,12 +30,12 @@ final class ClaimConfirmationController
             return $this->result($themePage, $claim, 'already_confirmed');
         }
 
-        $copy = is_array($claim->offer->copy[$claim->locale] ?? null) ? $claim->offer->copy[$claim->locale] : [];
+        $copy = app(OfferTextResolver::class)->forOffer($claim->offer, $claim->locale);
         $html = view('section-engine-audience::pages.claim-confirm', [
             'claim' => $claim,
             'verifier' => $verifier,
             'title' => __('section-engine-audience::offers.confirm_claim_title', [], $claim->locale),
-            'text' => (string) ($copy['confirmation_intro'] ?? __('section-engine-audience::offers.confirmation_intro', ['offer' => $claim->offer_title_snapshot], $claim->locale)),
+            'text' => $copy['confirmation_intro'],
             'buttonText' => __('section-engine-audience::offers.confirm_claim_button', [], $claim->locale),
         ])->render();
 
@@ -88,9 +89,9 @@ final class ClaimConfirmationController
                 __('section-engine-audience::offers.claim_invalid', [], $claim->locale),
             ],
         };
-        $copy = is_array($claim->offer->copy[$claim->locale] ?? null) ? $claim->offer->copy[$claim->locale] : [];
-        if ($outcome === 'confirmed' && filled($copy['result_text'] ?? null)) {
-            $message = (string) $copy['result_text'];
+        $copy = app(OfferTextResolver::class)->forOffer($claim->offer, $claim->locale);
+        if ($outcome === 'confirmed' && filled($copy['result_text'])) {
+            $message = $copy['result_text'];
         }
         if ($outcome === 'already_confirmed') {
             $message .= ' '.match ($claim->delivery?->status) {
@@ -112,7 +113,7 @@ final class ClaimConfirmationController
             'title' => $title,
             'message' => $message,
             'accessUrl' => $accessUrl,
-            'buttonText' => (string) ($copy['button_text'] ?? __('section-engine-audience::offers.defaults.button_text', [], $claim->locale)),
+            'buttonText' => $copy['button_text'],
             'returnUrl' => $returnUrl,
             'returnLabel' => $returnLabel,
         ])->render();

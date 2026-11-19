@@ -26,6 +26,8 @@ use Tok3\SectionEngineAudience\Support\SourcePage;
 /** @extends AuthorizedResource<Contact> */
 class ContactResource extends AuthorizedResource
 {
+    protected static ?int $navigationSort = 30;
+
     protected static ?string $model = Contact::class;
 
     protected static ?string $slug = 'audience-contacts';

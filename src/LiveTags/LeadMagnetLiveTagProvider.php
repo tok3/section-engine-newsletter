@@ -11,6 +11,7 @@ use Tok3\SectionEngineAudience\Http\Middleware\PrivateNewsletterFeedback;
 use Tok3\SectionEngineAudience\Models\Offer;
 use Tok3\SectionEngineAudience\Support\FormAssets;
 use Tok3\SectionEngineAudience\Support\OfferFormContext;
+use Tok3\SectionEngineAudience\Support\OfferTextResolver;
 
 final class LeadMagnetLiveTagProvider implements LiveTagProvider
 {
@@ -47,7 +48,7 @@ final class LeadMagnetLiveTagProvider implements LiveTagProvider
         $formContext = app(OfferFormContext::class);
         $data = $formContext->create($offer, $context->locale, $context->url ?? url('/'), $context->page?->getKey(), $sourceTag ?? $offer->default_source_tag);
         $feedback = $this->feedback($data);
-        $copy = is_array($offer->copy[$context->locale] ?? null) ? $offer->copy[$context->locale] : [];
+        $copy = app(OfferTextResolver::class)->forOffer($offer, $context->locale);
         $anchor = $data['instance'] === 0 ? 'leadmagnet-'.$offer->key : 'leadmagnet-'.$offer->key.'-'.$data['instance'];
 
         if ($feedback !== []) {
@@ -79,9 +80,9 @@ final class LeadMagnetLiveTagProvider implements LiveTagProvider
             'includeScript' => $includeScript,
             'includeStyles' => $includeStyles,
             'standalone' => $standalone,
-            'heading' => (string) ($copy['heading'] ?? __('section-engine-audience::offers.defaults.heading', [], $data['locale'])),
-            'intro' => (string) ($copy['intro'] ?? __('section-engine-audience::offers.defaults.intro', [], $data['locale'])),
-            'cta' => (string) ($copy['cta'] ?? __('section-engine-audience::offers.defaults.cta', [], $data['locale'])),
+            'heading' => $copy['heading'],
+            'intro' => $copy['intro'],
+            'cta' => $copy['cta'],
             'consent' => $consent,
             'requiredConsentLabel' => __('section-engine-audience::offers.required_consent_label', [], $data['locale']),
             'optionalConsentLabel' => __('section-engine-audience::offers.optional_consent_label', [], $data['locale']),

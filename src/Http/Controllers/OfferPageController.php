@@ -11,6 +11,7 @@ use Tok3\SectionEngineAudience\Http\Middleware\PrivateNewsletterFeedback;
 use Tok3\SectionEngineAudience\LiveTags\LeadMagnetLiveTagProvider;
 use Tok3\SectionEngineAudience\Models\Offer;
 use Tok3\SectionEngineAudience\Support\AcceptedSourceTag;
+use Tok3\SectionEngineAudience\Support\OfferTextResolver;
 
 final class OfferPageController
 {
@@ -62,7 +63,7 @@ final class OfferPageController
         ThemePageResponse $themePage,
     ): Response {
         $locale = app()->getLocale();
-        $copy = is_array($offer->copy[$locale] ?? null) ? $offer->copy[$locale] : [];
+        $copy = app(OfferTextResolver::class)->forOffer($offer, $locale);
         $html = $provider->renderOffer(
             $offer,
             LiveTokenRenderContext::frontend($locale, url: $request->fullUrl()),
@@ -73,7 +74,7 @@ final class OfferPageController
         $private = $request->attributes->get(PrivateNewsletterFeedback::ATTRIBUTE) === true;
         $robots = $private || $offer->exclude_from_search_engines ? 'noindex, nofollow' : 'index, follow';
         $response = $themePage->make(
-            (string) ($copy['heading'] ?? $offer->title),
+            $copy['heading'],
             $html,
             $locale,
             ['description' => $offer->description, 'robots' => $robots],

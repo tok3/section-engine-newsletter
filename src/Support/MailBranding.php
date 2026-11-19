@@ -2,20 +2,33 @@
 
 namespace Tok3\SectionEngineAudience\Support;
 
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Tok3\SectionEngineAudience\Models\AudienceSettings;
+
 final class MailBranding
 {
     /** @return array{audienceBrandName: ?string, audienceLogoUrl: ?string, audienceLogoWidth: ?int, audienceAccentColor: ?string, audienceFooter: ?string} */
     public function forLocale(string $locale): array
     {
-        $brandName = $this->nonEmptyString(config('audience.mail.brand_name'));
-        $logoUrl = $this->nonEmptyString(config('audience.mail.logo_url'));
+        $settings = AudienceSettings::current();
+        $brandName = $this->nonEmptyString($settings->mail_brand_name)
+            ?? $this->nonEmptyString(config('audience.mail.brand_name'));
+        $logoPath = $this->nonEmptyString($settings->mail_logo_path);
+        $logoUrl = $logoPath === null
+            ? $this->nonEmptyString(config('audience.mail.logo_url'))
+            : Storage::disk((string) config('audience.mail.logo_disk', 'public'))->url($logoPath);
+        if ($logoUrl !== null && Str::startsWith($logoUrl, '/')) {
+            $logoUrl = rtrim((string) config('app.url'), '/').'/'.ltrim($logoUrl, '/');
+        }
         $logoWidth = filter_var(
-            config('audience.mail.logo_width'),
+            $settings->mail_logo_width ?? config('audience.mail.logo_width'),
             FILTER_VALIDATE_INT,
             ['options' => ['min_range' => 1, 'max_range' => 280]],
         );
-        $accentColor = $this->nonEmptyString(config('audience.mail.accent_color'));
-        $footerConfig = config('audience.mail.footer');
+        $accentColor = $this->nonEmptyString($settings->mail_accent_color)
+            ?? $this->nonEmptyString(config('audience.mail.accent_color'));
+        $footerConfig = $settings->mail_footer ?? config('audience.mail.footer');
         $footer = is_array($footerConfig)
             ? FormContext::localized($footerConfig, $locale)
             : $this->nonEmptyString($footerConfig);

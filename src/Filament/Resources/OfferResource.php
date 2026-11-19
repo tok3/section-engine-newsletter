@@ -41,6 +41,8 @@ use Tok3\SectionEngineAudience\Support\AutomaticOfferPage;
 /** @extends AuthorizedResource<Offer> */
 class OfferResource extends AuthorizedResource
 {
+    protected static ?int $navigationSort = 10;
+
     protected static ?string $model = Offer::class;
 
     protected static ?string $slug = 'audience-offers';

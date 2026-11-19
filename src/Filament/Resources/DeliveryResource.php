@@ -9,6 +9,8 @@ use Tok3\SectionEngineAudience\Models\Delivery;
 /** @extends AuthorizedResource<Delivery> */
 class DeliveryResource extends AuthorizedResource
 {
+    protected static bool $shouldRegisterNavigation = false;
+
     protected static ?string $model = Delivery::class;
 
     protected static ?string $slug = 'audience-deliveries';

@@ -37,6 +37,7 @@ abstract class TestCase extends Orchestra
         (require __DIR__.'/../database/migrations/add_last_requested_at_to_section_engine_audience_subscriptions_table.php.stub')->up();
         (require __DIR__.'/../database/migrations/create_section_engine_audience_offer_mapping_audits_table.php.stub')->up();
         (require __DIR__.'/../database/migrations/add_editor_ux_to_section_engine_audience.php.stub')->up();
+        (require __DIR__.'/../database/migrations/create_section_engine_audience_settings_table.php.stub')->up();
         Schema::create('section_engine_menu_items', function (Blueprint $table): void {
             $table->id();
             $table->unsignedBigInteger('page_id')->nullable();

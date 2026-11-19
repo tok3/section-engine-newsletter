@@ -4,6 +4,7 @@ namespace Tok3\SectionEngineAudience;
 
 use Filament\Contracts\Plugin;
 use Filament\Panel;
+use Tok3\SectionEngineAudience\Filament\Pages\StandardTexts;
 use Tok3\SectionEngineAudience\Filament\Resources\ContactResource;
 use Tok3\SectionEngineAudience\Filament\Resources\DeliveryResource;
 use Tok3\SectionEngineAudience\Filament\Resources\NewsletterListResource;
@@ -27,6 +28,7 @@ class SectionEngineAudiencePlugin implements Plugin
     {
         $panel
             ->resources([NewsletterListResource::class, ContactResource::class, OfferResource::class, DeliveryResource::class])
+            ->pages([StandardTexts::class])
             ->widgets([AudienceOverview::class, SignupWidget::class]);
     }
 
