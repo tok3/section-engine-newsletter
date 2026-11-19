@@ -21,6 +21,8 @@ Die Listenaktion **Abmeldungen abgleichen** verarbeitet entweder eingefügte E-M
 
 Zuerst erscheint immer eine Vorschau mit gültigen, doppelten, ungültigen, leeren, bekannten und unbekannten Adressen sowie der tatsächlichen Zahl geplanter Abmeldungen. Bis zur ausdrücklichen Bestätigung ändert sich nichts. Unbekannte Adressen werden nur gezählt und ignoriert. Der Abgleich löscht keine Kontakte; wiederholtes Ausführen erzeugt weder einen zweiten Statuswechsel noch einen zweiten Nachweis.
 
+„Nur diese behalten“ lässt sich ohne mindestens eine gültige Adresse nicht ausführen. Würde dieser Modus mehr als die Hälfte aller aktuell bestätigten Abonnements der Liste abmelden, zeigt die Vorschau eine deutliche Warnung und verlangt eine zweite Bestätigung.
+
 ## Teilnehmer und Filter
 
 Die Tabelle zeigt E-Mail-Adresse, Listen, Statuschips, Tags, Herkunft und Zeitpunkte. Die gemeinsamen Abonnementfilter umfassen Liste, Status, Tag, Herkunftsseiten-ID sowie den Zeitraum der Anforderung. Alle ausgewählten Kriterien müssen auf dasselbe Abonnement passen. Die E-Mail-Suche kann zusätzlich genutzt werden.
@@ -37,10 +39,42 @@ Herkunftsseiten werden bei Anzeige über das konfigurierte Page-Modell einschlie
 
 Das Dashboard-Widget zählt Abonnements mit Anforderungszeitpunkt innerhalb der letzten 30 Tage, gruppiert nach Liste und aktuellem Tag. Wiederholte Requests sind nicht einzelne neue Teilnehmer; der aktuelle Anforderungszeitpunkt wird bei zulässiger erneuter Anforderung aktualisiert.
 
-## Externe Angebote
+## Angebote
+
+Ein Angebot besitzt Titel, eindeutigen Schlüssel, lokalisierte Texte, Einwilligungsmodus, Zieltyp, Zugriffsdauer und Veröffentlichungseinstellungen. Deaktivieren oder Archivieren stoppt neue Anfragen; bereits gewährte Zugriffe bleiben bis zu ihrem Ablauf nutzbar.
+
+Die drei Einwilligungsmodi sind:
+
+- **Newsletter als Gegenleistung** (`list_required`): Eine neue oder abgemeldete Adresse muss die zugeordnete Liste bestätigen. Bereits bestätigte Listenmitglieder erhalten weitere Angebote dieser Liste direkt.
+- **Newsletter optional anbieten** (`list_optional`): Die Ressource kann ohne Listenbeitritt angefordert werden; die Liste wird getrennt und ausdrücklich angeboten.
+- **Nur ausliefern, keine Liste** (`no_list`): Das Angebot hat keine Liste und erteilt ausschließlich den Ressourcenzugriff.
+
+Als Zieltypen stehen private Datei, internes Ziel und externer HTTPS-Link bereit. Private Dateien liegen ausschließlich auf der konfigurierten nicht öffentlichen Disk und werden über einen zeitlich begrenzten Zugriff gestreamt. Interne Ziele müssen relativ sein oder denselben Host wie `APP_URL` verwenden; das Ziel selbst wird durch Audience nicht zusätzlich geschützt. Zugriffsmails und wiederholte Job-Ausführung sind idempotent. Ein Zugriffslink kann bis zum Ablauf wiederholt benutzt werden; danach verlinkt die Ablaufseite nur dann auf eine erneute Anforderung, wenn das aktive Angebot eine automatische Seite besitzt.
+
+### Automatische Angebotsseiten und Einbettung
+
+Aktive Angebote können automatisch veröffentlicht werden. Angebote mit Liste verwenden `/{prefix}/{list}/{offer}`, Angebote ohne Liste `/{prefix}/{offer}`. Die **Automatische Angebotsseite** ist standardmäßig indexierbar; **Suchmaschinen ausschließen** setzt `noindex,nofollow`. Das Kopierfeld zeigt die tatsächliche URL. Alternativ bindet `{{ leadmagnet:angebotsschluessel }}` dasselbe Formular über Core ein und die Nutzungsanzeige findet gespeicherte Einbettungen.
+
+Der optionale URL-Parameter `?quelle=` wird nur übernommen, wenn sein Wert in der Whitelist des Angebots steht und ein optional konfiguriertes globales Muster erfüllt. Freie Besucherwerte werden nicht als Ziel, Mapping oder interner Tag verwendet.
+
+**Neue Folge aus diesem Angebot** dupliziert Konfiguration und Texte in ein neues, zunächst inaktives Angebot. Schlüssel und Titel müssen vor dem Speichern bewusst festgelegt werden; Kontakte, Anfragen und Auslieferungen werden nie kopiert.
+
+### Externe Angebote
 
 Beim Zieltyp „Externer HTTPS-Link“ ist der anonyme Modus der sichere Standard und verändert die Ziel-URL nicht. Der Modus mit Parametern bietet ausschließlich die dokumentierten Wertquellen an. Ziel und Mapping stammen aus dem Angebotseditor; Besucherparameter können sie nicht überschreiben.
 
 E-Mail-Mapping wird nur bei freigeschaltetem Config-Flag und erlaubendem Gate angeboten. Das Formular zeigt dann dauerhaft eine Datenschutzwarnung und verlangt eine Bestätigung. Vorschau und Testmail verwenden synthetische Identitäten. Einzelheiten und die Betriebsgrenzen beschreibt [Externe Weiterleitungen](external-links.md).
+
+Wird `audience.allow_personal_data_in_urls` später deaktiviert, bleibt ein gespeichertes E-Mail-Mapping gesperrt: Der öffentliche Zugriff liefert 404 und Liste sowie Bearbeitungsformular zeigen eine Warnung, bis das Mapping entfernt oder die Konfiguration bewusst reaktiviert wurde.
+
+### Zustellung und Fehlersuche
+
+Unter „Auslieferungen“ sind Status, Versuchszahl und knappe Fehlerzusammenfassung sichtbar. Erneute Queue-Versuche verwenden dieselbe Auslieferung und senden einen bereits erfolgreichen Datensatz nicht erneut. Testmails und Vorschauen verwenden ausschließlich synthetische Kontakt-, Anfrage- und Herkunftswerte.
+
+- Keine Bestätigungs- oder Auslieferungsmail: Standard-Mailer, `audience.mailer`, Queue-Verbindung und laufenden Worker prüfen.
+- Private Datei nicht erreichbar: `audience.private_disk`, private Sichtbarkeit, Dateipfad und Storage-Rechte prüfen.
+- Automatische Seite 404: Angebot muss aktiv sein, die Seite aktiviert und bei listenbezogenen Angeboten auch die Liste aktiv sein.
+- Quelle fehlt: Angebots-Whitelist, `source_parameter` und optionales `source_pattern` prüfen.
+- Externer Zugriff 404: HTTPS-Ziel, Mapping, Pflichtbestätigung und bei E-Mail-Mapping Config-Flag plus Gate prüfen.
 
 Exportdateien und Ausdrucke enthalten personenbezogene Daten und sind vom Betreiber passend zu verwalten. Zugriff auf Ressourcen und Nachweise setzt den dokumentierten Core-Zugang voraus.

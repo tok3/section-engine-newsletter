@@ -16,7 +16,7 @@ php artisan vendor:publish --tag=section-engine-audience-migrations
 php artisan migrate
 ```
 
-Laravel entdeckt den Service Provider automatisch. Die Migration erzeugt `section_engine_audience_lists`, `section_engine_audience_contacts`, `section_engine_audience_subscriptions` und `section_engine_audience_events`. Die Herkunftsseiten-ID hat bewusst keinen Foreign Key.
+Laravel entdeckt den Service Provider automatisch. Die Migration erzeugt alle Tabellen mit Präfix `section_engine_audience_` für Listen, Kontakte, Abonnements, Nachweise, Angebote, Anfragen, Zugriffe und Auslieferungen. Die Herkunftsseiten-ID hat bewusst keinen Foreign Key.
 
 ## Filament
 
@@ -31,6 +31,31 @@ $panel->plugin(SectionEngineAudiencePlugin::make());
 Zugriff erhalten ausschließlich Benutzer, für die `SectionEngineAccess::allows()` gilt. Das Paket eröffnet keinen eigenen öffentlichen Admin-Zugang. Das Plugin registriert Listen, Kontakte und das 30-Tage-Widget.
 
 Personenbezogene Daten in externen URLs bleiben standardmäßig deaktiviert. Falls der Betrieb diesen Sonderfall bewusst benötigt, `audience.allow_personal_data_in_urls` aktivieren und optional das Gate `audience.map-personal-data` in der Host-Anwendung enger definieren. Audience definiert das Gate nur, wenn die Anwendung es noch nicht bereitstellt, und bringt keine eigenen Rollen oder Policies mit. Siehe [Externe Weiterleitungen](external-links.md).
+
+## Angebote und private Dateien
+
+Für Dateiangebote muss `audience.private_disk` ausdrücklich auf eine nicht öffentliche Laravel-Disk zeigen. Audience lehnt eine als `public` konfigurierte Disk und Disks mit öffentlicher URL ab. Ein lokales Beispiel:
+
+```php
+// config/filesystems.php
+'disks' => [
+    'audience-private' => [
+        'driver' => 'local',
+        'root' => storage_path('app/private/audience'),
+        'visibility' => 'private',
+        'throw' => true,
+    ],
+],
+
+// config/audience.php
+'private_disk' => 'audience-private',
+'offer_page_prefix' => 'angebot',
+'source_parameter' => 'quelle',
+'source_pattern' => null,
+'allow_personal_data_in_urls' => false,
+```
+
+`offer_page_prefix` bestimmt die öffentlichen automatischen Angebotsseiten. `source_parameter` benennt den optionalen Herkunftsparameter; angenommen werden nur die pro Angebot freigegebenen Werte und optional das globale `source_pattern`. Bestätigungs-, Ergebnis- und Zugriffsseiten sind immer `noindex,nofollow` sowie `private, no-store`. Automatische Angebotsseiten sind standardmäßig indexierbar; der Schalter „Suchmaschinen ausschließen“ setzt sie pro Angebot auf `noindex,nofollow`.
 
 ## Mail und Queue
 
@@ -59,6 +84,9 @@ In `config/audience.php`:
     'logo_url' => null,
     'footer' => null, // String oder z. B. ['de' => '…', 'en' => '…']
 ],
+'private_disk' => 'audience-private',
+'offer_page_prefix' => 'angebot',
+'allow_personal_data_in_urls' => false,
 ```
 
 Die Bestätigungsmail ist eine Laravel-Markdown-Mail und übernimmt das konfigurierte Laravel-Mail-Theme. `mail.brand_name` benennt den Absender im Inhalt, `mail.logo_url` ergänzt optional ein Logo und `mail.footer` einen allgemeinen oder lokalisierten Footer. Für ein eigenes Mail-Theme können Laravels Mail-Views mit `php artisan vendor:publish --tag=laravel-mail` veröffentlicht und `mail.markdown.theme` beziehungsweise die Theme-CSS der Anwendung angepasst werden.

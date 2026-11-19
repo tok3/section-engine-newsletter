@@ -9,6 +9,66 @@ use Tok3\SectionEngineAudience\Tests\TestCase;
 
 class PackageIdentityTest extends TestCase
 {
+    public function test_runtime_package_depends_on_core_and_filament_without_editorial_or_consumer_build_hooks(): void
+    {
+        $root = dirname(__DIR__, 2);
+        $composer = json_decode(
+            (string) file_get_contents($root.'/composer.json'),
+            true,
+            flags: JSON_THROW_ON_ERROR,
+        );
+        $runtimeSource = $this->contentsOfPhpFiles([$root.'/src', $root.'/config', $root.'/routes']);
+        $composerScripts = json_encode($composer['scripts'] ?? [], JSON_THROW_ON_ERROR);
+
+        $this->assertArrayHasKey('tok3/section-engine', $composer['require']);
+        $this->assertArrayHasKey('filament/filament', $composer['require']);
+        $this->assertArrayNotHasKey('tok3/section-engine-editorial', $composer['require']);
+        $this->assertStringNotContainsString('SectionEngineEditorial', $runtimeSource);
+        $this->assertStringNotContainsString('section-engine-editorial', (string) file_get_contents($root.'/testbench.yaml'));
+        $this->assertDoesNotMatchRegularExpression('/\b(?:npm|node|vite)\b/i', $composerScripts);
+        $this->assertStringContainsString('kein npm- oder Build-Schritt', (string) file_get_contents($root.'/README.md'));
+    }
+
+    public function test_runtime_has_no_license_check_or_frozen_package_identity(): void
+    {
+        $root = dirname(__DIR__, 2);
+        $runtimeSource = $this->contentsOfPhpFiles([$root.'/src', $root.'/config', $root.'/database', $root.'/routes']);
+
+        $this->assertDoesNotMatchRegularExpression('/license[_ -]?(?:key|check|valid|server)|LICENSE_KEY/i', $runtimeSource);
+        $this->assertStringNotContainsString('Tok3\\SectionEngineNewsletter', $runtimeSource);
+        $this->assertStringNotContainsString('section_engine_newsletter_', $runtimeSource);
+        $this->assertStringNotContainsString('section-engine-newsletter', $runtimeSource);
+    }
+
+    public function test_operator_and_developer_documentation_covers_the_complete_audience_workflow(): void
+    {
+        $root = dirname(__DIR__, 2);
+        $documentation = collect([
+            'README.md',
+            'docs/installation.md',
+            'docs/admin.md',
+            'docs/embedding.md',
+            'docs/privacy.md',
+            'docs/developer.md',
+        ])->map(fn (string $file): string => (string) file_get_contents($root.'/'.$file))->implode("\n");
+
+        foreach ([
+            'Newsletter als Gegenleistung',
+            'Newsletter optional',
+            'Nur ausliefern',
+            'Automatische Angebotsseite',
+            'Neue Folge aus diesem Angebot',
+            'Bestätigte Kontakte als CSV exportieren',
+            'Abmeldungen abgleichen',
+            'DeliveryDriver',
+            'ListMembershipReader',
+            'Aufbewahrung',
+            'Fehlersuche',
+        ] as $requiredTopic) {
+            $this->assertStringContainsString($requiredTopic, $documentation);
+        }
+    }
+
     public function test_package_uses_only_the_audience_identity(): void
     {
         $root = dirname(__DIR__, 2);
@@ -54,16 +114,21 @@ class PackageIdentityTest extends TestCase
 
             $this->assertNotNull($archivePath, $archive->getOutput().$archive->getErrorOutput());
 
-            $cacheEntries = [];
+            $entries = [];
             $phar = new \PharData($archivePath);
 
             foreach (new \RecursiveIteratorIterator($phar) as $file) {
-                if (str_contains($file->getPathname(), '/.phpunit.cache/')) {
-                    $cacheEntries[] = $file->getPathname();
-                }
+                $entries[] = $file->getPathname();
             }
 
-            $this->assertSame([], $cacheEntries);
+            $archiveContents = implode("\n", $entries);
+            $this->assertStringNotContainsString('/.phpunit.cache/', $archiveContents);
+            $this->assertStringNotContainsString('/docs/superpowers/', $archiveContents);
+            $this->assertStringNotContainsString('/.superpowers/', $archiveContents);
+            $this->assertStringNotContainsString('/AGENTS.md', $archiveContents);
+            $this->assertStringContainsString('/config/audience.php', $archiveContents);
+            $this->assertStringContainsString('/routes/web.php', $archiveContents);
+            $this->assertStringContainsString('/resources/views/form/default.blade.php', $archiveContents);
         } finally {
             foreach (glob($archiveDirectory.'/*') ?: [] as $file) {
                 unlink($file);
@@ -71,5 +136,21 @@ class PackageIdentityTest extends TestCase
 
             rmdir($archiveDirectory);
         }
+    }
+
+    /** @param array<int, string> $directories */
+    private function contentsOfPhpFiles(array $directories): string
+    {
+        $contents = '';
+        foreach ($directories as $directory) {
+            $iterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($directory));
+            foreach ($iterator as $file) {
+                if ($file->isFile() && $file->getExtension() === 'php') {
+                    $contents .= (string) file_get_contents($file->getPathname())."\n";
+                }
+            }
+        }
+
+        return $contents;
     }
 }

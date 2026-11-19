@@ -4,7 +4,7 @@ Namespace: `Tok3\SectionEngineAudience`. Laravel entdeckt `SectionEngineAudience
 
 ## Core-Anbindung
 
-Der Provider registriert `NewsletterLiveTagProvider` über `LiveTagRegistry::register()`. Parsing, sicheres Einsetzen, Editor-Platzhalter und Verhalten bei fehlendem Paket gehören zum Core. Die Implementierung erhält `LiveTag` und `LiveTokenRenderContext` mit Locale, Editorflag, optionaler Seite und URL. `insertOptions()` liefert aktive Listen.
+Der Provider registriert `NewsletterLiveTagProvider` und `LeadMagnetLiveTagProvider` über `LiveTagRegistry::register()`. Parsing, sicheres Einsetzen, Editor-Platzhalter und Verhalten bei fehlendem Paket gehören zum Core. Die Implementierungen erhalten `LiveTag` und `LiveTokenRenderContext` mit Locale, Editorflag, optionaler Seite und URL. `insertOptions()` liefert aktive Listen beziehungsweise Angebote.
 
 Die Admin-Oberfläche nutzt `LiveTagUsageFinder::usagesFor('newsletter', $key)` und `SectionEngineAccess::allows()`. Herkunftsseiten werden lazy über `config('section-engine.models.page')` einschließlich Soft Deletes aufgelöst; die historischen IDs werden nicht verändert. Es gibt keinen Seitenlöschungs-Observer.
 
@@ -21,6 +21,14 @@ Events werden nach erfolgreichem Transaktions-Commit ausgelöst. Wiederholtes Be
 
 Ein Abmeldungsabgleich löst für jeden tatsächlichen Statuswechsel ebenfalls `SubscriptionUnsubscribed` aus. Der unterscheidbare, append-only Nachweis trägt den Typ `unsubscribed_via_sync` und dokumentiert Admin, Request-Nachweis, Modus, Quellenotiz und Eingabe-Hash. Vorschau und Wiederholungen ohne Statuswechsel erzeugen kein Ereignis.
 
+Angebotszustellungen lösen `ClaimFulfilled`, `DeliverySucceeded` oder `DeliveryFailed` erst nach erfolgreichem Transaktions-Commit aus. Claims und Deliveries besitzen zusätzlich append-only Ereignisse. Wiederholte Bestätigungen, Zugriffsklicks und Jobversuche erzeugen keine zweite Erfüllung oder zweite erfolgreiche Zustellung.
+
+## Angebotsauslieferung
+
+`DeliveryDriver::response(AccessGrant $grant): Response` ist der einheitliche Vertrag der drei Pakettreiber. `DeliveryRegistry` ordnet `DeliveryType::PrivateFile`, `InternalRedirect` und `ExternalRedirect` den eingebauten Treibern zu. Version 1 bietet bewusst keine konfigurierbare Treiberregistrierung; neue Typen erfordern eine Paketänderung mit Schema-, Backend- und Sicherheitsprüfung.
+
+`FulfilClaim` erzeugt unter Sperre genau einen `AccessGrant` und genau eine `Delivery`. `DispatchDelivery` least eine Auslieferung transaktional, ignoriert bereits erfolgreiche beziehungsweise noch laufende Versuche und speichert nur eine knappe Fehlerklasse. Der Access-Controller prüft den Token-Hash und Ablauf bei jedem Zugriff und delegiert erst dann an den Treiber. Private Dateien werden gestreamt, interne Ziele auf denselben Anwendungshost begrenzt und externe Ziele ausschließlich aus gespeicherter HTTPS-Konfiguration gebaut.
+
 ## Listen-Schnittstellen
 
 `ListMembershipReader::confirmed(NewsletterList $list, ?CarbonImmutable $confirmedBefore = null)` liefert bestätigte Mitgliedschaften in begrenzten Datenbank-Chunks als unveränderliche `ListMembership`-DTOs, niemals als Eloquent-Modelle. Der optionale Stichtag ist einschließlich und wird vor dem Datenbankvergleich auf UTC normalisiert. Die DTO-Felder umfassen Adresse, Status und Zeitpunkte, Herkunft, Sprache, öffentliche Kontakt- und Abonnementreferenz, Ereignisreferenzen sowie einen signierten Abmeldelink. `UnsubscribeUrlGenerator::for()` erzeugt denselben menschenlesbaren, signierten Bestätigungsweg für spätere Versandpakete.
@@ -31,7 +39,7 @@ Die Bestätigung eines Abmeldungsabgleichs ist kryptografisch an Liste, unverän
 
 ## Konfiguration
 
-Alle Schlüssel stehen unter `section-engine-audience`:
+Alle Schlüssel stehen unter `audience`:
 
 | Schlüssel | Standard | Bedeutung |
 | --- | --- | --- |
@@ -42,6 +50,14 @@ Alle Schlüssel stehen unter `section-engine-audience`:
 | `confirmation_ttl_hours` | 48 | Bestätigungslink-Laufzeit |
 | `context_ttl_hours` | 168 | Formularkontext-Laufzeit |
 | `resend_cooldown_minutes` | 10 | Pending-Wiederholungssperre |
+| `claim_resend_cooldown_minutes` | 10 | Wiederholungssperre offener Angebotsanfragen |
+| `access_lifetime_days` | 7 | Standardlaufzeit neuer Angebotszugriffe |
+| `delivery_lease_minutes` | 10 | Lease für idempotente Auslieferungsversuche |
+| `offer_page_prefix` | `angebot` | Präfix automatischer Angebotsseiten |
+| `source_parameter` | `quelle` | Name des erlaubnisgeprüften Herkunftsparameters |
+| `source_pattern` | `null` | Optionales zusätzliches Muster für freigegebene Quellenwerte |
+| `private_disk` | `null` | Explizit konfigurierte, nicht öffentliche Disk für Dateiangebote |
+| `retain_suppression_hashes` | `false` | Behält bei Erasure optional einen Einweg-Sperrhash |
 | `min_fill_seconds` | 3 | Mindestfüllzeit |
 | `require_checkbox` | `true` | Pflicht-Checkbox |
 | `validate_dns` | `false` | Optionaler DNS-Check zusätzlich zu RFC-E-Mail-Validierung |
@@ -49,6 +65,8 @@ Alle Schlüssel stehen unter `section-engine-audience`:
 | `rate_limits.per_ip` | 10 | Requests pro Minute/IP |
 | `rate_limits.per_email` | 3 | Requests pro Stunde/normalisierter E-Mail und Liste |
 | `prune.pending_days` | 30 | Löschfrist unbestätigter Abonnements |
+| `prune.pending_claim_days` | 30 | Löschfrist nie bestätigter Angebotsanfragen |
+| `prune.expired_access_days` | 30 | Löschfrist abgelaufener Zugriffe samt Claim-Nachweis |
 | `prune.unsubscribed_proof_years` | 3 | IP-/User-Agent-Anonymisierung nach Abmeldung |
 | `views.variants` | default/compact | Erlaubte Blade-Views |
 
@@ -56,7 +74,7 @@ Der verschlüsselte Kontext schützt Liste, Tag, Seiten-ID, URL, Locale, zufäll
 
 ## Routen und Antworten
 
-Namen beginnen mit `section-engine-audience.`: `subscribe`, `confirm.show`, `confirm`, `unsubscribe.show`, `unsubscribe`, `unsubscribe.one-click` und der geschützte Nachweis `proof`. Die öffentlichen Formularrouten benutzen `web`; Abmeldungen verlangen eine Laravel-Signatur ohne Laufzeit. GET bestätigt/meldet niemals ab. RFC 8058 erwartet einen signierten POST mit `List-Unsubscribe=One-Click` und benötigt keinen CSRF-Token.
+Namen beginnen mit `section-engine-audience.`: `subscribe`, `confirm.show`, `confirm`, `unsubscribe.show`, `unsubscribe`, `unsubscribe.one-click`, `claim.request`, `claim.confirm.show`, `claim.confirm`, `access`, `list-export` und der geschützte Nachweis `proof`. Automatische Seiten verwenden `section-engine-audience.offer-page.listed` beziehungsweise `.unlisted`. Die öffentlichen Formularrouten benutzen `web`; Abmeldungen verlangen eine Laravel-Signatur ohne Laufzeit. GET bestätigt/meldet niemals ab. RFC 8058 erwartet einen signierten POST mit `List-Unsubscribe=One-Click` und benötigt keinen CSRF-Token.
 
 Mit `Accept: application/json`: Erfolg `{status:"success",title:"…",message:"…",email:"…",change:"…"}` (`title` seit 1.3.0, `email` und `change` seit 1.4.0; `Cache-Control: no-store, private`), Validierungsfehler HTTP 422. Alle gültigen Anmeldestatus und Rate-Limit-Fälle haben dieselbe Erfolgsantwort. Der Erfolg ersetzt nur die abgesendete Formularinstanz durch einen fokussierten Statushinweis. Ohne JS geschieht das nach dem Redirect zur Herkunfts-URL mit Formularanker und instanzgebundener Session-Rückmeldung. Ein belegter Honeypot oder zu schneller/ungültiger Kontext wird abgelehnt, ohne Teilnehmer anzulegen.
 

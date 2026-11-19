@@ -16,6 +16,21 @@ Das erste Argument bezeichnet den Listenschlüssel. `tag` ist eine optionale fre
 
 `variant` ist `default` oder `compact`. Unbekannte Varianten fallen auf `default` zurück. Beide mitgelieferten Varianten verwenden die gemeinsamen zugänglichen Felder und unterschiedliche CSS-Klassen. Das kompakte Layout kann über diese Klasse gezielt gestaltet werden.
 
+## Angebot einbetten
+
+Ein aktives Angebot lässt sich unabhängig von seiner automatischen Seite über den Core-Live-Tag einbetten:
+
+```text
+{{ leadmagnet:ki-inventur }}
+{{ leadmagnet:ki-inventur variant=compact }}
+```
+
+Der Schlüssel kommt aus dem Angebotseditor; `variant` ist `default` oder `compact`. Der Core-Picker listet aktive Angebote und die Nutzungsanzeige im Backend findet gespeicherte `leadmagnet`-Einbettungen. Consent-Modus, lokalisierte Texte und Zielkonfiguration kommen ausschließlich aus dem gespeicherten Angebot, nicht aus Tag- oder Besucherparametern.
+
+Automatische Angebotsseiten verwenden standardmäßig `/angebot/{liste}/{angebot}` beziehungsweise ohne Liste `/angebot/{angebot}`. Der Prefix ist über `audience.offer_page_prefix` konfigurierbar. `?quelle=wert` wird nur nach der Angebots-Whitelist und dem optionalen globalen Muster übernommen.
+
+Bei **Newsletter als Gegenleistung** ist die Listeneinwilligung Pflicht. **Newsletter optional anbieten** trennt optionale Listeneinwilligung und Angebotsanforderung. **Nur ausliefern, keine Liste** zeigt keine Listencheckbox. Eine bereits für die Angebotsliste bestätigte Adresse erhält ein weiteres Angebot ohne neuen Bestätigungsklick; eine abgemeldete Adresse muss bei `list_required` erneut bestätigen.
+
 ## Was Besucher sehen
 
 Ein sichtbares E-Mail-Label, den Einwilligungstext, standardmäßig eine Pflicht-Checkbox und den Anmeldebutton. Nach dem Absenden wird genau diese Formularinstanz durch einen fokussierten Hinweis mit `role="status"` ersetzt: Überschrift (`h2.sea-newsletter__title`, Standard „Fast geschafft“), ein Satz (`p.sea-newsletter__text`) mit der eingegebenen Adresse (`mark.sea-newsletter__email`, escaped, kein Link) und der Link „Andere Adresse eingeben“ (`a[data-sea-newsletter-change]`), der das Formular wieder zeigt. Die Adresse steht nur in der Antwort bzw. der einmaligen Session-Rückmeldung, nie in einer URL; Antworten mit Adresse senden `Cache-Control: no-store, private`. In eigenen Listentexten setzt `:email` die Adresse ein; Texte ohne `:email` bleiben unverändert. Der Hinweis fordert eindeutig zur Bestätigung über die E-Mail auf und bleibt für alle Adresszustände identisch; der Satz lässt sich pro Liste und Sprache bearbeiten, die Überschrift über die Sprachdatei (`success_title`). Themes können umgebende Inhalte mit `:has([data-sea-newsletter-success])` ausblenden, etwa den Werbetext neben dem Formular.
@@ -32,7 +47,7 @@ Bestätigungs-, Ergebnis- und Abmeldeseiten zeigen eine kleine Überschrift (`h1
 
 ## Gestaltung
 
-Das Paket liefert neutrale Styles ohne Framework-Abhängigkeit inline aus, einmal pro Request. Alle Selektoren liegen in `:where()` und haben damit keine Spezifität; Regeln des Website-Themes gewinnen ohne `!important`. Die Klassen beginnen mit `sen-`. `.sea-newsletter--compact` stellt E-Mail-Feld und Button nebeneinander und bricht auf schmalen Viewports in eine Spalte um.
+Das Paket liefert neutrale Styles ohne Framework-Abhängigkeit inline aus, einmal pro Request. Alle Selektoren liegen in `:where()` und haben damit keine Spezifität; Regeln des Website-Themes gewinnen ohne `!important`. Die Klassen beginnen mit `sea-`. `.sea-newsletter--compact` stellt E-Mail-Feld und Button nebeneinander und bricht auf schmalen Viewports in eine Spalte um.
 
 | Variable | Standard | Zweck |
 | --- | --- | --- |

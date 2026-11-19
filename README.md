@@ -1,6 +1,6 @@
 # Section Engine Audience
 
-`tok3/section-engine-audience` sammelt Kontakte und Newsletter-Anmeldungen für Section Engine mit Double Opt-in. Das Paket verwaltet Listen und Kontakte in Filament und versendet in dieser Version ausschließlich Bestätigungsmails: keine Kampagnen, kein Massenversand und keine Drittanbieter-Synchronisation.
+`tok3/section-engine-audience` sammelt Kontakte und Newsletter-Anmeldungen für Section Engine mit Double Opt-in. Zusätzlich verwaltet es editorgeführte Angebote und liefert private Dateien sowie interne oder externe Ziele transaktional aus. Es gibt weiterhin keine Kampagnen, keinen Massenversand und keine Drittanbieter-Synchronisation.
 
 ## Voraussetzungen
 
@@ -31,6 +31,8 @@ Unter „Kontakte & Angebote → Listen“ eine aktive Liste mit Einwilligungste
 ```
 
 Den Laravel-Mailer und den Scheduler einrichten. Besucher geben ihre E-Mail-Adresse ein und bestätigen anschließend über einen POST-Button im Mail-Link. Die reine Öffnung des Links bestätigt nichts.
+
+Angebote verwenden `{{ leadmagnet:angebotsschluessel }}` oder ihre automatisch erzeugte Angebotsseite. Die drei Einwilligungsmodi „Newsletter als Gegenleistung“, „Newsletter optional anbieten“ und „Nur ausliefern, keine Liste“ trennen Listenstatus und Ressourcenzugriff ausdrücklich. Details stehen in der [Filament-Verwaltung](docs/admin.md) und unter [Einbetten und gestalten](docs/embedding.md).
 
 ## Dokumentation
 
