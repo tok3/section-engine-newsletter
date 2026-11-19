@@ -20,6 +20,7 @@ use Tok3\SectionEngineAudience\Models\Contact;
 use Tok3\SectionEngineAudience\Models\NewsletterList;
 use Tok3\SectionEngineAudience\Models\Subscription;
 use Tok3\SectionEngineAudience\Services\ManageContacts;
+use Tok3\SectionEngineAudience\Support\ContactProofPresenter;
 use Tok3\SectionEngineAudience\Support\SourcePage;
 
 /** @extends AuthorizedResource<Contact> */
@@ -41,7 +42,14 @@ class ContactResource extends AuthorizedResource
 
     public static function infolist(Schema $schema): Schema
     {
-        return $schema->components([ViewEntry::make('proof')->view('section-engine-audience::admin.proof-entry')->columnSpanFull()]);
+        return $schema->components([
+            ViewEntry::make('proof')
+                ->view('section-engine-audience::admin.proof-entry')
+                ->viewData(fn (Contact $record): array => [
+                    'proof' => app(ContactProofPresenter::class)->present($record),
+                ])
+                ->columnSpanFull(),
+        ]);
     }
 
     public static function table(Table $table): Table

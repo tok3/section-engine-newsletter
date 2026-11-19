@@ -23,9 +23,11 @@ use Tok3\SectionEngineAudience\Enums\ConsentMode;
  * @property string $offer_key_snapshot
  * @property string $offer_title_snapshot
  * @property string|null $source_tag
+ * @property string|null $source_url
  * @property string|null $confirmation_token_hash
  * @property CarbonImmutable|null $confirmation_expires_at
  * @property CarbonImmutable $requested_at
+ * @property CarbonImmutable|null $confirmed_at
  * @property string|null $fulfilment_key
  * @property CarbonImmutable|null $fulfilled_at
  * @property CarbonImmutable|null $expired_at

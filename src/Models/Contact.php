@@ -3,6 +3,7 @@
 namespace Tok3\SectionEngineAudience\Models;
 
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -19,6 +20,7 @@ use Tok3\SectionEngineAudience\Events\ContactDeleted;
  * @property string $locale
  * @property string $public_reference
  * @property CarbonImmutable|null $verified_at
+ * @property CarbonInterface $created_at
  */
 class Contact extends Model
 {
