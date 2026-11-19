@@ -67,7 +67,11 @@ MAIL_MAILER=log
 
 Unter Laravel 11+ heißt die Variable `MAIL_MAILER`, nicht das ältere `MAIL_DRIVER`.
 
-Ein echter Betrieb benötigt einen funktionierenden Laravel-Mailer und korrekte `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME` und `APP_URL`. `APP_URL` muss die öffentliche Adresse der Website enthalten. Alle Links in Newsletter-Mails verwenden diese Basis unabhängig davon, ob die Mail synchron oder durch einen Queue-Worker versendet wird; der Host der auslösenden HTTP-Anfrage wird dafür nicht übernommen. Auch die sichere Rückleitung nach einer Bestätigung vergleicht die Herkunft mit `APP_URL`. Log-Mails enthalten Bestätigungslinks und müssen entsprechend geschützt werden.
+Ein echter Betrieb benötigt einen funktionierenden Laravel-Mailer und korrekte `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME` und `APP_URL`.
+
+> **Wichtig:** `APP_URL` muss die echte, von Empfängern erreichbare öffentliche Adresse der Website enthalten. Bestätigungs-, Abmelde- und Zugriffslinks in Queue-Mails werden aus `APP_URL` erzeugt, nicht aus dem Host der ursprünglich aufgerufenen Seite. Ein Wert wie `http://localhost` erzeugt deshalb auch in erfolgreich versendeten Mails unbrauchbare localhost-Links. Nach einer Änderung den Konfigurationscache leeren (`php artisan config:clear`) und dauerhaft laufende Queue-Worker neu starten (`php artisan queue:restart`).
+
+Auch die sichere Rückleitung nach einer Bestätigung vergleicht die Herkunft mit `APP_URL`. Log-Mails enthalten Bestätigungslinks und müssen entsprechend geschützt werden.
 
 ```sh
 php artisan vendor:publish --tag=section-engine-audience-config
