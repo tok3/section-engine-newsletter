@@ -8,6 +8,7 @@ use Illuminate\Mail\Mailable;
 use Tok3\SectionEngineAudience\Models\OfferTestRun;
 use Tok3\SectionEngineAudience\Support\MailBranding;
 use Tok3\SectionEngineAudience\Support\OfferTextResolver;
+use Tok3\SectionEngineAudience\Support\PublicAppUrl;
 
 final class ConfirmOfferTestRunMail extends Mailable implements ShouldBeEncrypted
 {
@@ -28,7 +29,10 @@ final class ConfirmOfferTestRunMail extends Mailable implements ShouldBeEncrypte
             ->markdown('section-engine-audience::mail.confirm-claim', [
                 'offerTitle' => $run->offer->title,
                 'intro' => __('section-engine-audience::offers.test_intro', ['text' => $copy['confirmation_intro']], $run->locale),
-                'confirmationUrl' => route('section-engine-audience.test-run.confirm.show', ['testRun' => $run, 'verifier' => $this->verifier]),
+                'confirmationUrl' => app(PublicAppUrl::class)->route('section-engine-audience.test-run.confirm.show', [
+                    'testRun' => $run,
+                    'verifier' => $this->verifier,
+                ]),
                 'buttonText' => __('section-engine-audience::offers.confirm_claim_button', [], $run->locale),
             ] + app(MailBranding::class)->forLocale($run->locale));
     }

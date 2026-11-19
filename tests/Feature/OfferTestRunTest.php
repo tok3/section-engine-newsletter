@@ -2,9 +2,11 @@
 
 namespace Tok3\SectionEngineAudience\Tests\Feature;
 
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
 use Livewire\Livewire;
 use Tok3\SectionEngineAudience\Enums\DeliveryType;
 use Tok3\SectionEngineAudience\Filament\Resources\Offers\Pages\EditOffer;
@@ -149,6 +151,30 @@ class OfferTestRunTest extends AdminTestCase
 
         Mail::assertQueued(ConfirmOfferTestRunMail::class, fn (ConfirmOfferTestRunMail $mail): bool => $mail->connection === 'sync');
         Mail::assertNotSent(ConfirmOfferTestRunMail::class);
+    }
+
+    public function test_test_run_mail_links_always_use_the_configured_public_app_url(): void
+    {
+        config(['app.url' => 'https://public.example']);
+        $request = Request::create('https://backend-host.example/admin');
+        app()->instance('request', $request);
+        URL::setRequest($request);
+        $offer = Offer::factory()->withoutList()->draft()->create();
+        $started = app(StartOfferTestRun::class)->handle($offer, auth()->user(), 'de');
+
+        $confirmation = new ConfirmOfferTestRunMail($started->run->id, $started->verifier);
+        $delivery = new DeliverOfferTestRunMail($started->run->id, 'access-token');
+
+        $this->assertStringContainsString(
+            'https://public.example/audience/test-run/'.$started->run->id.'/',
+            $confirmation->render(),
+        );
+        $this->assertStringContainsString(
+            'https://public.example/audience/test-access/access-token',
+            $delivery->render(),
+        );
+        $this->assertStringNotContainsString('backend-host.example', $confirmation->render());
+        $this->assertStringNotContainsString('backend-host.example', $delivery->render());
     }
 
     private function confirmedAccessToken(Offer $offer): string
