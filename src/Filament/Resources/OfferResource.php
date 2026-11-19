@@ -176,6 +176,7 @@ class OfferResource extends AuthorizedResource
         return $schema->components([
             Grid::make(['default' => 1, 'lg' => 2])
                 ->key('offer-form-layout', isInheritable: false)
+                ->columnSpanFull()
                 ->schema([
                     Group::make([$basics, $delivery, $dataTransfer, $texts])
                         ->key('offer-primary-stack', isInheritable: false),

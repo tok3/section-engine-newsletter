@@ -70,6 +70,7 @@ class NewsletterListResource extends AuthorizedResource
         return $schema->components([
             Grid::make(['default' => 1, 'lg' => 2])
                 ->key('list-form-layout', isInheritable: false)
+                ->columnSpanFull()
                 ->schema([
                     Group::make([
                         Section::make(__('section-engine-audience::admin.list_section'))

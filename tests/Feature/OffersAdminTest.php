@@ -35,7 +35,8 @@ class OffersAdminTest extends AdminTestCase
         Livewire::test(CreateOffer::class)
             ->assertSchemaComponentExists('offer-form-layout', null, fn ($component): bool => $component instanceof Grid
                 && $component->getColumns('default') === 1
-                && $component->getColumns('lg') === 2)
+                && $component->getColumns('lg') === 2
+                && $component->getColumnSpan('default') === 'full')
             ->assertSchemaComponentExists('offer-primary-stack', null, fn ($component): bool => $component instanceof Group)
             ->assertSchemaComponentExists('offer-settings-stack', null, fn ($component): bool => $component instanceof Group)
             ->assertSchemaComponentExists('publishing-section', null, fn ($component): bool => $component instanceof Section && ! $component->isCollapsed())

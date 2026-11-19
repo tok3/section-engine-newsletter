@@ -25,7 +25,8 @@ class ListsAdminTest extends AdminTestCase
         Livewire::test(CreateNewsletterList::class)
             ->assertSchemaComponentExists('list-form-layout', null, fn ($component): bool => $component instanceof Grid
                 && $component->getColumns('default') === 1
-                && $component->getColumns('lg') === 2)
+                && $component->getColumns('lg') === 2
+                && $component->getColumnSpan('default') === 'full')
             ->assertSchemaComponentExists('list-primary-stack', null, fn ($component): bool => $component instanceof Group)
             ->assertSchemaComponentExists('list-copy-stack', null, fn ($component): bool => $component instanceof Group)
             ->assertFormFieldExists('active');

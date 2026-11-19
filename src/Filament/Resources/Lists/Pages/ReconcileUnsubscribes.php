@@ -74,6 +74,7 @@ class ReconcileUnsubscribes extends Page
         return $schema->components([
             Grid::make(['default' => 1, 'lg' => 2])
                 ->key('sync-form-layout', isInheritable: false)
+                ->columnSpanFull()
                 ->schema([
                     Group::make([
                         Radio::make('mode')

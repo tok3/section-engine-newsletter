@@ -29,7 +29,8 @@ class UnsubscribeSyncPreviewTest extends AdminTestCase
         Livewire::test(ReconcileUnsubscribes::class, ['record' => $list->id])
             ->assertSchemaComponentExists('sync-form-layout', null, fn ($component): bool => $component instanceof Grid
                 && $component->getColumns('default') === 1
-                && $component->getColumns('lg') === 2)
+                && $component->getColumns('lg') === 2
+                && $component->getColumnSpan('default') === 'full')
             ->assertSchemaComponentExists('sync-input-stack', null, fn ($component): bool => $component instanceof Group)
             ->assertSchemaComponentExists('sync-review-stack', null, fn ($component): bool => $component instanceof Group);
     }
