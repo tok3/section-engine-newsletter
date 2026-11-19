@@ -35,7 +35,9 @@ class OfferEditorDetailTest extends AdminTestCase
             ->assertSchemaComponentExists('status-section', null, fn ($component): bool => $component instanceof Section)
             ->assertSchemaComponentExists('offer-texts-section', null, fn ($component): bool => $component instanceof Section && $component->isCollapsed())
             ->assertSchemaComponentExists('offer-advanced-section', null, fn ($component): bool => $component instanceof Section && $component->isCollapsed())
-            ->assertFormFieldExists('automatic_page_url', fn ($field): bool => $field instanceof TextInput && ! $field->isCopyable())
+            ->assertFormFieldExists('automatic_page_url', fn ($field): bool => $field instanceof TextInput
+                && ! $field->isCopyable()
+                && str_contains((string) ($field->getExtraInputAttributes()['style'] ?? ''), 'text-decoration: line-through'))
             ->assertSee(__('section-engine-audience::offers.draft_link_help'))
             ->assertFormComponentActionExists('status-actions', 'publish')
             ->assertFormComponentActionExists('status-actions', 'new_episode');

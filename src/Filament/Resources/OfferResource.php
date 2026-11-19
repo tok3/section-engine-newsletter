@@ -191,7 +191,9 @@ class OfferResource extends AuthorizedResource
                     ->formatStateUsing(fn (?Offer $record): string => $record ? self::automaticPageUrl($record) : '—')
                     ->readOnly()->dehydrated(false)
                     ->copyable(fn (?Offer $record): bool => $record?->status === OfferStatus::Published)
-                    ->extraInputAttributes(fn (?Offer $record): array => $record?->status === OfferStatus::Draft ? ['class' => 'line-through'] : [])
+                    ->extraInputAttributes(fn (?Offer $record): array => $record?->status === OfferStatus::Draft
+                        ? ['style' => 'text-decoration: line-through;']
+                        : [])
                     ->helperText(fn (?Offer $record): string => $record?->status === OfferStatus::Published
                         ? __('section-engine-audience::offers.published_help')
                         : __('section-engine-audience::offers.draft_link_help')),
