@@ -53,6 +53,7 @@ Für Dateiangebote muss `audience.private_disk` ausdrücklich auf eine nicht öf
 'source_parameter' => 'quelle',
 'source_pattern' => null,
 'allow_personal_data_in_urls' => false,
+'delivery_queue_warning_minutes' => 5,
 ```
 
 `offer_page_prefix` bestimmt die öffentlichen automatischen Angebotsseiten. `source_parameter` benennt den optionalen Herkunftsparameter; angenommen werden nur die pro Angebot freigegebenen Werte und optional das globale `source_pattern`. Bestätigungs-, Ergebnis- und Zugriffsseiten sind immer `noindex,nofollow` sowie `private, no-store`. Automatische Angebotsseiten sind standardmäßig indexierbar; der Schalter „Suchmaschinen ausschließen“ setzt sie pro Angebot auf `noindex,nofollow`.
@@ -95,7 +96,9 @@ In `config/audience.php`:
 
 Die Bestätigungsmail ist eine Laravel-Markdown-Mail und übernimmt das konfigurierte Laravel-Mail-Theme. `mail.brand_name` benennt den Absender im Inhalt, `mail.logo_url` ergänzt optional ein Logo und `mail.footer` einen allgemeinen oder lokalisierten Footer. Für ein eigenes Mail-Theme können Laravels Mail-Views mit `php artisan vendor:publish --tag=laravel-mail` veröffentlicht und `mail.markdown.theme` beziehungsweise die Theme-CSS der Anwendung angepasst werden.
 
-**Für den Produktionsbetrieb wird eine dauerhafte Queue wie `database` oder `redis` mit laufendem Worker empfohlen.** Eine `sync`-Queue-Verbindung führt Jobs weiterhin unmittelbar aus und bietet diese Entkopplung nicht.
+> **Queue-Verbindungen brauchen einen laufenden Worker.** Sobald `audience.queue` beispielsweise auf `database` steht, muss für genau diese Anwendung und Verbindung dauerhaft ein Worker laufen (`php artisan queue:work database`). Sonst bleiben Bestätigungs- und Auslieferungsmails in `queued` liegen. Das Audience-Dashboard warnt standardmäßig nach fünf Minuten; `delivery_queue_warning_minutes` passt diese Schwelle an.
+
+**Für den Produktionsbetrieb wird eine dauerhafte Queue wie `database` oder `redis` mit laufendem Worker empfohlen.** Für kleine Websites kann stattdessen `QUEUE_CONNECTION=sync` verwendet und `audience.queue` auf `sync` gesetzt werden. Dann werden Jobs unmittelbar im Webprozess ausgeführt; ein Worker ist nicht nötig, die Entkopplung und dauerhafte Speicherung ausstehender Jobs entfallen jedoch.
 
 Ohne konfigurierte Queue wird die Bestätigungsmail nach dem Datenbank-Commit für einen Terminierungs-Callback registriert und erst nach dem Senden der HTTP-Antwort verschickt. Dafür wird kein Queue-Worker benötigt; der PHP-Prozess bleibt bis zum Ende des Versandversuchs beschäftigt. Dieser Callback ist keine dauerhaft gespeicherte Versandaufgabe. Versandfehler werden über Laravels `report()` gemeldet und ändern die bereits gesendete generische Antwort nicht. Auch Fehler beim Einreihen einer Mail in die konfigurierte Queue ändern die Antwort nicht. Bei fehlgeschlagenem Versand wird kein `confirmation_sent` protokolliert.
 

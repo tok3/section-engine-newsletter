@@ -6,7 +6,9 @@ use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 use Tok3\SectionEngine\Support\SectionEngineAccess;
 use Tok3\SectionEngineAudience\Enums\ClaimStatus;
+use Tok3\SectionEngineAudience\Enums\DeliveryStatus;
 use Tok3\SectionEngineAudience\Models\Claim;
+use Tok3\SectionEngineAudience\Models\Delivery;
 
 class AudienceOverview extends StatsOverviewWidget
 {
@@ -35,15 +37,39 @@ class AudienceOverview extends StatsOverviewWidget
         ];
     }
 
+    /** @return array{count: int, minutes: int} */
+    public function queuedDeliveryWarning(): array
+    {
+        $minutes = max(1, (int) config('audience.delivery_queue_warning_minutes', 5));
+
+        return [
+            'count' => Delivery::query()
+                ->where('status', DeliveryStatus::Queued)
+                ->where('created_at', '<=', now()->subMinutes($minutes))
+                ->count(),
+            'minutes' => $minutes,
+        ];
+    }
+
     protected function getStats(): array
     {
         $status = $this->counts()['status'];
 
-        return [
+        $stats = [
             Stat::make(__('section-engine-audience::admin.requested_at'), $status['requested']),
             Stat::make(__('section-engine-audience::admin.confirmed_at'), $status['confirmed']),
             Stat::make('Erfüllt', $status['fulfilled']),
             Stat::make('Fehlgeschlagen', $status['failed']),
         ];
+
+        $warning = $this->queuedDeliveryWarning();
+        if ($warning['count'] > 0) {
+            $stats[] = Stat::make(__('section-engine-audience::queue.stuck_title'), $warning['count'])
+                ->description(__('section-engine-audience::queue.stuck_help', ['minutes' => $warning['minutes']]))
+                ->descriptionIcon('heroicon-m-exclamation-triangle')
+                ->color('warning');
+        }
+
+        return $stats;
     }
 }

@@ -8,6 +8,7 @@ use Filament\Forms\Components\Toggle;
 use Illuminate\Support\Facades\Mail;
 use Livewire\Livewire;
 use Tok3\SectionEngineAudience\Enums\ClaimStatus;
+use Tok3\SectionEngineAudience\Enums\DeliveryStatus;
 use Tok3\SectionEngineAudience\Enums\DeliveryType;
 use Tok3\SectionEngineAudience\Filament\Resources\DeliveryResource;
 use Tok3\SectionEngineAudience\Filament\Resources\OfferResource;
@@ -17,6 +18,7 @@ use Tok3\SectionEngineAudience\Filament\Resources\Offers\Pages\ListOffers;
 use Tok3\SectionEngineAudience\Filament\Widgets\AudienceOverview;
 use Tok3\SectionEngineAudience\Mail\OfferPreviewMail;
 use Tok3\SectionEngineAudience\Models\Claim;
+use Tok3\SectionEngineAudience\Models\Delivery;
 use Tok3\SectionEngineAudience\Models\NewsletterList;
 use Tok3\SectionEngineAudience\Models\Offer;
 use Tok3\SectionEngineAudience\Services\SendOfferTestMail;
@@ -160,5 +162,32 @@ class OffersAdminTest extends AdminTestCase
         $this->assertSame(4, $counts['lists'][$offer->list->name]);
         $this->assertSame(4, $counts['sources']['youtube']);
         $this->assertSame(4, $counts['pages']['42']);
+    }
+
+    public function test_overview_warns_when_queued_deliveries_have_not_started_for_several_minutes(): void
+    {
+        config(['audience.delivery_queue_warning_minutes' => 5]);
+        Delivery::factory()->create([
+            'claim_id' => Claim::factory()->create()->id,
+            'status' => DeliveryStatus::Queued,
+            'created_at' => now()->subMinutes(6),
+        ]);
+        Delivery::factory()->create([
+            'claim_id' => Claim::factory()->create()->id,
+            'status' => DeliveryStatus::Queued,
+            'created_at' => now()->subMinutes(4),
+        ]);
+        Delivery::factory()->create([
+            'claim_id' => Claim::factory()->create()->id,
+            'status' => DeliveryStatus::Succeeded,
+            'created_at' => now()->subHour(),
+        ]);
+
+        $warning = app(AudienceOverview::class)->queuedDeliveryWarning();
+
+        $this->assertSame(['count' => 1, 'minutes' => 5], $warning);
+        Livewire::test(AudienceOverview::class)
+            ->assertSee(__('section-engine-audience::queue.stuck_title'))
+            ->assertSee(__('section-engine-audience::queue.stuck_help', ['minutes' => 5]));
     }
 }
