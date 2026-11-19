@@ -5,6 +5,6 @@
         <p class="sea-newsletter__text sea-newsletter__message" role="status">{{ $message }}</p>
     @endisset
     @if(!empty($returnUrl))
-        <p><a href="{{ $returnUrl }}">{{ $returnLabel }}</a></p>
+        <p><a class="sea-newsletter__button" href="{{ $returnUrl }}">{{ $returnLabel }}</a></p>
     @endif
 </section>

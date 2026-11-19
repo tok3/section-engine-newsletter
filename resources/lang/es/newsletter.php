@@ -9,6 +9,8 @@ return [
     'unsubscribe_title' => 'Darse de baja del boletín',
     'unsubscribed' => 'Te has dado de baja.',
     'return_to_site' => 'Volver al sitio',
+    'already_confirmed_title' => 'Suscripción ya confirmada',
+    'already_confirmed_text' => 'Esta suscripción al boletín ya ha sido confirmada.',
     'mail_subject' => 'Confirma tu suscripción al boletín',
     'mail_greeting' => 'Hola desde :brand',
     'mail_list' => 'Confirma tu suscripción a :list.',

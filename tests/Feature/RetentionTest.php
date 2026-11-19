@@ -30,7 +30,7 @@ class RetentionTest extends SubscribeTest
         $mail = Mail::sent(ConfirmSubscriptionMail::class)->first();
         $path = '/audience/confirm/'.$mail->subscriptionId.'/'.$mail->token;
         $this->post($path)->assertRedirect('http://localhost/example#newsletter-news');
-        $this->post($path)->assertRedirect('http://localhost/example#newsletter-news');
+        $this->post($path)->assertOk()->assertSee('Subscription already confirmed');
         Event::assertDispatchedTimes(SubscriptionConfirmed::class, 1);
         $subscription = Subscription::first();
         $url = URL::signedRoute('section-engine-audience.unsubscribe', ['subscription' => $subscription]);

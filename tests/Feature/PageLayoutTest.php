@@ -50,6 +50,18 @@ class PageLayoutTest extends TestCase
         $this->assertMatchesRegularExpression('/:where\(\.sea-newsletter__title\)\s*\{[^}]*font-size:\s*1\.5rem/', $styles);
     }
 
+    public function test_standalone_pages_use_a_centered_theme_inheriting_container(): void
+    {
+        $styles = (string) file_get_contents(__DIR__.'/../../resources/views/form/styles.blade.php');
+
+        $this->assertMatchesRegularExpression('/:where\(\\.sea-newsletter--page\)\s*\{[^}]*max-width:\s*40rem/', $styles);
+        $this->assertMatchesRegularExpression('/:where\(\\.sea-newsletter--page\)\s*\{[^}]*margin-inline:\s*auto/', $styles);
+        $this->assertMatchesRegularExpression('/:where\(\\.sea-newsletter--page\)\s*\{[^}]*padding-block:/', $styles);
+        $this->assertStringContainsString('--sea-color: currentColor', $styles);
+        $this->assertStringContainsString('font-family: inherit', $styles);
+        $this->assertDoesNotMatchRegularExpression('/#[0-9a-f]{3,8}\b/i', $styles);
+    }
+
     public function test_success_state_has_a_heading_and_one_sentence_with_and_without_javascript(): void
     {
         Route::middleware('web')->get('/example', fn (): string => app(LiveTagRegistry::class)->get('newsletter')->render(

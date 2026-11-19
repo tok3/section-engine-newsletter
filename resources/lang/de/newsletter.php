@@ -9,6 +9,8 @@ return [
     'unsubscribe_title' => 'Vom Newsletter abmelden',
     'unsubscribed' => 'Du bist abgemeldet.',
     'return_to_site' => 'Zur Website zurückkehren',
+    'already_confirmed_title' => 'Bereits bestätigt',
+    'already_confirmed_text' => 'Diese Newsletter-Anmeldung wurde bereits bestätigt.',
     'mail_subject' => 'Bitte bestätige deine Newsletter-Anmeldung',
     'mail_greeting' => 'Hallo von :brand',
     'mail_list' => 'Bitte bestätige deine Anmeldung für :list.',

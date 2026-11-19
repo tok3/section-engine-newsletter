@@ -9,10 +9,13 @@ use Tok3\SectionEngineAudience\Actions\Claims\ConfirmClaim;
 use Tok3\SectionEngineAudience\Data\RequestProof;
 use Tok3\SectionEngineAudience\Enums\ClaimStatus;
 use Tok3\SectionEngineAudience\Models\Claim;
+use Tok3\SectionEngineAudience\Support\AutomaticOfferPage;
 use Tok3\SectionEngineAudience\Support\ClaimVerifier;
 
 final class ClaimConfirmationController
 {
+    public function __construct(private readonly AutomaticOfferPage $automaticPage) {}
+
     public function show(Claim $claim, string $verifier, ThemePageResponse $themePage): Response
     {
         if (! ClaimVerifier::matches($verifier, $claim->confirmation_token_hash)) {
@@ -88,11 +91,22 @@ final class ClaimConfirmationController
         if ($outcome === 'confirmed' && filled($copy['result_text'] ?? null)) {
             $message = (string) $copy['result_text'];
         }
+        $offerUrl = $outcome === 'already_confirmed'
+            ? $this->automaticPage->availableUrl($claim->offer)
+            : null;
+        $returnUrl = $outcome === 'already_confirmed' ? ($offerUrl ?? url('/')) : null;
+        $returnLabel = $outcome === 'already_confirmed'
+            ? ($offerUrl === null
+                ? __('section-engine-audience::newsletter.return_to_site', [], $claim->locale)
+                : __('section-engine-audience::offers.request_again', [], $claim->locale))
+            : null;
         $html = view('section-engine-audience::pages.claim-result', [
             'title' => $title,
             'message' => $message,
             'accessUrl' => $accessUrl,
             'buttonText' => (string) ($copy['button_text'] ?? __('section-engine-audience::offers.defaults.button_text', [], $claim->locale)),
+            'returnUrl' => $returnUrl,
+            'returnLabel' => $returnLabel,
         ])->render();
 
         return $this->secure($themePage->make($title, $html, $claim->locale, [

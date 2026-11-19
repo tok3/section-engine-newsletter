@@ -79,6 +79,10 @@
 :where(.sea-newsletter--page) {
     display: grid;
     gap: var(--sea-gap);
+    margin-inline: auto;
+    max-width: 40rem;
+    padding-block: clamp(2rem, 8vh, 5rem);
+    width: calc(100% - 2rem);
 }
 :where(.sea-newsletter--page > *) {
     margin: 0;
@@ -100,6 +104,8 @@
     min-height: 44px;
     padding: var(--sea-padding);
     text-align: center;
+    text-decoration: none;
+    width: fit-content;
 }
 :where(.sea-newsletter__button:hover) {
     background: var(--sea-button-hover-bg, transparent);

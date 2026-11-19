@@ -57,7 +57,7 @@ return [
     'claim_confirmed_title' => 'Dein Angebot ist bereit',
     'claim_confirmed' => 'Deine Anfrage wurde bestätigt.',
     'claim_already_confirmed_title' => 'Bereits bestätigt',
-    'claim_already_confirmed' => 'Diese Anfrage wurde bereits bestätigt.',
+    'claim_already_confirmed' => 'Diese Anfrage wurde bereits bestätigt. Den Zugangslink haben wir per E-Mail verschickt.',
     'claim_expired_title' => 'Bestätigung abgelaufen',
     'claim_expired' => 'Dieser Bestätigungslink ist abgelaufen.',
     'claim_invalid_title' => 'Ungültige Bestätigung',

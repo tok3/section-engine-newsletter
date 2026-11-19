@@ -9,6 +9,8 @@ return [
     'unsubscribe_title' => 'Unsubscribe from the newsletter',
     'unsubscribed' => 'You have been unsubscribed.',
     'return_to_site' => 'Return to the site',
+    'already_confirmed_title' => 'Subscription already confirmed',
+    'already_confirmed_text' => 'This newsletter subscription has already been confirmed.',
     'mail_subject' => 'Please confirm your newsletter subscription',
     'mail_greeting' => 'Hello from :brand',
     'mail_list' => 'Please confirm your subscription to :list.',

@@ -86,6 +86,7 @@ class ConfirmController
                     410,
                 );
             }
+            $alreadyConfirmed = $subscription->status === SubscriptionStatus::Confirmed;
             if ($subscription->status === SubscriptionStatus::Pending) {
                 $subscription->update(['status' => SubscriptionStatus::Confirmed, 'confirmed_at' => now(), 'confirmed_ip' => $request->ip(), 'confirmed_user_agent' => $request->userAgent()]);
                 $subscription->events()->create([
@@ -93,6 +94,17 @@ class ConfirmController
                     'source_url' => $subscription->source_url, 'ip' => $request->ip(), 'user_agent' => $request->userAgent(),
                 ]);
                 DB::afterCommit(fn () => SubscriptionConfirmed::dispatch($subscription));
+            }
+
+            if ($alreadyConfirmed) {
+                return $this->resultPage(
+                    $themePage,
+                    __('section-engine-audience::newsletter.already_confirmed_title', [], $subscription->source_locale),
+                    __('section-engine-audience::newsletter.already_confirmed_text', [], $subscription->source_locale),
+                    $subscription->source_locale,
+                    returnUrl: url('/'),
+                    returnLabel: __('section-engine-audience::newsletter.return_to_site', [], $subscription->source_locale),
+                );
             }
 
             if ($sourceUrl = $safeSourceUrl->get($subscription->source_url)) {
@@ -115,11 +127,18 @@ class ConfirmController
         return hash_equals($subscription->confirmation_token_hash ?? '', hash('sha256', $token));
     }
 
-    private function resultPage(ThemePageResponse $themePage, string $title, string $message, string $locale, int $status = 200): Response
-    {
+    private function resultPage(
+        ThemePageResponse $themePage,
+        string $title,
+        string $message,
+        string $locale,
+        int $status = 200,
+        ?string $returnUrl = null,
+        ?string $returnLabel = null,
+    ): Response {
         return $this->secure($themePage->make(
             $title,
-            view('section-engine-audience::pages.result', compact('title', 'message'))->render(),
+            view('section-engine-audience::pages.result', compact('title', 'message', 'returnUrl', 'returnLabel'))->render(),
             $locale,
             ['status' => $status, 'robots' => 'noindex, nofollow'],
         ));

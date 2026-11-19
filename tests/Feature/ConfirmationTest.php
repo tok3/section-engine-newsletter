@@ -172,7 +172,9 @@ class ConfirmationTest extends SubscribeTest
         $this->withServerVariables(['REMOTE_ADDR' => '2001:db8::32'])
             ->withHeader('User-Agent', 'Repeated confirmation browser')
             ->post('/audience/confirm/'.$subscription->id.'/'.$resentMail->token)
-            ->assertRedirect();
+            ->assertOk()
+            ->assertSee('Subscription already confirmed')
+            ->assertSee('Return to the site');
         $subscription->refresh();
         $this->assertSame(SubscriptionStatus::Confirmed, $subscription->status);
         $this->assertSame($confirmedAt, $subscription->confirmed_at?->toISOString());
@@ -238,7 +240,12 @@ class ConfirmationTest extends SubscribeTest
         $this->assertSame(SubscriptionStatus::Confirmed, $subscription->status);
         $this->assertSame('2001:db8::9', $subscription->confirmed_ip);
         $this->assertDatabaseHas('section_engine_audience_events', ['type' => 'confirmed', 'ip' => '2001:db8::9', 'user_agent' => 'Confirm browser']);
-        $this->post($url)->assertRedirect('http://localhost/example#newsletter-news');
+        $this->post($url)
+            ->assertOk()
+            ->assertSee('Subscription already confirmed')
+            ->assertSee('Return to the site')
+            ->assertSee('href="http://localhost"', false)
+            ->assertSee('class="sea-newsletter__button"', false);
         $this->assertSame(1, $subscription->events()->where('type', 'confirmed')->count());
     }
 

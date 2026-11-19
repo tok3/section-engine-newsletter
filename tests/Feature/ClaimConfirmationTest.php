@@ -33,6 +33,7 @@ class ClaimConfirmationTest extends TestCase
     public function test_get_is_read_only_and_post_confirms_with_proof_and_immediate_access_button(): void
     {
         [$claim, $verifier] = $this->pendingClaim();
+        $claim->offer->update(['key' => 'repeat-offer']);
         $url = '/audience/claim-confirm/'.$claim->id.'/'.$verifier;
 
         foreach (range(1, 2) as $_) {
@@ -40,6 +41,8 @@ class ClaimConfirmationTest extends TestCase
                 ->assertOk()
                 ->assertSee('data-test-theme-layout', false)
                 ->assertSee('<meta name="robots" content="noindex, nofollow">', false)
+                ->assertSee('class="sea-newsletter sea-newsletter--page"', false)
+                ->assertSee('class="sea-newsletter__button"', false)
                 ->assertSee('method="post"', false);
             $this->assertPrivatePageHeaders($response);
             $this->assertSame(ClaimStatus::Pending, $claim->fresh()->status);
@@ -63,7 +66,12 @@ class ClaimConfirmationTest extends TestCase
         $this->assertDatabaseHas('section_engine_audience_claim_events', ['claim_id' => $claim->id, 'type' => 'confirmed', 'ip' => '2001:db8::88', 'user_agent' => 'Confirm claim browser']);
         Queue::assertPushed(DeliverClaim::class, 1);
 
-        $repeat = $this->post($url)->assertOk()->assertSee('already been confirmed');
+        $repeat = $this->post($url)
+            ->assertOk()
+            ->assertSee('The access link was sent by email.')
+            ->assertSee('Request this offer again')
+            ->assertSee('/angebot/repeat-offer', false)
+            ->assertSee('class="sea-newsletter__button"', false);
         $this->assertPrivatePageHeaders($repeat);
         $this->assertDatabaseCount('section_engine_audience_access_grants', 1);
         $this->assertDatabaseCount('section_engine_audience_deliveries', 1);

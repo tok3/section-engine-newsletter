@@ -59,6 +59,8 @@ class AccessLinkTest extends TestCase
             ->assertStatus(410)
             ->assertSee('data-test-theme-layout', false)
             ->assertSee('<meta name="robots" content="noindex, nofollow">', false)
+            ->assertSee('class="sea-newsletter sea-newsletter--page"', false)
+            ->assertSee('class="sea-newsletter__button"', false)
             ->assertSee('Request this offer again')
             ->assertSee('/angebot/guides/inventory-check', false);
 
