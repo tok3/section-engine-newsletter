@@ -48,6 +48,13 @@ class MailBrandingTest extends TestCase
             $this->assertStringContainsString('Audience Brand', $html);
             $this->assertStringContainsString('#336699', $html);
             $this->assertStringContainsString('Shared audience footer', $html);
+            $this->assertSame(1, substr_count($html, 'https://brand.example/audience.svg'));
+            $this->assertLessThan(
+                strpos($html, '<!-- Email Body -->'),
+                strpos($html, 'data-sea-audience-brand'),
+                'Branding belongs in the mail header, not inside the content card.',
+            );
+            $this->assertStringNotContainsString('<strong>Audience Brand</strong>', $html);
         }
     }
 

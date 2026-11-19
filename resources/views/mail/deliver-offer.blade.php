@@ -1,6 +1,4 @@
-<x-mail::message>
-@include('section-engine-audience::mail.branding-header')
-
+<x-section-engine-audience-mail-message :brand-name="$audienceBrandName" :logo-url="$audienceLogoUrl" :accent-color="$audienceAccentColor">
 # {{ $offerTitle }}
 
 {{ $intro }}
@@ -10,4 +8,4 @@
 </x-mail::button>
 
 @include('section-engine-audience::mail.branding-footer')
-</x-mail::message>
+</x-section-engine-audience-mail-message>

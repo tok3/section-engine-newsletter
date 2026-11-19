@@ -5,6 +5,7 @@ namespace Tok3\SectionEngineAudience;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Spatie\LaravelPackageTools\Package;
@@ -16,6 +17,7 @@ use Tok3\SectionEngineAudience\Http\Middleware\PrivateNewsletterFeedback;
 use Tok3\SectionEngineAudience\LiveTags\LeadMagnetLiveTagProvider;
 use Tok3\SectionEngineAudience\LiveTags\NewsletterLiveTagProvider;
 use Tok3\SectionEngineAudience\Services\ListAudience;
+use Tok3\SectionEngineAudience\View\Components\MailMessage;
 
 class SectionEngineAudienceServiceProvider extends PackageServiceProvider
 {
@@ -31,6 +33,7 @@ class SectionEngineAudienceServiceProvider extends PackageServiceProvider
 
     public function packageBooted(): void
     {
+        Blade::component(MailMessage::class, 'section-engine-audience-mail-message');
         $this->configurePersonalDataGate();
         $this->app['router']->pushMiddlewareToGroup('web', PrivateNewsletterFeedback::class);
         RateLimiter::for('section-engine-audience', fn (Request $request): array => [

@@ -1,6 +1,4 @@
-<x-mail::message>
-@include('section-engine-audience::mail.branding-header')
-
+<x-section-engine-audience-mail-message :brand-name="$audienceBrandName" :logo-url="$audienceLogoUrl" :accent-color="$audienceAccentColor">
 # {{ __('section-engine-audience::offers.test_mail_heading', [], $audienceLocale) }}
 
 {{ __('section-engine-audience::offers.test_mail_text', ['offer' => $offerTitle], $audienceLocale) }}
@@ -12,4 +10,4 @@
 {{ __('section-engine-audience::offers.test_mail_synthetic', [], $audienceLocale) }}
 
 @include('section-engine-audience::mail.branding-footer')
-</x-mail::message>
+</x-section-engine-audience-mail-message>
