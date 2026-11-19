@@ -26,7 +26,7 @@ final class DeriveOfferDraft
         }
 
         $listId = $this->listId($input['audience_list'] ?? null);
-        $delivery = $this->delivery($input);
+        $delivery = $this->deliveryFromInput($input);
 
         return [
             'list_id' => $listId,
@@ -60,7 +60,7 @@ final class DeriveOfferDraft
     }
 
     /** @param array<string, mixed> $input */
-    private function delivery(array $input): DeliveryInput
+    public function deliveryFromInput(array $input): DeliveryInput
     {
         if (($input['resource_kind'] ?? null) === 'file') {
             $path = $input['resource_file'] ?? null;

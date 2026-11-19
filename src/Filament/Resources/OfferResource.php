@@ -2,6 +2,7 @@
 
 namespace Tok3\SectionEngineAudience\Filament\Resources;
 
+use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\FileUpload;
@@ -13,6 +14,8 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Forms\Components\ToggleButtons;
+use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Actions as SchemaActions;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
@@ -20,23 +23,29 @@ use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
+use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Support\HtmlString;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Tok3\SectionEngine\Support\LiveTagUsageFinder;
+use Tok3\SectionEngineAudience\Actions\Offers\DuplicateOffer;
 use Tok3\SectionEngineAudience\Enums\ConsentMode;
 use Tok3\SectionEngineAudience\Enums\DeliveryType;
 use Tok3\SectionEngineAudience\Enums\ExternalMappingSource;
 use Tok3\SectionEngineAudience\Enums\ExternalRedirectMode;
 use Tok3\SectionEngineAudience\Enums\OfferStatus;
+use Tok3\SectionEngineAudience\Filament\Resources\Offers\Pages\EditOffer;
 use Tok3\SectionEngineAudience\Models\NewsletterList;
 use Tok3\SectionEngineAudience\Models\Offer;
+use Tok3\SectionEngineAudience\Services\DeriveOfferDraft;
 use Tok3\SectionEngineAudience\Services\ExternalMappingConfiguration;
 use Tok3\SectionEngineAudience\Services\ExternalUrlBuilder;
+use Tok3\SectionEngineAudience\Services\SendOfferTestMail;
 use Tok3\SectionEngineAudience\Support\AutomaticOfferPage;
+use Tok3\SectionEngineAudience\Support\OfferPreviewRenderer;
+use Tok3\SectionEngineAudience\Support\OfferTextResolver;
 
 /** @extends AuthorizedResource<Offer> */
 class OfferResource extends AuthorizedResource
@@ -78,84 +87,15 @@ class OfferResource extends AuthorizedResource
             return $schema->components(self::createFormComponents());
         }
 
+        return self::editForm($schema);
+    }
+
+    private static function editForm(Schema $schema): Schema
+    {
         /** @var array<string, string> $locales */
         $locales = config('section-engine.locales.available', ['de' => 'Deutsch', 'en' => 'English', 'es' => 'Español']);
-
-        $basics = Section::make(__('section-engine-audience::offers.basics'))
-            ->key('basics-section', isInheritable: false)
-            ->schema([
-                Placeholder::make('personal_data_mapping_disabled_warning')
-                    ->hiddenLabel()
-                    ->content(fn (): HtmlString => new HtmlString('<strong>'.e(__('section-engine-audience::offers.personal_data_mapping_disabled_warning')).'</strong>'))
-                    ->visible(fn (?Offer $record): bool => $record !== null && self::hasDisabledPersonalDataMapping($record)),
-                TextInput::make('title')->label(__('section-engine-audience::admin.name'))->required()->maxLength(255)->live(onBlur: true)
-                    ->afterStateUpdated(fn (Set $set, ?string $state): mixed => $set('key', Str::slug((string) $state))),
-                TextInput::make('key')->label(__('section-engine-audience::admin.key'))->required()->maxLength(255)->regex('/\A[a-z0-9_-]+\z/')->unique(ignoreRecord: true)->live(onBlur: true),
-                Textarea::make('description')->label(__('section-engine-audience::admin.description')),
-            ]);
-        $consent = Section::make(__('section-engine-audience::offers.consent'))
-            ->key('consent-section', isInheritable: false)
-            ->schema([
-                Select::make('list_id')->label(__('section-engine-audience::admin.list'))->options(fn () => NewsletterList::query()->where('active', true)->pluck('name', 'id'))->searchable()
-                    ->required(fn (Get $get): bool => $get('consent_mode') !== ConsentMode::NoList->value)
-                    ->visible(fn (Get $get): bool => $get('consent_mode') !== ConsentMode::NoList->value)->live(),
-                Select::make('consent_mode')->label(__('section-engine-audience::offers.consent_mode'))->options(self::consentModeOptions())
-                    ->helperText(__('section-engine-audience::offers.consent_mode_help'))->default(ConsentMode::ListRequired->value)->required()->live(),
-            ]);
-        $delivery = Section::make(__('section-engine-audience::offers.delivery'))
-            ->key('delivery-section', isInheritable: false)
-            ->schema([
-                Select::make('delivery_type')->label(__('section-engine-audience::offers.delivery_type'))->options([
-                    DeliveryType::PrivateFile->value => __('section-engine-audience::offers.delivery_types.private_file'),
-                    DeliveryType::InternalRedirect->value => __('section-engine-audience::offers.delivery_types.internal_redirect'),
-                    DeliveryType::ExternalRedirect->value => __('section-engine-audience::offers.delivery_types.external_redirect'),
-                ])->default(DeliveryType::PrivateFile->value)->required()->live(),
-                FileUpload::make('delivery_config.path')->label(__('section-engine-audience::offers.delivery_types.private_file'))
-                    ->disk(fn (): string => (string) (config('audience.private_disk') ?: config('filesystems.default', 'local')))
-                    ->visibility('private')
-                    ->visible(fn (Get $get): bool => $get('delivery_type') === DeliveryType::PrivateFile->value),
-                TextInput::make('delivery_config.url')->label(__('section-engine-audience::offers.delivery_types.internal_redirect'))
-                    ->helperText(self::internalDestinationWarning())
-                    ->visible(fn (Get $get): bool => $get('delivery_type') === DeliveryType::InternalRedirect->value),
-                TextInput::make('delivery_config.external_url')->label(__('section-engine-audience::offers.delivery_types.external_redirect'))
-                    ->url()->required(fn (Get $get): bool => $get('delivery_type') === DeliveryType::ExternalRedirect->value)
-                    ->visible(fn (Get $get): bool => $get('delivery_type') === DeliveryType::ExternalRedirect->value)->live(onBlur: true),
-            ]);
-        $dataTransfer = Section::make(__('section-engine-audience::offers.data_transfer'))
-            ->key('data-transfer-section', isInheritable: false)
-            ->visible(fn (Get $get): bool => $get('delivery_type') === DeliveryType::ExternalRedirect->value)
-            ->schema([
-                Select::make('delivery_config.mode')->label(__('section-engine-audience::offers.external_mode'))->options([
-                    ExternalRedirectMode::Anonymous->value => __('section-engine-audience::offers.external_modes.anonymous'),
-                    ExternalRedirectMode::Parameterized->value => __('section-engine-audience::offers.external_modes.parameterized'),
-                ])->default(ExternalRedirectMode::Anonymous->value)->required()->live(),
-                Repeater::make('delivery_config.mappings')->label(__('section-engine-audience::offers.external_mappings'))
-                    ->schema([
-                        TextInput::make('parameter')->label(__('section-engine-audience::offers.mapping_parameter'))->required()->maxLength(128)->live(onBlur: true),
-                        Select::make('source')->label(__('section-engine-audience::offers.mapping_source'))
-                            ->options(fn (): array => app(ExternalMappingConfiguration::class)->sourceOptions())->required()->live(),
-                        TextInput::make('value')->label(__('section-engine-audience::offers.mapping_value'))
-                            ->visible(fn (Get $get): bool => $get('source') === ExternalMappingSource::Fixed->value)->live(onBlur: true),
-                    ])
-                    ->visible(fn (Get $get): bool => $get('delivery_config.mode') === ExternalRedirectMode::Parameterized->value)
-                    ->default([]),
-                Placeholder::make('personal_data_warning')->key('personal-data-warning')
-                    ->content(fn (): HtmlString => new HtmlString('<strong>'.e(__('section-engine-audience::offers.personal_data_warning')).'</strong>'))
-                    ->visible(fn (Get $get): bool => self::mapsEmail($get)),
-                Toggle::make('delivery_config.personal_data_acknowledged')
-                    ->label(__('section-engine-audience::offers.personal_data_acknowledgement'))
-                    ->helperText(__('section-engine-audience::offers.personal_data_warning'))
-                    ->accepted()->required()
-                    ->visible(fn (Get $get): bool => self::mapsEmail($get)),
-                Placeholder::make('external_preview')->label(__('section-engine-audience::offers.external_preview'))
-                    ->content(fn (Get $get): string => self::externalPreview($get)),
-            ])->collapsed();
-        $postConfirmation = Section::make(__('section-engine-audience::offers.post_confirmation'))
-            ->key('post-confirmation-section', isInheritable: false)
-            ->schema([
-                TextInput::make('access_lifetime_days')->numeric()->minValue(1)->maxValue(365)->default((int) config('audience.access_lifetime_days', 7))->required(),
-            ])->collapsed();
         $texts = Section::make(__('section-engine-audience::admin.texts_section'))
+            ->description(__('section-engine-audience::offers.standard_texts_active'))
             ->key('offer-texts-section', isInheritable: false)
             ->schema([
                 Tabs::make()->key('offer-locale-tabs', isInheritable: false)->tabs(
@@ -166,29 +106,144 @@ class OfferResource extends AuthorizedResource
                     )->values()->all(),
                 ),
             ])->collapsed();
-        $publishing = Section::make(__('section-engine-audience::offers.publishing'))
-            ->key('publishing-section', isInheritable: false)
+        $advanced = Section::make(__('section-engine-audience::offers.advanced'))
+            ->description(__('section-engine-audience::offers.for_experts'))
+            ->key('offer-advanced-section', isInheritable: false)
             ->schema([
-                Toggle::make('automatic_page_enabled')->label(__('section-engine-audience::offers.automatic_page'))->default(true),
+                Placeholder::make('personal_data_mapping_disabled_warning')
+                    ->hiddenLabel()
+                    ->content(fn (): HtmlString => new HtmlString('<strong>'.e(__('section-engine-audience::offers.personal_data_mapping_disabled_warning')).'</strong>'))
+                    ->visible(fn (?Offer $record): bool => $record !== null && self::hasDisabledPersonalDataMapping($record)),
+                TextInput::make('title')->label(__('section-engine-audience::admin.name'))->required()->maxLength(255)->live(onBlur: true),
+                TextInput::make('key')->label(__('section-engine-audience::admin.key'))->required()->maxLength(255)->regex('/\A[a-z0-9_-]+\z/')->unique(ignoreRecord: true)->live(onBlur: true),
+                Select::make('consent_mode')->label(__('section-engine-audience::offers.consent_mode'))->options(self::consentModeOptions())
+                    ->helperText(__('section-engine-audience::offers.consent_mode_help'))->required()->live()
+                    ->afterStateUpdated(fn (Set $set, ?string $state): mixed => $state === ConsentMode::NoList->value ? $set('list_id', null) : null),
+                Select::make('list_id')->label(__('section-engine-audience::admin.list'))->options(fn () => NewsletterList::query()->where('active', true)->pluck('name', 'id'))->searchable()
+                    ->required(fn (Get $get): bool => $get('consent_mode') !== ConsentMode::NoList->value)
+                    ->visible(fn (Get $get): bool => $get('consent_mode') !== ConsentMode::NoList->value),
+                Select::make('delivery_type')->label(__('section-engine-audience::offers.delivery_type'))->options([
+                    DeliveryType::PrivateFile->value => __('section-engine-audience::offers.delivery_types.private_file'),
+                    DeliveryType::InternalRedirect->value => __('section-engine-audience::offers.delivery_types.internal_redirect'),
+                    DeliveryType::ExternalRedirect->value => __('section-engine-audience::offers.delivery_types.external_redirect'),
+                ])->required()->live(),
+                FileUpload::make('delivery_config.path')->label(__('section-engine-audience::offers.delivery_types.private_file'))
+                    ->disk(fn (): string => (string) (config('audience.private_disk') ?: config('filesystems.default', 'local')))
+                    ->directory('offers')->visibility('private')
+                    ->visible(fn (Get $get): bool => $get('delivery_type') === DeliveryType::PrivateFile->value),
+                TextInput::make('delivery_config.url')->label(__('section-engine-audience::offers.delivery_types.internal_redirect'))
+                    ->helperText(self::internalDestinationWarning())
+                    ->visible(fn (Get $get): bool => $get('delivery_type') === DeliveryType::InternalRedirect->value),
+                TextInput::make('delivery_config.external_url')->label(__('section-engine-audience::offers.delivery_types.external_redirect'))
+                    ->url()->required(fn (Get $get): bool => $get('delivery_type') === DeliveryType::ExternalRedirect->value)
+                    ->visible(fn (Get $get): bool => $get('delivery_type') === DeliveryType::ExternalRedirect->value)->live(onBlur: true),
+                Select::make('delivery_config.mode')->label(__('section-engine-audience::offers.external_mode'))->options([
+                    ExternalRedirectMode::Anonymous->value => __('section-engine-audience::offers.external_modes.anonymous'),
+                    ExternalRedirectMode::Parameterized->value => __('section-engine-audience::offers.external_modes.parameterized'),
+                ])->default(ExternalRedirectMode::Anonymous->value)->required()
+                    ->visible(fn (Get $get): bool => $get('delivery_type') === DeliveryType::ExternalRedirect->value)->live(),
+                Repeater::make('delivery_config.mappings')->label(__('section-engine-audience::offers.external_mappings'))
+                    ->schema([
+                        TextInput::make('parameter')->label(__('section-engine-audience::offers.mapping_parameter'))->required()->maxLength(128)->live(onBlur: true),
+                        Select::make('source')->label(__('section-engine-audience::offers.mapping_source'))
+                            ->options(fn (): array => app(ExternalMappingConfiguration::class)->sourceOptions())->required()->live(),
+                        TextInput::make('value')->label(__('section-engine-audience::offers.mapping_value'))
+                            ->visible(fn (Get $get): bool => $get('source') === ExternalMappingSource::Fixed->value)->live(onBlur: true),
+                    ])
+                    ->visible(fn (Get $get): bool => $get('delivery_type') === DeliveryType::ExternalRedirect->value
+                        && $get('delivery_config.mode') === ExternalRedirectMode::Parameterized->value)
+                    ->default([]),
+                Placeholder::make('personal_data_warning')->key('personal-data-warning')
+                    ->content(fn (): HtmlString => new HtmlString('<strong>'.e(__('section-engine-audience::offers.personal_data_warning')).'</strong>'))
+                    ->visible(fn (Get $get): bool => self::mapsEmail($get)),
+                Toggle::make('delivery_config.personal_data_acknowledged')
+                    ->label(__('section-engine-audience::offers.personal_data_acknowledgement'))
+                    ->helperText(__('section-engine-audience::offers.personal_data_warning'))
+                    ->accepted()->required()->visible(fn (Get $get): bool => self::mapsEmail($get)),
+                Placeholder::make('external_preview')->label(__('section-engine-audience::offers.external_preview'))
+                    ->content(fn (Get $get): string => self::externalPreview($get))
+                    ->visible(fn (Get $get): bool => $get('delivery_type') === DeliveryType::ExternalRedirect->value),
+                TextInput::make('access_lifetime_days')->label(__('section-engine-audience::offers.access_lifetime'))->numeric()->minValue(1)->maxValue(365)->required(),
+                TagsInput::make('allowed_source_values')->label(__('section-engine-audience::offers.allowed_sources')),
+                TextInput::make('default_source_tag')->label(__('section-engine-audience::offers.default_source'))->maxLength(64),
                 Toggle::make('exclude_from_search_engines')->label(__('section-engine-audience::offers.exclude_search'))->helperText(__('section-engine-audience::offers.exclude_search_help'))->default(false),
-                TextInput::make('automatic_page_url')->label(__('section-engine-audience::offers.page_link'))
-                    ->formatStateUsing(fn (?Offer $record): string => $record ? self::automaticPageUrl($record) : '—')
-                    ->readOnly()->dehydrated(false)->copyable(),
                 Placeholder::make('snippet')->label(__('section-engine-audience::offers.leadmagnet_tag'))->content(fn (?Offer $record): string => $record ? '{{ leadmagnet:'.$record->key.' }}' : '—'),
-                TextInput::make('default_source_tag')->maxLength(64),
-                TagsInput::make('allowed_source_values'),
                 Placeholder::make('usage')->hiddenLabel()->content(fn (?Offer $record): HtmlString|string => $record ? self::usageHtml($record) : ''),
+            ])->collapsed();
+
+        $preview = Section::make(__('section-engine-audience::offers.preview_heading'))
+            ->key('preview-section', isInheritable: false)
+            ->schema([
+                Tabs::make()->key('offer-preview-tabs', isInheritable: false)->tabs([
+                    self::previewTab('offer_page', __('section-engine-audience::offers.preview_tabs.offer_page')),
+                    self::previewTab('confirmation_mail', __('section-engine-audience::offers.preview_tabs.confirmation_mail')),
+                    self::previewTab('delivery_mail', __('section-engine-audience::offers.preview_tabs.delivery_mail')),
+                    self::previewTab('thank_you', __('section-engine-audience::offers.preview_tabs.thank_you')),
+                ]),
+            ]);
+
+        $share = Section::make(__('section-engine-audience::offers.share_link'))
+            ->key('share-section', isInheritable: false)
+            ->schema([
+                TextInput::make('automatic_page_url')
+                    ->hiddenLabel()
+                    ->formatStateUsing(fn (?Offer $record): string => $record ? self::automaticPageUrl($record) : '—')
+                    ->readOnly()->dehydrated(false)
+                    ->copyable(fn (?Offer $record): bool => $record?->status === OfferStatus::Published)
+                    ->extraInputAttributes(fn (?Offer $record): array => $record?->status === OfferStatus::Draft ? ['class' => 'line-through'] : [])
+                    ->helperText(fn (?Offer $record): string => $record?->status === OfferStatus::Published
+                        ? __('section-engine-audience::offers.published_help')
+                        : __('section-engine-audience::offers.draft_link_help')),
+            ]);
+
+        $test = Section::make(__('section-engine-audience::offers.test'))
+            ->description(__('section-engine-audience::offers.test_help'))
+            ->key('test-section', isInheritable: false)
+            ->schema([
+                SchemaActions::make([
+                    Action::make('send_test_mail')
+                        ->label(__('section-engine-audience::offers.test_to_me'))
+                        ->action(function (Offer $record): void {
+                            $email = data_get(auth()->user(), 'email');
+                            abort_unless(is_string($email) && filter_var($email, FILTER_VALIDATE_EMAIL), 422);
+                            app(SendOfferTestMail::class)->handle($record, $email, app()->getLocale());
+                            Notification::make()->title(__('section-engine-audience::offers.test_sent'))->success()->send();
+                        }),
+                ])->key('test-actions', isInheritable: false),
+            ]);
+
+        $status = Section::make(__('section-engine-audience::offers.status.label'))
+            ->description(fn (?Offer $record): string => $record?->status === OfferStatus::Published
+                ? __('section-engine-audience::offers.published_help')
+                : __('section-engine-audience::offers.status.draft'))
+            ->key('status-section', isInheritable: false)
+            ->schema([
+                SchemaActions::make([
+                    Action::make('publish')->label(__('section-engine-audience::offers.publish'))->color('primary')
+                        ->visible(fn (?Offer $record): bool => $record?->status === OfferStatus::Draft)
+                        ->action(function (Offer $record): void {
+                            $record->update(['status' => OfferStatus::Published, 'automatic_page_enabled' => true]);
+                            Notification::make()->title(__('section-engine-audience::offers.published'))->success()->send();
+                        }),
+                    Action::make('unpublish')->label(__('section-engine-audience::offers.return_to_draft'))->color('gray')
+                        ->visible(fn (?Offer $record): bool => $record?->status === OfferStatus::Published)
+                        ->action(function (Offer $record): void {
+                            $record->update(['status' => OfferStatus::Draft]);
+                            Notification::make()->title(__('section-engine-audience::offers.returned_to_draft'))->success()->send();
+                        }),
+                    self::newEpisodeAction(),
+                ])->key('status-actions', isInheritable: false),
             ]);
 
         return $schema->components([
-            Grid::make(['default' => 1, 'lg' => 2])
-                ->key('offer-form-layout', isInheritable: false)
+            Grid::make(['default' => 1, 'lg' => 3])
+                ->key('offer-detail-layout', isInheritable: false)
                 ->columnSpanFull()
                 ->schema([
-                    Group::make([$basics, $delivery, $dataTransfer, $texts])
-                        ->key('offer-primary-stack', isInheritable: false),
-                    Group::make([$consent, $publishing, $postConfirmation])
-                        ->key('offer-settings-stack', isInheritable: false),
+                    Group::make([$preview])
+                        ->key('offer-preview-stack', isInheritable: false)->columnSpan(['lg' => 2]),
+                    Group::make([$share, $test, $status, $texts, $advanced])
+                        ->key('offer-action-stack', isInheritable: false)->columnSpan(['lg' => 1]),
                 ]),
         ]);
     }
@@ -243,25 +298,98 @@ class OfferResource extends AuthorizedResource
         ];
     }
 
+    private static function previewTab(string $name, string $label): Tab
+    {
+        return Tab::make($label)
+            ->key('offer-preview-'.$name, isInheritable: false)
+            ->schema([
+                View::make('section-engine-audience::filament.offers.preview-frame')
+                    ->key('offer-preview-frame-'.$name, isInheritable: false)
+                    ->viewData(fn (Get $get, Offer $record): array => [
+                        'title' => $label,
+                        'html' => self::previewHtml($record, $get, $name),
+                    ]),
+            ]);
+    }
+
+    private static function newEpisodeAction(): Action
+    {
+        return Action::make('new_episode')
+            ->label('+ '.__('section-engine-audience::offers.new_episode'))
+            ->link()
+            ->schema([
+                TextInput::make('title')->label(__('section-engine-audience::offers.create.title'))->required(),
+                ToggleButtons::make('resource_kind')->label(__('section-engine-audience::offers.create.resource'))
+                    ->options([
+                        'file' => __('section-engine-audience::offers.create.resource_file'),
+                        'link' => __('section-engine-audience::offers.create.resource_link'),
+                    ])->required()->default('file')->grouped()->live(),
+                FileUpload::make('resource_file')->label(__('section-engine-audience::offers.create.file'))
+                    ->disk(fn (): string => (string) (config('audience.private_disk') ?: config('filesystems.default', 'local')))
+                    ->directory('offers')->visibility('private')
+                    ->required(fn (Get $get): bool => $get('resource_kind') === 'file')
+                    ->visible(fn (Get $get): bool => $get('resource_kind') === 'file'),
+                TextInput::make('resource_url')->label(__('section-engine-audience::offers.create.url'))->url()
+                    ->required(fn (Get $get): bool => $get('resource_kind') === 'link')
+                    ->visible(fn (Get $get): bool => $get('resource_kind') === 'link'),
+            ])->action(function (array $data, Offer $record, EditOffer $livewire): void {
+                $delivery = app(DeriveOfferDraft::class)->deliveryFromInput($data);
+                $duplicate = app(DuplicateOffer::class)->handle($record, (string) $data['title'], $delivery);
+                $livewire->redirect(self::getUrl('edit', ['record' => $duplicate]));
+            });
+    }
+
+    private static function previewHtml(Offer $offer, Get $get, string $name): string
+    {
+        $copy = $get('copy');
+        $copy = is_array($copy) ? $copy : null;
+        $locale = (string) config('section-engine.locales.default', app()->getLocale());
+
+        return app(OfferPreviewRenderer::class)->render($offer, $locale, $copy)[$name];
+    }
+
     /** @return array<int, TextInput|Textarea> */
     private static function localeCopyFields(string $locale): array
     {
-        return [
-            TextInput::make('copy.'.$locale.'.heading')->label(__('section-engine-audience::offers.copy.heading'))->default(fn (string $operation): ?string => $operation === 'create' ? __('section-engine-audience::offers.defaults.heading', [], $locale) : null),
-            Textarea::make('copy.'.$locale.'.intro')->label(__('section-engine-audience::offers.copy.intro'))->default(fn (string $operation): ?string => $operation === 'create' ? __('section-engine-audience::offers.defaults.intro', [], $locale) : null),
-            TextInput::make('copy.'.$locale.'.cta')->label(__('section-engine-audience::offers.copy.cta'))->default(fn (string $operation): ?string => $operation === 'create' ? __('section-engine-audience::offers.defaults.cta', [], $locale) : null),
+        $fields = [
+            TextInput::make('copy.'.$locale.'.heading')->label(__('section-engine-audience::offers.copy.heading')),
+            Textarea::make('copy.'.$locale.'.intro')->label(__('section-engine-audience::offers.copy.intro')),
+            TextInput::make('copy.'.$locale.'.cta')->label(__('section-engine-audience::offers.copy.cta')),
             Textarea::make('copy.'.$locale.'.consent_text')->label(__('section-engine-audience::offers.copy.consent_text')),
-            TextInput::make('copy.'.$locale.'.confirmation_subject')->label(__('section-engine-audience::offers.copy.confirmation_subject'))->default(fn (string $operation): ?string => $operation === 'create' ? __('section-engine-audience::offers.defaults.confirmation_subject', [], $locale) : null),
+            TextInput::make('copy.'.$locale.'.confirmation_subject')->label(__('section-engine-audience::offers.copy.confirmation_subject')),
             Textarea::make('copy.'.$locale.'.confirmation_intro')->label(__('section-engine-audience::offers.copy.confirmation_intro')),
             Textarea::make('copy.'.$locale.'.result_text')->label(__('section-engine-audience::offers.copy.result_text')),
-            TextInput::make('copy.'.$locale.'.delivery_subject')->label(__('section-engine-audience::offers.copy.delivery_subject'))->default(fn (string $operation): ?string => $operation === 'create' ? __('section-engine-audience::offers.defaults.delivery_subject', [], $locale) : null),
+            TextInput::make('copy.'.$locale.'.delivery_subject')->label(__('section-engine-audience::offers.copy.delivery_subject')),
             Textarea::make('copy.'.$locale.'.delivery_intro')->label(__('section-engine-audience::offers.copy.delivery_intro')),
-            TextInput::make('copy.'.$locale.'.button_text')->label(__('section-engine-audience::offers.copy.button_text'))->default(fn (string $operation): ?string => $operation === 'create' ? __('section-engine-audience::offers.defaults.button_text', [], $locale) : null),
-            TextInput::make('copy.'.$locale.'.download_title')->label(__('section-engine-audience::offers.copy.download_title'))->default(fn (string $operation): ?string => $operation === 'create' ? __('section-engine-audience::offers.defaults.download_title', [], $locale) : null),
-            Textarea::make('copy.'.$locale.'.download_text')->label(__('section-engine-audience::offers.copy.download_text'))->default(fn (string $operation): ?string => $operation === 'create' ? __('section-engine-audience::offers.defaults.download_text', [], $locale) : null),
-            TextInput::make('copy.'.$locale.'.download_button')->label(__('section-engine-audience::offers.copy.download_button'))->default(fn (string $operation): ?string => $operation === 'create' ? __('section-engine-audience::offers.defaults.download_button', [], $locale) : null),
-            TextInput::make('copy.'.$locale.'.download_home')->label(__('section-engine-audience::offers.copy.download_home'))->default(fn (string $operation): ?string => $operation === 'create' ? __('section-engine-audience::offers.defaults.download_home', [], $locale) : null),
+            TextInput::make('copy.'.$locale.'.button_text')->label(__('section-engine-audience::offers.copy.button_text')),
+            TextInput::make('copy.'.$locale.'.download_title')->label(__('section-engine-audience::offers.copy.download_title')),
+            Textarea::make('copy.'.$locale.'.download_text')->label(__('section-engine-audience::offers.copy.download_text')),
+            TextInput::make('copy.'.$locale.'.download_button')->label(__('section-engine-audience::offers.copy.download_button')),
+            TextInput::make('copy.'.$locale.'.download_home')->label(__('section-engine-audience::offers.copy.download_home')),
         ];
+
+        foreach ($fields as $field) {
+            $key = (string) str($field->getName())->afterLast('.');
+            if ($key !== 'consent_text') {
+                $field->placeholder(fn (?Offer $record): ?string => self::standardText($record, $locale, $key));
+            }
+            $field->helperText(__('section-engine-audience::offers.empty_uses_standard'))->live(onBlur: true);
+        }
+
+        return $fields;
+    }
+
+    private static function standardText(?Offer $offer, string $locale, string $key): ?string
+    {
+        if ($offer === null) {
+            return null;
+        }
+
+        $standard = $offer->replicate();
+        $standard->forceFill(['copy' => null]);
+        $standard->setRelation('list', $offer->list);
+
+        return app(OfferTextResolver::class)->forOffer($standard, $locale)[$key] ?? null;
     }
 
     private static function mapsEmail(Get $get): bool
@@ -379,7 +507,7 @@ class OfferResource extends AuthorizedResource
         return [
             'index' => Offers\Pages\ListOffers::route('/'),
             'create' => Offers\Pages\CreateOffer::route('/create'),
-            'edit' => Offers\Pages\EditOffer::route('/{record}/edit'),
+            'edit' => EditOffer::route('/{record}/edit'),
         ];
     }
 }

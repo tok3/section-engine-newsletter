@@ -3,6 +3,12 @@
 return [
     'offer' => 'Offer', 'offers' => 'Offers', 'deliveries' => 'Deliveries', 'overview' => 'Overview',
     'create_new' => 'New offer', 'save_as_draft' => 'Save as draft', 'open' => 'Open',
+    'preview_heading' => 'Preview – what visitors will see', 'preview_subject' => 'Subject:', 'preview_tabs' => ['offer_page' => 'Offer page', 'confirmation_mail' => 'Confirmation email', 'delivery_mail' => 'Delivery email', 'thank_you' => 'Thank-you page'],
+    'share_link' => 'Share link', 'draft_link_help' => 'The link is not reachable while this is a draft. Test first, then publish.', 'published_help' => 'The link is publicly reachable.',
+    'test' => 'Test', 'test_help' => 'The test run uses the signed-in backend account email address.', 'test_to_me' => 'Send test run to me', 'test_sent' => 'The test email is on its way. Test requests do not count in statistics.',
+    'publish' => 'Publish', 'published' => 'Offer published', 'return_to_draft' => 'Return to draft', 'returned_to_draft' => 'Offer returned to draft',
+    'standard_texts_active' => 'Standard texts active · Leave empty to use the standard', 'empty_uses_standard' => 'Leave empty to use the standard', 'advanced' => 'Advanced', 'for_experts' => 'For experts',
+    'access_lifetime' => 'Link valid for (days)', 'allowed_sources' => 'Allowed ?source= values', 'default_source' => 'Default source', 'detail_subheading' => 'List: :list · Resource: :resource',
     'status' => ['label' => 'Status', 'draft' => 'Draft', 'published' => 'Published'],
     'requests' => ['label' => 'Requests', 'count' => ':requests · :confirmed confirmed'],
     'create' => ['heading' => 'New offer', 'intro' => 'Three details are enough. Texts and further settings can be adjusted afterwards.', 'title' => '1 · Title', 'title_help' => 'Shown as the page heading and in emails.', 'resource' => '2 · What do visitors receive?', 'resource_file' => 'PDF / file', 'resource_link' => 'Link (page or video)', 'file' => 'Drop or select a PDF here', 'file_help' => 'The file is stored privately. Only confirmed visitors receive a download link.', 'url' => 'Page or video URL', 'list' => '3 · Which newsletter list?', 'no_list' => 'No list – only send the file', 'list_help' => 'When a list is selected, the form clearly states that requesting the resource subscribes to it.'],
