@@ -5,38 +5,17 @@ namespace Tok3\SectionEngineAudience\Services;
 use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Validator;
 use Symfony\Component\HttpFoundation\StreamedResponse;
-use Tok3\SectionEngine\Support\LiveTokenRenderContext;
 use Tok3\SectionEngine\Support\SectionEngineAccess;
 use Tok3\SectionEngineAudience\Actions\Contacts\EraseContact;
 use Tok3\SectionEngineAudience\Models\Contact;
-use Tok3\SectionEngineAudience\Models\NewsletterList;
 use Tok3\SectionEngineAudience\Models\Subscription;
-use Tok3\SectionEngineAudience\Support\FormContext;
 
 class ManageContacts
 {
     public function authorize(): void
     {
         abort_unless(app(SectionEngineAccess::class)->allows(), 403);
-    }
-
-    /** @param array<string, mixed> $data */
-    public function add(array $data): Contact
-    {
-        $this->authorize();
-        $data['email'] = is_string($data['email'] ?? null) ? mb_strtolower(trim($data['email'])) : null;
-        $data = Validator::make($data, ['email' => ['required', 'string', 'max:254', config('audience.validate_dns') ? 'email:rfc,dns' : 'email:rfc'], 'list_id' => ['required', 'integer'], 'locale' => ['required', 'string', 'max:32'], 'tag' => ['nullable', 'string']])->validate();
-        $list = NewsletterList::query()->where('active', true)->findOrFail($data['list_id']);
-
-        return DB::transaction(function () use ($data, $list): Contact {
-            $context = app(FormContext::class)->create($list, LiveTokenRenderContext::frontend($data['locale'], url: request()->url()), $data['tag'] ?? null);
-            $subscription = app(RequestSubscription::class)->handle($data['email'], $context, request());
-            $this->audit($subscription, 'request_confirmation');
-
-            return $subscription->contact;
-        });
     }
 
     public function unsubscribe(Contact $contact, int $subscriptionId): void

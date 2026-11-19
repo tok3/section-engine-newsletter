@@ -31,7 +31,6 @@ Herkunftsseiten werden bei Anzeige über das konfigurierte Page-Modell einschlie
 
 ## Aktionen
 
-- **Bestätigung anfordern:** Adresse, aktive Liste, Sprache und optional Tag angeben. Neue Adressen werden ausschließlich als `pending` angelegt und erhalten eine Bestätigungsmail. Bestehende Anmeldungen folgen den normalen Status-/Cooldown-Regeln; es gibt keine direkte manuelle Bestätigung.
 - **Abmelden:** Das betreffende Abonnement auswählen und bestätigen. Statuswechsel und Admin-Aktion werden mit IP, User-Agent, Zeitpunkt und Akteur protokolliert.
 - **Endgültig löschen:** Die Bestätigung im Dialog löscht den Teilnehmer samt sämtlichen Abonnements und Ereignissen unwiederbringlich. Das Domain-Event `ContactDeleted` wird ausgelöst. Der entfernte Nachweis wird nicht in einer separaten Kopie aufbewahrt.
 - **Gefilterte CSV exportieren:** Berücksichtigt E-Mail-Suche und Abonnementfilter. Pro passendem Abonnement entsteht eine Zeile mit Adresse, Liste, Status, Tag, Herkunft und Zeitpunkten. Andere Abonnements derselben Adresse werden bei unpassenden Filtern nicht exportiert. Tabellenkalkulations-Formelpräfixe werden beim Export entschärft.

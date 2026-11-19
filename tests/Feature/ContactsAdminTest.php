@@ -5,16 +5,13 @@ namespace Tok3\SectionEngineAudience\Tests\Feature;
 use Filament\Actions\Action;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tok3\SectionEngineAudience\Filament\Resources\Contacts\Pages\ListContacts;
 use Tok3\SectionEngineAudience\Filament\Resources\Contacts\Pages\ViewContact;
 use Tok3\SectionEngineAudience\Filament\Widgets\SignupWidget;
-use Tok3\SectionEngineAudience\Mail\ConfirmSubscriptionMail;
 use Tok3\SectionEngineAudience\Models\Claim;
-use Tok3\SectionEngineAudience\Models\NewsletterList;
 use Tok3\SectionEngineAudience\Models\Subscription;
 use Tok3\SectionEngineAudience\Models\SubscriptionEvent;
 use Tok3\SectionEngineAudience\Services\ManageContacts;
@@ -24,35 +21,10 @@ use Tok3\SectionEngineAudience\Tests\Fixtures\AlternatePage;
 
 class ContactsAdminTest extends AdminTestCase
 {
-    public function test_manual_add_uses_resolved_default_locale(): void
+    public function test_contacts_backend_has_no_manual_confirmation_request(): void
     {
-        config([
-            'section-engine.locales.default' => 'de',
-            'audience.default_locale' => null,
-        ]);
-
         Livewire::test(ListContacts::class)
-            ->mountAction('add')
-            ->assertActionDataSet(['locale' => 'de']);
-
-        config(['audience.default_locale' => 'en']);
-
-        Livewire::test(ListContacts::class)
-            ->mountAction('add')
-            ->assertActionDataSet(['locale' => 'en']);
-    }
-
-    public function test_manual_add_only_requests_confirmation_and_logs_actor(): void
-    {
-        Mail::fake();
-        $list = NewsletterList::factory()->create();
-        Livewire::test(ListContacts::class)->callAction('add', ['email' => ' Manual@Example.org ', 'list_id' => $list->id, 'locale' => 'en', 'tag' => 'test'])->assertHasNoActionErrors();
-        $subscription = Subscription::firstOrFail();
-        $this->assertSame('pending', $subscription->status->value);
-        $this->assertSame('manual@example.org', $subscription->contact->email);
-        Mail::assertSent(ConfirmSubscriptionMail::class);
-        $this->assertDatabaseHas('section_engine_audience_events', ['type' => 'admin_action']);
-        $this->assertSame(1, $subscription->events()->where('type', 'admin_action')->first()->meta['actor_id']);
+            ->assertActionDoesNotExist('add');
     }
 
     public function test_filters_apply_to_the_same_subscription_and_csv_respects_them(): void
