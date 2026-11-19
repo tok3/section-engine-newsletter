@@ -6,7 +6,7 @@
 
 **Architecture:** Keep list consent, offer claims, fulfilment, reusable access, and operational delivery as separate domains. Audience integrates with Section Engine Core only through `LiveTagProvider`, `LiveTokenRenderContext`, `LiveTagUsageFinder`, `SectionEngineAccess`, and `ThemePageResponse`; missing Core support stops the rollout with `BLOCKED_BY_CORE_SEAM`. External delivery in 1.0 is limited to anonymous or visually mapped HTTPS redirects.
 
-**Tech Stack:** PHP 8.3, Laravel 11–13, Filament 5, Section Engine Core `^1.3`, PHPUnit 11–12, PHPStan/Larastan, Pint, Blade, and Node's built-in test runner for the existing form script.
+**Tech Stack:** PHP 8.3, Laravel 11–13, Filament 5, Section Engine Core `^1.3` (consumer smoke-tested with Core 1.10), PHPUnit 11–12, PHPStan/Larastan, Pint, Blade, and Node's built-in test runner for the existing form script.
 
 **Spec:** `docs/superpowers/specs/2026-11-18-section-engine-audience-design.md` (Revision 2)
 
@@ -92,7 +92,9 @@
 - [x] Prove `{{ newsletter:… }}` still renders the same pure list form and preserves anti-enumeration responses.
 - [x] Run the complete matrix: 150 PHP tests / 1213 assertions, 9 JavaScript tests, Pint, PHPStan, Composer validation, and archive inspection.
 
-## Rollout 4 — Offers, consent modes, claims, access, core delivery, and automatic pages
+## Rollout 4 — Offers, consent modes, claims, access, core delivery, and automatic pages — COMPLETE
+
+**Evidence:** commits `b59482f`, `d2db24f`, `269f9c2`, `a5f9848`, and `0debcca`; review fixes `bf7f461`, `d51a8a6`, and `9bde01a` cover direct fulfilment of an existing pending claim, correct re-request links, and pending-claim races.
 
 ### Task 4: Establish contact, offer, claim, access, and delivery persistence
 
@@ -107,13 +109,13 @@
 **Interfaces:**
 - Produces: `Offer::findActiveByKey(string $key): ?Offer`, `Contact::normalizeEmail(string $email): string`, relationships matching the Revision 2 domain, and database uniqueness for contact email, offer key, subscription contact/list, pending claim, fulfilment key, and claim delivery.
 
-- [ ] Add failing model/migration tests for all states, relationships, offer/list snapshots, source page/URL/tag, locale, request/confirmation proof, opaque references, soft deletion, hash-only secrets, verified contacts, delivery attempts/sanitized failures, and cascade erasure.
-- [ ] Add failing after-commit event tests for renamed `ContactCreated`/`ContactDeleted` events while preserving the existing subscription requested/confirmed/unsubscribed contracts.
-- [ ] Run `vendor/bin/phpunit tests/Feature/ModelsTest.php tests/Feature/ContactErasureTest.php`; expect failures for absent models/schema.
-- [ ] Rename `Subscriber` internals to `Contact`, update the unreleased Audience base migration, and add the offer-domain schema/enums/factories with no legacy data migration.
-- [ ] Add suppression-HMAC tests proving default full erasure and the opt-in hash-only record; implement suppression without retaining email or metadata.
-- [ ] Run the model, erasure, existing list, architecture, and static-analysis tests; expect PASS.
-- [ ] Commit `feat: add audience offer domain`.
+- [x] Add failing model/migration tests for all states, relationships, offer/list snapshots, source page/URL/tag, locale, request/confirmation proof, opaque references, soft deletion, hash-only secrets, verified contacts, delivery attempts/sanitized failures, and cascade erasure.
+- [x] Add failing after-commit event tests for renamed `ContactCreated`/`ContactDeleted` events while preserving the existing subscription requested/confirmed/unsubscribed contracts.
+- [x] Run `vendor/bin/phpunit tests/Feature/ModelsTest.php tests/Feature/ContactErasureTest.php`; expect failures for absent models/schema.
+- [x] Rename `Subscriber` internals to `Contact`, update the unreleased Audience base migration, and add the offer-domain schema/enums/factories with no legacy data migration.
+- [x] Add suppression-HMAC tests proving default full erasure and the opt-in hash-only record; implement suppression without retaining email or metadata.
+- [x] Run the model, erasure, existing list, architecture, and static-analysis tests; expect PASS.
+- [x] Commit `feat: add audience offer domain`.
 
 ### Task 5: Build the editor-first offer workflow
 
@@ -126,13 +128,13 @@
 **Interfaces:**
 - Produces: `DuplicateOffer::handle(Offer $source, string $title, DeliveryInput $delivery): Offer`; generated editable global key; one-screen create/edit; copyable automatic-page URL; synthetic destination preview; Core usage display through `LiveTagUsageFinder`.
 
-- [ ] Write failing admin tests for all three consent modes and explanations, conditional list rules, private-disk validation, internal target warning, collapsed advanced fields, the default-off **Suchmaschinen ausschließen** switch, copy link, tag/usage display, test mail, activation warnings, the specified navigation, and generic localized copy.
-- [ ] Write failing overview/audit tests for requested, confirmed, fulfilled, and failed claims grouped by offer/list/source tag/source page, while keeping list consent, claim confirmation, delivery, and sync-unsubscribe proof visibly distinct.
-- [ ] Write failing duplication tests proving **Neue Folge aus diesem Angebot** copies list, consent mode, copy, presentation, source settings, and lifetime while requiring a new title and file/target and generating a new key.
-- [ ] Run the three focused suites; expect failures for missing resources/actions.
-- [ ] Implement the minimal Filament resources and duplication action. All backend users see all features; add no role, policy, or ability layer.
-- [ ] Run focused suites, existing admin tests, Pint, and PHPStan; expect PASS.
-- [ ] Commit `feat: add self-service audience offers`.
+- [x] Write failing admin tests for all three consent modes and explanations, conditional list rules, private-disk validation, internal target warning, collapsed advanced fields, the default-off **Suchmaschinen ausschließen** switch, copy link, tag/usage display, test mail, activation warnings, the specified navigation, and generic localized copy.
+- [x] Write failing overview/audit tests for requested, confirmed, fulfilled, and failed claims grouped by offer/list/source tag/source page, while keeping list consent, claim confirmation, delivery, and sync-unsubscribe proof visibly distinct.
+- [x] Write failing duplication tests proving **Neue Folge aus diesem Angebot** copies list, consent mode, copy, presentation, source settings, and lifetime while requiring a new title and file/target and generating a new key.
+- [x] Run the three focused suites; expect failures for missing resources/actions.
+- [x] Implement the minimal Filament resources and duplication action. All backend users see all features; add no role, policy, or ability layer.
+- [x] Run focused suites, existing admin tests, Pint, and PHPStan; expect PASS.
+- [x] Commit `feat: add self-service audience offers`.
 
 ### Task 6: Fulfil once and deliver reusable private/internal access
 
@@ -147,16 +149,16 @@
 **Interfaces:**
 - Produces: `FulfilClaim::handle(Claim $claim): IssuedAccessLink`, `DeliveryDriver::response(AccessGrant $grant): Symfony\Component\HttpFoundation\Response`, and `DeliveryRegistry::driver(DeliveryType $type): DeliveryDriver`.
 
-- [ ] Write failing tests proving an eligible confirmed claim receives access synchronously, only one fulfilment/delivery exists, the returned link can be rendered immediately, and delivery mail queues only after commit.
-- [ ] Write failing tests for repeated `FulfilClaim` calls, queue retries, worker restarts, failure records with sanitized messages, and retry without duplicate mail.
-- [ ] Write failing access tests for repeated use before expiry, expiry/re-request copy, hash-only storage, purpose scope, mandatory `noindex,nofollow`, private/no-store caching, strict referrer policy, safe download headers, non-public disk enforcement, and deactivated/deleted offers retaining already-issued access.
-- [ ] Write failing internal-target tests proving the access route redirects but the target itself is deliberately not protected.
-- [ ] Run focused suites; expect failures for missing fulfilment/drivers.
-- [ ] Add failing event tests for `ClaimFulfilled`, `DeliverySucceeded`, and `DeliveryFailed`; every event must dispatch after commit with no raw token.
-- [ ] Add failing prune tests for configurable removal of unconfirmed subscriptions/claims and expired access tokens, plus due-date anonymization of retained unsubscribe proof without removing it early.
-- [ ] Implement the transaction, access issuer, delivery idempotency boundary, after-commit events, queued transactional mail, the two drivers, and extensions to `PruneCommand`.
-- [ ] Run focused suites, mail/list regression tests, Pint, and PHPStan; expect PASS.
-- [ ] Commit `feat: add audience fulfilment and access`.
+- [x] Write failing tests proving an eligible confirmed claim receives access synchronously, only one fulfilment/delivery exists, the returned link can be rendered immediately, and delivery mail queues only after commit.
+- [x] Write failing tests for repeated `FulfilClaim` calls, queue retries, worker restarts, failure records with sanitized messages, and retry without duplicate mail.
+- [x] Write failing access tests for repeated use before expiry, expiry/re-request copy, hash-only storage, purpose scope, mandatory `noindex,nofollow`, private/no-store caching, strict referrer policy, safe download headers, non-public disk enforcement, and deactivated/deleted offers retaining already-issued access.
+- [x] Write failing internal-target tests proving the access route redirects but the target itself is deliberately not protected.
+- [x] Run focused suites; expect failures for missing fulfilment/drivers.
+- [x] Add failing event tests for `ClaimFulfilled`, `DeliverySucceeded`, and `DeliveryFailed`; every event must dispatch after commit with no raw token.
+- [x] Add failing prune tests for configurable removal of unconfirmed subscriptions/claims and expired access tokens, plus due-date anonymization of retained unsubscribe proof without removing it early.
+- [x] Implement the transaction, access issuer, delivery idempotency boundary, after-commit events, queued transactional mail, the two drivers, and extensions to `PruneCommand`.
+- [x] Run focused suites, mail/list regression tests, Pint, and PHPStan; expect PASS.
+- [x] Commit `feat: add audience fulfilment and access`.
 
 ### Task 7: Implement claim request and confirmation decisions
 
@@ -172,14 +174,14 @@
 - Produces: `RequestClaim::handle(Offer $offer, OfferRequestData $input, RequestProof $proof): ClaimRequestResult` and `ConfirmClaim::handle(Claim $claim, string $verifier, RequestProof $proof): ClaimConfirmationResult`.
 - Consumes: Task 6 `FulfilClaim`; existing `RequestSubscription` for proof-bearing list DOI; Task 4 models.
 
-- [ ] Write a failing decision-table test for unknown contacts; required-list new/pending/unsubscribed/confirmed contacts; optional-list checked/unchecked contacts; no-list contacts; verified/unverified contacts; and the identical public response.
-- [ ] Pin the locked optional-list rule: verified contacts receive direct resource fulfilment while an independently pending list DOI is requested or renewed.
-- [ ] Write failing tests for one-pending-claim renewal, old-verifier invalidation, fulfilled-claim replacement, resend cooldown per address/offer, concurrent requests, GET read-only behaviour, repeated/scanner GETs, repeated confirmation POSTs, POST proof, immediate result-button rendering, mandatory `noindex,nofollow` plus private/no-store on confirmation/result responses, and anti-enumeration.
-- [ ] Add failing after-commit event tests for `ClaimRequested` and `ClaimConfirmed`, and proof tests covering request, sent mail, confirmation, direct delivery, and admin actions without exposing raw tokens.
-- [ ] Run focused suites; expect failures for absent actions/controllers.
-- [ ] Implement request/confirmation transactions and after-commit mail dispatch, reusing Task 6 fulfilment and existing normalization, honeypot, minimum-fill, CSRF, locale, rate-limit, and proof patterns.
-- [ ] Run focused suites plus pure-list tests, Pint, and PHPStan; expect PASS.
-- [ ] Commit `feat: add audience claim consent flow`.
+- [x] Write a failing decision-table test for unknown contacts; required-list new/pending/unsubscribed/confirmed contacts; optional-list checked/unchecked contacts; no-list contacts; verified/unverified contacts; and the identical public response.
+- [x] Pin the locked optional-list rule: verified contacts receive direct resource fulfilment while an independently pending list DOI is requested or renewed.
+- [x] Write failing tests for one-pending-claim renewal, old-verifier invalidation, fulfilled-claim replacement, resend cooldown per address/offer, concurrent requests, GET read-only behaviour, repeated/scanner GETs, repeated confirmation POSTs, POST proof, immediate result-button rendering, mandatory `noindex,nofollow` plus private/no-store on confirmation/result responses, and anti-enumeration.
+- [x] Add failing after-commit event tests for `ClaimRequested` and `ClaimConfirmed`, and proof tests covering request, sent mail, confirmation, direct delivery, and admin actions without exposing raw tokens.
+- [x] Run focused suites; expect failures for absent actions/controllers.
+- [x] Implement request/confirmation transactions and after-commit mail dispatch, reusing Task 6 fulfilment and existing normalization, honeypot, minimum-fill, CSRF, locale, rate-limit, and proof patterns.
+- [x] Run focused suites plus pure-list tests, Pint, and PHPStan; expect PASS.
+- [x] Commit `feat: add audience claim consent flow`.
 
 ### Task 8: Add `leadmagnet` tags and automatic offer pages
 
@@ -193,16 +195,18 @@
 - Produces: `LeadMagnetLiveTagProvider` for `{{ leadmagnet:key }}`; `OfferPageController` routes `/{prefix}/{list-key}/{offer-key}` and `/{prefix}/{offer-key}`; `AcceptedSourceTag::fromRequest(Offer $offer, Request $request): ?string`.
 - Consumes: Core `LiveTokenRenderContext` and `ThemePageResponse::make(string $title, string|HtmlString $html, ?string $locale = null, array $options = [])`.
 
-- [ ] Write failing provider tests for picker groups **Angebote / Lead-Magneten**, active offers, variants, escaping, preview, and Core usage discovery without disturbing `newsletter`.
-- [ ] Write failing route/theme tests for list and no-list URLs, disabled/inactive/mismatched offers, configurable prefix, localized theme rendering, copyable URL, indexable-by-default pages, per-offer `noindex,nofollow`, and no-JavaScript submission.
-- [ ] Write failing `?quelle=` tests for exact allow-list matches, configured-pattern matches, unknown/overlong/control-character values, absent values, and attempts to select offer/list/delivery by query parameter.
-- [ ] Write failing accessibility tests for labels, described errors, live status, focus, and both presentation variants.
-- [ ] Run focused suites; expect failures for missing provider/routes/views.
-- [ ] Implement provider, pages, accepted-source service, shared form components, and Core registrations. If `ThemePageResponse` cannot support the required theme response, stop with the mandated Core-seam marker.
-- [ ] Run all Rollout 4 tests, pure-list parity, JavaScript tests, Pint, and PHPStan; expect PASS.
-- [ ] Commit `feat: add automatic audience offer pages`.
+- [x] Write failing provider tests for picker groups **Angebote / Lead-Magneten**, active offers, variants, escaping, preview, and Core usage discovery without disturbing `newsletter`.
+- [x] Write failing route/theme tests for list and no-list URLs, disabled/inactive/mismatched offers, configurable prefix, localized theme rendering, copyable URL, indexable-by-default pages, per-offer `noindex,nofollow`, and no-JavaScript submission.
+- [x] Write failing `?quelle=` tests for exact allow-list matches, configured-pattern matches, unknown/overlong/control-character values, absent values, and attempts to select offer/list/delivery by query parameter.
+- [x] Write failing accessibility tests for labels, described errors, live status, focus, and both presentation variants.
+- [x] Run focused suites; expect failures for missing provider/routes/views.
+- [x] Implement provider, pages, accepted-source service, shared form components, and Core registrations. If `ThemePageResponse` cannot support the required theme response, stop with the mandated Core-seam marker.
+- [x] Run all Rollout 4 tests, pure-list parity, JavaScript tests, Pint, and PHPStan; expect PASS.
+- [x] Commit `feat: add automatic audience offer pages`.
 
-## Rollout 5 — External anonymous and parameterized redirects
+## Rollout 5 — External anonymous and parameterized redirects — COMPLETE
+
+**Evidence:** commits `a8ca132`, `43bf2df`, and `1fd4d5d`; anonymous redirects append nothing, parameter mappings are HTTPS-only and editor-owned, and email mapping remains fail-closed behind the config flag plus `audience.map-personal-data`.
 
 ### Task 9: Add safe external delivery and the single personal-data gate
 
@@ -215,16 +219,18 @@
 - Produces: `ExternalUrlBuilder::build(Offer $offer, Claim $claim): string` and synthetic-only `ExternalUrlBuilder::preview(Offer $offer): string`.
 - Authorization rule: email mapping is available only when `config('audience.allow_personal_data_in_urls') === true` and `Gate::allows('audience.map-personal-data')`; define the gate as allow-all for authenticated backend users only when the host has not already defined it.
 
-- [ ] Write failing target tests for HTTPS-only editor-configured URLs, no visitor target input, credentials, fragments, existing/duplicate query keys, Unicode/encoding, and safe error output.
-- [ ] Write failing mapping tests for fixed text, contact public reference, offer key, list key, accepted source tag, and claim reference; prove anonymous mode adds nothing.
-- [ ] Write failing email-mapping tests for flag off, gate denied, both enabled, persistent warning, required acknowledgement, audited mapping changes, and host gate override. Assert there are no package roles or policy classes.
-- [ ] Write failing preview tests proving only synthetic identities appear and no real contact is read.
-- [ ] Run focused suites; expect failures for missing builder/driver/UI.
-- [ ] Implement mapping, audit, preview, config, the overridable gate default, and redirect driver; never log full generated URLs containing personal data.
-- [ ] Run focused suites, Rollout 4 delivery tests, Pint, and PHPStan; expect PASS.
-- [ ] Commit `feat: add external audience redirects`.
+- [x] Write failing target tests for HTTPS-only editor-configured URLs, no visitor target input, credentials, fragments, existing/duplicate query keys, Unicode/encoding, and safe error output.
+- [x] Write failing mapping tests for fixed text, contact public reference, offer key, list key, accepted source tag, and claim reference; prove anonymous mode adds nothing.
+- [x] Write failing email-mapping tests for flag off, gate denied, both enabled, persistent warning, required acknowledgement, audited mapping changes, and host gate override. Assert there are no package roles or policy classes.
+- [x] Write failing preview tests proving only synthetic identities appear and no real contact is read.
+- [x] Run focused suites; expect failures for missing builder/driver/UI.
+- [x] Implement mapping, audit, preview, config, the overridable gate default, and redirect driver; never log full generated URLs containing personal data.
+- [x] Run focused suites, Rollout 4 delivery tests, Pint, and PHPStan; expect PASS.
+- [x] Commit `feat: add external audience redirects`.
 
-## Rollout 6 — List export and “Abmeldungen abgleichen”
+## Rollout 6 — List export and “Abmeldungen abgleichen” — COMPLETE
+
+**Evidence:** commits `61512a8`, `1deab08`, `ff5cd3a`, `277eb2e`, and `4ba6be2`; confirmed-only export is the default, full export is explicit, and high-impact/empty mode-B reconciliation is guarded.
 
 ### Task 10: Expose list membership and stream a per-list CSV
 
@@ -237,12 +243,12 @@
 **Interfaces:**
 - Produces: `ListMembershipReader::confirmed(NewsletterList $list, ?CarbonImmutable $confirmedBefore = null): iterable`, `ListExport::stream(NewsletterList $list): StreamedResponse`, and `UnsubscribeUrlGenerator::for(Subscription $subscription): string`.
 
-- [ ] Write failing service tests for confirmed/unsubscribed separation, stable documented DTO fields, unsubscribe URL generation, large-list iteration without loading all rows, and erased contacts.
-- [ ] Write failing CSV tests for email, status, subscription/confirmation dates, source tag, locale, consent proof references, UTF-8, quoting/formula-injection safety, authorization-by-backend-access only, and consumer-neutral filenames.
-- [ ] Run focused suites; expect failures for absent services/actions.
-- [ ] Implement the public services and streamed export without exposing table internals as the extension contract.
-- [ ] Run focused suites, admin tests, Pint, and PHPStan; expect PASS.
-- [ ] Commit `feat: add audience list export`.
+- [x] Write failing service tests for confirmed/unsubscribed separation, stable documented DTO fields, unsubscribe URL generation, large-list iteration without loading all rows, and erased contacts.
+- [x] Write failing CSV tests for email, status, subscription/confirmation dates, source tag, locale, consent proof references, UTF-8, quoting/formula-injection safety, authorization-by-backend-access only, and consumer-neutral filenames.
+- [x] Run focused suites; expect failures for absent services/actions.
+- [x] Implement the public services and streamed export without exposing table internals as the extension contract.
+- [x] Run focused suites, admin tests, Pint, and PHPStan; expect PASS.
+- [x] Commit `feat: add audience list export`.
 
 ### Task 11: Preview and execute unsubscribe reconciliation
 
@@ -257,15 +263,17 @@
 - Produces: `PreviewUnsubscribeSync::handle(NewsletterList $list, UnsubscribeSyncInput $input): UnsubscribeSyncPreview` and `ExecuteUnsubscribeSync::handle(NewsletterList $list, UnsubscribeSyncInput $input, Illuminate\Contracts\Auth\Authenticatable $admin, RequestProof $proof): UnsubscribeSyncResult`.
 - Modes: A `unsubscribe_supplied`; B `keep_supplied` with required cut-off applied only to subscriptions confirmed at or before it.
 
-- [ ] Write failing parser/preview tests for paste input, CSV upload, chosen email column, BOM/delimiter/blank/invalid/duplicate rows, normalized addresses, unknown-address counts, both modes, and no mutation during preview.
-- [ ] Write failing execution tests proving only confirmed list subscriptions are unsubscribed, mode B protects post-cut-off confirmations, unknowns are ignored/reported, contacts are never deleted, and reruns are idempotent.
-- [ ] Assert each change appends `unsubscribed_via_sync` with timestamp, full request IP/user agent where available, source note, and admin identifier.
-- [ ] Run focused suites; expect failures for absent services/page/event.
-- [ ] Implement parser, deterministic preview token/input hash, transactional execution, event proof, confirmation screen, and impact warning.
-- [ ] Run focused suites, ordinary unsubscribe/erasure tests, Pint, and PHPStan; expect PASS.
-- [ ] Commit `feat: add unsubscribe reconciliation`.
+- [x] Write failing parser/preview tests for paste input, CSV upload, chosen email column, BOM/delimiter/blank/invalid/duplicate rows, normalized addresses, unknown-address counts, both modes, and no mutation during preview.
+- [x] Write failing execution tests proving only confirmed list subscriptions are unsubscribed, mode B protects post-cut-off confirmations, unknowns are ignored/reported, contacts are never deleted, and reruns are idempotent.
+- [x] Assert each change appends `unsubscribed_via_sync` with timestamp, full request IP/user agent where available, source note, and admin identifier.
+- [x] Run focused suites; expect failures for absent services/page/event.
+- [x] Implement parser, deterministic preview token/input hash, transactional execution, event proof, confirmation screen, and impact warning.
+- [x] Run focused suites, ordinary unsubscribe/erasure tests, Pint, and PHPStan; expect PASS.
+- [x] Commit `feat: add unsubscribe reconciliation`.
 
-## Rollout 7 — Package verification and non-production smoke tests
+## Rollout 7 — Package verification and non-production smoke tests — COMPLETE
+
+**Evidence:** commits `0546e27`, `7d5b393`, `c36a3f3`, `b89c9b1`, `8a0a458`, `d6a5319`, `4ba38b1`, `8eae93b`, `dc2a6e8`, `eaee10e`, `2f02d80`, `08650b6`, and `f6d9ebb`; the last complete package matrix passed with 326 PHP tests / 2542 assertions, 10 JavaScript tests, Pint, PHPStan, strict Composer validation, and a consumer production build.
 
 ### Task 12: Verify the distributable package as a whole
 
@@ -277,26 +285,58 @@
 **Interfaces:**
 - Produces: operator documentation for lists, three consent modes, offers, automatic pages, series duplication, export, reconciliation, testing, and troubleshooting; developer documentation for events, delivery drivers, membership services, retention, and data inventory.
 
-- [ ] Add documentation assertions/architecture tests proving no Editorial dependency, no consumer-side Node build, no package license check, no old package identity, and no internal planning docs in the Composer archive.
-- [ ] Run `composer validate --strict`, `composer test`, `npm test`, `composer format:check`, `composer analyse`, archive inspection, and supported PHP/Laravel/Testbench matrix jobs; all must pass.
-- [ ] Install the built archive in a clean fixture with Section Engine Core and Filament only; migrate, boot the panel, render both Live Tags, and verify published views/config/routes.
-- [ ] In `/Users/tobias/Sites/camindu` (Laravel 13, Filament 5, Core 1.10), use real SMTP delivery to an actual mailbox and a non-public local disk to smoke-test list signup and each offer delivery type, themed pages, repeated access, expiry, failures, source attribution, export, and both reconciliation modes; do not use a log mailer.
-- [ ] Inspect queues, database proof, HTTP headers, storage, and logs for idempotency and absence of raw secrets/unintended PII.
-- [ ] When `audience.allow_personal_data_in_urls` is disabled after an email mapping was saved, keep the public 404 fail-closed behaviour and show a persistent backend warning on every affected offer.
-- [ ] Fix only failures covered by a new regression test, rerun the full matrix, and commit each independently reviewable fix conventionally.
-- [ ] Commit documentation as `docs: document section engine audience` when verification is green.
+- [x] Add documentation assertions/architecture tests proving no Editorial dependency, no consumer-side Node build, no package license check, no old package identity, and no internal planning docs in the Composer archive.
+- [x] Run `composer validate --strict`, `composer test`, `npm test`, `composer format:check`, `composer analyse`, archive inspection, and supported PHP/Laravel/Testbench matrix jobs; all must pass.
+- [x] Install the built archive in a clean fixture with Section Engine Core and Filament only; migrate, boot the panel, render both Live Tags, and verify published views/config/routes.
+- [x] In `/Users/tobias/Sites/camindu` (Laravel 13, Filament 5, Core 1.10), use real SMTP delivery to an actual mailbox and a non-public local disk to smoke-test list signup and each offer delivery type, themed pages, repeated access, expiry, failures, source attribution, export, and both reconciliation modes; do not use a log mailer.
+- [x] Inspect queues, database proof, HTTP headers, storage, and logs for idempotency and absence of raw secrets/unintended PII.
+- [x] When `audience.allow_personal_data_in_urls` is disabled after an email mapping was saved, keep the public 404 fail-closed behaviour and show a persistent backend warning on every affected offer.
+- [x] Fix only failures covered by a new regression test, rerun the full matrix, and commit each independently reviewable fix conventionally.
+- [x] Commit documentation as `docs: document section engine audience` when verification is green.
 
-## Rollout 8 — Install Audience in Camindu first
+## Editor UX (Revision 2.1) — COMPLETE
+
+**Evidence:** specification/prototype commits `41f1e82` and `f78ac8f`; implementation and follow-up commits `c69d0ef`, `b20260f`, `097bc09`, `388d5be`, `d37b918`, `55eace3`, `3284d9d`, `81b4ba7`, `66601f1`, `116a925`, `5993c10`, and `6ee2599`.
+
+- [x] Replace the editor-facing active switch with draft/published status; new offers start as drafts, draft pages return 404, and already-issued access survives a return to draft.
+- [x] Reduce initial offer creation to title, file/link choice, and optional list; derive key, delivery type, consent mode, and seven-day lifetime.
+- [x] Add the guided offer detail with publish controls, share link, isolated test run, **Neue Folge aus diesem Angebot**, optional text overrides, and advanced settings.
+- [x] Add editable neutral German/English standard texts as their own backend navigation item.
+- [x] Render the real automatic offer form, confirmation mail, delivery mail, and download thank-you page inside the preview tabs; remove placeholder previews.
+- [x] Align the empty-state steps, draft-link presentation, field validation messages, public Audience pages, reusable private downloads, mail branding, and stalled-queue warning with the approved UX.
+- [x] Keep `{{ newsletter:… }}` pure-list signup compatibility unchanged and keep consumer names/content out of package runtime files.
+
+## Rollout 8 — Install Audience in Camindu first — IN PROGRESS
 
 ### Task 13: Validate the first real product use
 
 **Files:** Camindu consumer project only for its install/config/content checklist; no Camindu-specific package files.
 
-- [ ] Install the verified Composer archive/version into Camindu with Core and Filament, configure mailer, non-public disk, automatic-page prefix, source rules, retention, and the personal-data flag (off unless deliberately required).
-- [ ] Create the first real PDF offer **KI-Inventur-Check** through Filament in `list_required` mode (**Newsletter als Gegenleistung**); determine the PDF content, localized copy, source allow-list, and success criteria in Camindu's mini-design phase.
-- [ ] Verify the copyable automatic page, `leadmagnet` picker entry, Core usage discovery, new/verified/unsubscribed contact paths, repeated access, transactional mail, export, and reconciliation preview/execution.
-- [ ] Keep consumer-specific copy/checklists in Camindu. Any package defect returns to Audience as a failing regression test and separate commit before Camindu proceeds.
-- [ ] Record product-use acceptance and rollback evidence in Camindu; do not push or tag Audience without explicit authorization.
+- [x] Integrate Audience on Camindu branch `feature/audience` through a local Composer path repository, without touching Editorial or adding Camindu content to the package (`b4ca247`, `154de4d`).
+- [x] Create list **KI im Unternehmen** (`ki-im-unternehmen`) with Camindu-owned neutral copy through the consumer setup seeder.
+- [x] Embed `{{ newsletter:ki-im-unternehmen variant="compact" }}` as the final Smart Section on every public page (`8857796`). Core resolves the Live Tag in ordinary Smart Sections, so there is no Core seam blocker; the form now sits directly above, not inside, the footer.
+- [x] Create **KI-Inventur-Check** in `list_required` mode with seven-day access, private local storage, and draft status. Its automatic page correctly returns 404 while the offer is a draft.
+- [x] Add and validate a visibly labelled, technically valid placeholder PDF. Package architecture coverage rejects Camindu-specific names/content (`4f8d029`).
+- [x] Trigger the real SMTP smoke flow: the list confirmation and offer-test confirmation were processed successfully, for **2 actually sent test mails**.
+- [ ] Finish the current SMTP smoke flow. The offer test was confirmed, but `DeliverOfferTestRunMail` and one renewed `ConfirmSubscriptionMail` are currently queued; run the Camindu queue worker and verify both deliveries before acceptance.
+- [ ] Replace the placeholder with the real **KI-Inventur-Check** PDF and approve the final offer/list/mail/page copy, source allow-list, and download success criteria.
+- [ ] Verify the real product paths for new, already confirmed, pending, and unsubscribed contacts; repeated access; automatic page and `leadmagnet` picker/usage discovery; export; and both reconciliation modes.
+- [ ] Remove the Rollout-7/editor smoke data before launch: `r7-*` lists/offers, `ux-*` offers, test contacts/subscriptions/claims/test runs, and `storage/app/private/audience-smoke/*`. Replace and remove the placeholder PDF only after the final PDF is installed.
+- [x] Keep all Camindu names, copy, setup data, and files in the Camindu repository; package runtime files remain consumer-neutral.
+- [ ] Record final product-use acceptance, mail/download evidence, cleanup evidence, and rollback steps in Camindu.
+
+### Live-gang checklist for Audience 1.0 and Camindu
+
+- [ ] Create the new GitHub repository `section-engine-audience` only after explicit authorization; preserve the existing repository history.
+- [ ] Push the approved release state and create tag `1.0.0` only after explicit authorization and a green release matrix.
+- [ ] Replace Camindu's local Composer path repository with the new VCS repository/version, update the lock file, and verify a clean production-style Composer install.
+- [ ] Install the final PDF and remove all smoke/test data listed above before opening the offer or signup to real visitors.
+- [ ] Set server `APP_URL` to Camindu's real public HTTPS address before caching configuration or starting workers; verify generated mail, confirmation, unsubscribe, offer, and download links.
+- [ ] Configure and test the production SMTP `MAIL_*` settings without committing credentials; send a real confirmation and delivery mail to an approved mailbox.
+- [ ] Configure a writable, non-public production disk for private offer files; prove the PDF is unreachable directly and byte-identical through a valid access link.
+- [ ] Run a supervised queue worker for the configured Audience/default queue, with restart/deployment handling and monitoring for stalled `queued` deliveries.
+- [ ] Run migrations, cache configuration/routes/views as appropriate, restart workers, and perform the final list signup, offer DOI, download, expiry/re-request, unsubscribe, export, reconciliation preview, and failure-path smoke checks.
+- [ ] Confirm backups and rollback for database, storage, package version, and Camindu deployment before publishing.
 
 ## Rollout 9 — Switch Leibnizer by fresh installation
 
@@ -313,7 +353,7 @@
 
 ## Self-review against Revision 2
 
-- [x] Exactly nine rollout steps are represented, in the same order as the approved spec; Rollouts 1–3 remain complete.
+- [x] Exactly nine rollout steps are represented, in the same order as the approved spec; Rollouts 1–7 and Editor UX Revision 2.1 are complete, Rollout 8 is in progress.
 - [x] All three consent modes and the verified-contact direct-delivery matrix are assigned to tests and actions.
 - [x] Automatic pages, **Neue Folge aus diesem Angebot**, the `quelle` allow-list/pattern rule, export, and both **Abmeldungen abgleichen** modes are explicit tasks.
 - [x] The only personal-data authorization is the config flag plus `audience.map-personal-data`; no package policy/role subsystem is planned.
@@ -325,5 +365,7 @@
 
 1. Automatic offer pages are indexable by default and use the per-offer **Suchmaschinen ausschließen** switch; confirmation, result, and access pages are always `noindex,nofollow` and private/no-store.
 2. Rollout 7 runs in `/Users/tobias/Sites/camindu` with Laravel 13, Filament 5, Core 1.10, real SMTP delivery, and a non-public local disk.
-3. Camindu's first offer is the PDF **KI-Inventur-Check** in `list_required` mode; its content and copy are decided in the consumer mini-design phase.
+3. Camindu's first offer is the draft PDF **KI-Inventur-Check** in `list_required` mode. Setup, copy proposal, private storage, and placeholder PDF exist; the real PDF and final copy approval remain open.
 4. Leibnizer is expected to have no real contacts at cut-over; if that changed, Tobias owns the one-time CSV transfer and validation.
+5. Core resolves Audience Live Tags inside ordinary Smart Sections. Camindu uses that seam for the newsletter signup directly above the footer; no Core workaround or Core change was needed.
+6. The offer detail previews use the real public form, confirmation-mail, delivery-mail, and thank-you-page templates with current offer text and synthetic preview data.
