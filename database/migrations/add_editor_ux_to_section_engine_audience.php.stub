@@ -1,0 +1,43 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::table('section_engine_audience_offers', function (Blueprint $table): void {
+            $table->string('status')->default('draft')->index();
+        });
+
+        DB::table('section_engine_audience_offers')
+            ->where('active', true)
+            ->update(['status' => 'published']);
+
+        Schema::table('section_engine_audience_offers', function (Blueprint $table): void {
+            $table->dropColumn('active');
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::table('section_engine_audience_offers', function (Blueprint $table): void {
+            $table->boolean('active')->default(false);
+        });
+
+        DB::table('section_engine_audience_offers')
+            ->where('status', 'published')
+            ->update(['active' => true]);
+
+        Schema::table('section_engine_audience_offers', function (Blueprint $table): void {
+            $table->dropIndex(['status']);
+        });
+
+        Schema::table('section_engine_audience_offers', function (Blueprint $table): void {
+            $table->dropColumn('status');
+        });
+    }
+};

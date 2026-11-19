@@ -5,6 +5,7 @@ namespace Tok3\SectionEngineAudience\Actions\Offers;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tok3\SectionEngineAudience\Data\DeliveryInput;
+use Tok3\SectionEngineAudience\Enums\OfferStatus;
 use Tok3\SectionEngineAudience\Models\Offer;
 
 class DuplicateOffer
@@ -27,7 +28,7 @@ class DuplicateOffer
                 'description' => $source->description,
                 'consent_mode' => $source->consent_mode,
                 'default_source_tag' => $source->default_source_tag,
-                'active' => $source->active,
+                'status' => OfferStatus::Draft,
                 'copy' => $source->copy,
                 'delivery_type' => $delivery->type,
                 'delivery_config' => $delivery->config,

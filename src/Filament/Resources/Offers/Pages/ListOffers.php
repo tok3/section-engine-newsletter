@@ -12,6 +12,6 @@ class ListOffers extends ListRecords
 
     protected function getHeaderActions(): array
     {
-        return [CreateAction::make()];
+        return [CreateAction::make()->label(__('section-engine-audience::offers.create_new'))];
     }
 }

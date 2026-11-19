@@ -6,6 +6,7 @@ use Tok3\SectionEngineAudience\Actions\Offers\DuplicateOffer;
 use Tok3\SectionEngineAudience\Data\DeliveryInput;
 use Tok3\SectionEngineAudience\Enums\ConsentMode;
 use Tok3\SectionEngineAudience\Enums\DeliveryType;
+use Tok3\SectionEngineAudience\Enums\OfferStatus;
 use Tok3\SectionEngineAudience\Models\Offer;
 use Tok3\SectionEngineAudience\Tests\TestCase;
 
@@ -41,6 +42,7 @@ class OfferDuplicationTest extends TestCase
         $this->assertSame($source->default_source_tag, $duplicate->default_source_tag);
         $this->assertSame($source->allowed_source_values, $duplicate->allowed_source_values);
         $this->assertSame($source->access_lifetime_days, $duplicate->access_lifetime_days);
+        $this->assertSame(OfferStatus::Draft, $duplicate->status);
         $this->assertTrue($duplicate->automatic_page_enabled);
         $this->assertTrue($duplicate->exclude_from_search_engines);
         $this->assertSame(DeliveryType::PrivateFile, $duplicate->delivery_type);

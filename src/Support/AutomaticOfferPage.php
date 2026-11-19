@@ -2,6 +2,7 @@
 
 namespace Tok3\SectionEngineAudience\Support;
 
+use Tok3\SectionEngineAudience\Enums\OfferStatus;
 use Tok3\SectionEngineAudience\Models\Offer;
 
 final class AutomaticOfferPage
@@ -19,7 +20,7 @@ final class AutomaticOfferPage
 
     public function availableUrl(Offer $offer): ?string
     {
-        if (! $offer->active || ! $offer->automatic_page_enabled || $offer->trashed()) {
+        if ($offer->status !== OfferStatus::Published || ! $offer->automatic_page_enabled || $offer->trashed()) {
             return null;
         }
 

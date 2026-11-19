@@ -5,6 +5,7 @@ namespace Tok3\SectionEngineAudience\Tests\Feature;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Route;
 use Tok3\SectionEngineAudience\Enums\ConsentMode;
+use Tok3\SectionEngineAudience\Enums\OfferStatus;
 use Tok3\SectionEngineAudience\Models\Offer;
 use Tok3\SectionEngineAudience\Tests\TestCase;
 
@@ -37,17 +38,17 @@ class OfferPageTest extends TestCase
         $this->assertFalse($uris->contains('angebot/{offer}'));
     }
 
-    public function test_disabled_inactive_and_mismatched_routes_are_not_found(): void
+    public function test_disabled_draft_and_mismatched_routes_are_not_found(): void
     {
         $listed = Offer::factory()->create(['key' => 'listed']);
         $disabled = Offer::factory()->withoutList()->create(['key' => 'disabled', 'automatic_page_enabled' => false]);
-        $inactive = Offer::factory()->withoutList()->create(['key' => 'inactive', 'active' => false]);
+        $draft = Offer::factory()->withoutList()->create(['key' => 'draft', 'status' => OfferStatus::Draft]);
 
         $this->get('/downloads/listed')->assertNotFound();
         $this->get('/downloads/wrong/listed')->assertNotFound();
         $this->get('/downloads/'.$listed->list->key.'/missing')->assertNotFound();
         $this->get('/downloads/disabled')->assertNotFound();
-        $this->get('/downloads/inactive')->assertNotFound();
+        $this->get('/downloads/draft')->assertNotFound();
     }
 
     public function test_offer_pages_are_indexable_by_default_and_switch_to_noindex_per_offer(): void

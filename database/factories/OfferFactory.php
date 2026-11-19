@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
 use Tok3\SectionEngineAudience\Enums\ConsentMode;
 use Tok3\SectionEngineAudience\Enums\DeliveryType;
+use Tok3\SectionEngineAudience\Enums\OfferStatus;
 use Tok3\SectionEngineAudience\Models\NewsletterList;
 use Tok3\SectionEngineAudience\Models\Offer;
 
@@ -24,7 +25,7 @@ class OfferFactory extends Factory
             'title' => $title,
             'consent_mode' => ConsentMode::ListRequired,
             'default_source_tag' => null,
-            'active' => true,
+            'status' => OfferStatus::Published,
             'copy' => null,
             'delivery_type' => DeliveryType::PrivateFile,
             'delivery_config' => ['disk' => 'private', 'path' => 'offers/example.pdf'],
@@ -38,5 +39,10 @@ class OfferFactory extends Factory
     public function withoutList(): static
     {
         return $this->state(fn (): array => ['list_id' => null, 'consent_mode' => ConsentMode::NoList]);
+    }
+
+    public function draft(): static
+    {
+        return $this->state(fn (): array => ['status' => OfferStatus::Draft]);
     }
 }

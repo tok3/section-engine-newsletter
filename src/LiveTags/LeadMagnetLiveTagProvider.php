@@ -6,6 +6,7 @@ use Tok3\SectionEngine\Contracts\LiveTagProvider;
 use Tok3\SectionEngine\Support\LiveTag;
 use Tok3\SectionEngine\Support\LiveTokenRenderContext;
 use Tok3\SectionEngineAudience\Enums\ConsentMode;
+use Tok3\SectionEngineAudience\Enums\OfferStatus;
 use Tok3\SectionEngineAudience\Http\Middleware\PrivateNewsletterFeedback;
 use Tok3\SectionEngineAudience\Models\Offer;
 use Tok3\SectionEngineAudience\Support\FormAssets;
@@ -25,7 +26,7 @@ final class LeadMagnetLiveTagProvider implements LiveTagProvider
 
     public function render(LiveTag $tag, LiveTokenRenderContext $context): string
     {
-        $offer = Offer::findActiveByKey($tag->argument);
+        $offer = Offer::findPublishedByKey($tag->argument);
         if ($offer === null) {
             return $context->editorPreview || config('section-engine.design_mode')
                 ? '<mark data-section-engine-audience-missing="'.e($tag->argument).'">'.e($tag->placeholder).'</mark>'
@@ -91,7 +92,7 @@ final class LeadMagnetLiveTagProvider implements LiveTagProvider
 
     public function insertOptions(): array
     {
-        return Offer::query()->where('active', true)->orderBy('title')->get()->map(fn (Offer $offer): array => [
+        return Offer::query()->where('status', OfferStatus::Published)->orderBy('title')->get()->map(fn (Offer $offer): array => [
             'label' => $offer->title,
             'snippet' => '{{ leadmagnet:'.$offer->key.' }}',
         ])->all();

@@ -12,6 +12,7 @@ use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Forms\Components\ToggleButtons;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
@@ -30,6 +31,7 @@ use Tok3\SectionEngineAudience\Enums\ConsentMode;
 use Tok3\SectionEngineAudience\Enums\DeliveryType;
 use Tok3\SectionEngineAudience\Enums\ExternalMappingSource;
 use Tok3\SectionEngineAudience\Enums\ExternalRedirectMode;
+use Tok3\SectionEngineAudience\Enums\OfferStatus;
 use Tok3\SectionEngineAudience\Models\NewsletterList;
 use Tok3\SectionEngineAudience\Models\Offer;
 use Tok3\SectionEngineAudience\Services\ExternalMappingConfiguration;
@@ -70,6 +72,10 @@ class OfferResource extends AuthorizedResource
 
     public static function form(Schema $schema): Schema
     {
+        if ($schema->getOperation() === 'create') {
+            return $schema->components(self::createFormComponents());
+        }
+
         /** @var array<string, string> $locales */
         $locales = config('section-engine.locales.available', ['de' => 'Deutsch', 'en' => 'English', 'es' => 'Español']);
 
@@ -83,7 +89,6 @@ class OfferResource extends AuthorizedResource
                 TextInput::make('title')->label(__('section-engine-audience::admin.name'))->required()->maxLength(255)->live(onBlur: true)
                     ->afterStateUpdated(fn (Set $set, ?string $state): mixed => $set('key', Str::slug((string) $state))),
                 TextInput::make('key')->label(__('section-engine-audience::admin.key'))->required()->maxLength(255)->regex('/\A[a-z0-9_-]+\z/')->unique(ignoreRecord: true)->live(onBlur: true),
-                Toggle::make('active')->label(__('section-engine-audience::admin.active'))->helperText(__('section-engine-audience::offers.active_help'))->default(true),
                 Textarea::make('description')->label(__('section-engine-audience::admin.description')),
             ]);
         $consent = Section::make(__('section-engine-audience::offers.consent'))
@@ -186,6 +191,56 @@ class OfferResource extends AuthorizedResource
         ]);
     }
 
+    /** @return array<int, Section> */
+    private static function createFormComponents(): array
+    {
+        return [
+            Section::make(__('section-engine-audience::offers.create.heading'))
+                ->description(__('section-engine-audience::offers.create.intro'))
+                ->key('offer-create-card', isInheritable: false)
+                ->schema([
+                    TextInput::make('title')
+                        ->label(__('section-engine-audience::offers.create.title'))
+                        ->helperText(__('section-engine-audience::offers.create.title_help'))
+                        ->required()
+                        ->maxLength(255),
+                    ToggleButtons::make('resource_kind')
+                        ->label(__('section-engine-audience::offers.create.resource'))
+                        ->options([
+                            'file' => __('section-engine-audience::offers.create.resource_file'),
+                            'link' => __('section-engine-audience::offers.create.resource_link'),
+                        ])
+                        ->icons(['file' => 'heroicon-o-document-arrow-up', 'link' => 'heroicon-o-link'])
+                        ->grouped()
+                        ->inline()
+                        ->required()
+                        ->default('file')
+                        ->live(),
+                    FileUpload::make('resource_file')
+                        ->label(__('section-engine-audience::offers.create.file'))
+                        ->helperText(__('section-engine-audience::offers.create.file_help'))
+                        ->disk(fn (): string => (string) (config('audience.private_disk') ?: config('filesystems.default', 'local')))
+                        ->directory('offers')
+                        ->visibility('private')
+                        ->required(fn (Get $get): bool => $get('resource_kind') === 'file')
+                        ->visible(fn (Get $get): bool => $get('resource_kind') === 'file'),
+                    TextInput::make('resource_url')
+                        ->label(__('section-engine-audience::offers.create.url'))
+                        ->url()
+                        ->required(fn (Get $get): bool => $get('resource_kind') === 'link')
+                        ->visible(fn (Get $get): bool => $get('resource_kind') === 'link'),
+                    Select::make('audience_list')
+                        ->label(__('section-engine-audience::offers.create.list'))
+                        ->helperText(__('section-engine-audience::offers.create.list_help'))
+                        ->options(fn (): array => ['none' => __('section-engine-audience::offers.create.no_list')]
+                            + NewsletterList::query()->where('active', true)->orderBy('name')->pluck('name', 'id')->mapWithKeys(fn (string $name, int $id): array => [(string) $id => $name])->all())
+                        ->default('none')
+                        ->required()
+                        ->searchable(),
+                ]),
+        ];
+    }
+
     /** @return array<int, TextInput|Textarea> */
     private static function localeCopyFields(string $locale): array
     {
@@ -280,23 +335,41 @@ class OfferResource extends AuthorizedResource
 
     public static function table(Table $table): Table
     {
-        return $table->columns([
-            TextColumn::make('title')->label(__('section-engine-audience::admin.name'))->searchable(),
-            TextColumn::make('list.name')->label(__('section-engine-audience::admin.list')),
-            TextColumn::make('consent_mode')->label(__('section-engine-audience::offers.consent_mode'))->formatStateUsing(fn (ConsentMode $state): string => self::consentModeOptions()[$state->value]),
-            TextColumn::make('personal_data_mapping_warning')
-                ->label(__('section-engine-audience::offers.data_transfer'))
-                ->state(fn (Offer $record): ?string => self::hasDisabledPersonalDataMapping($record)
-                    ? __('section-engine-audience::offers.personal_data_mapping_disabled_warning')
-                    : null)
-                ->color('danger')
-                ->wrap(),
-            TextColumn::make('automatic_page_url')->label(__('section-engine-audience::offers.page_link'))->state(fn (Offer $record): string => self::automaticPageUrl($record))->copyable(),
-            TextColumn::make('snippet')->label(__('section-engine-audience::offers.leadmagnet_tag'))->state(fn (Offer $record): string => '{{ leadmagnet:'.$record->key.' }}')->copyable(),
-        ])->recordActions([
-            EditAction::make(),
-            DeleteAction::make()->modalDescription(__('section-engine-audience::offers.delete_warning')),
-        ]);
+        return $table
+            ->modifyQueryUsing(fn ($query) => $query->withCount([
+                'claims',
+                'claims as confirmed_claims_count' => fn ($claims) => $claims->whereNotNull('confirmed_at'),
+            ]))
+            ->columns([
+                TextColumn::make('title')
+                    ->label(__('section-engine-audience::admin.name'))
+                    ->searchable()
+                    ->description(fn (Offer $record): ?string => self::hasDisabledPersonalDataMapping($record)
+                        ? __('section-engine-audience::offers.personal_data_mapping_disabled_warning')
+                        : null)
+                    ->color(fn (Offer $record): ?string => self::hasDisabledPersonalDataMapping($record) ? 'danger' : null),
+                TextColumn::make('list.name')->label(__('section-engine-audience::admin.list')),
+                TextColumn::make('status')
+                    ->label(__('section-engine-audience::offers.status.label'))
+                    ->badge()
+                    ->formatStateUsing(fn (OfferStatus $state): string => __('section-engine-audience::offers.status.'.$state->value))
+                    ->color(fn (OfferStatus $state): string => $state === OfferStatus::Published ? 'success' : 'warning'),
+                TextColumn::make('requests')
+                    ->label(__('section-engine-audience::offers.requests.label'))
+                    ->state(fn (Offer $record): string => $record->status === OfferStatus::Draft
+                        ? '—'
+                        : __('section-engine-audience::offers.requests.count', [
+                            'requests' => (int) $record->claims_count,
+                            'confirmed' => (int) $record->confirmed_claims_count,
+                        ])),
+            ])
+            ->emptyState(fn () => view('section-engine-audience::filament.offers.empty-state', [
+                'createUrl' => self::getUrl('create'),
+            ]))
+            ->recordActions([
+                EditAction::make('open')->label(__('section-engine-audience::offers.open')),
+                DeleteAction::make()->modalDescription(__('section-engine-audience::offers.delete_warning')),
+            ]);
     }
 
     public static function getPages(): array

@@ -8,6 +8,7 @@ use Tok3\SectionEngine\Support\LiveTag;
 use Tok3\SectionEngine\Support\LiveTagRegistry;
 use Tok3\SectionEngine\Support\LiveTagUsageFinder;
 use Tok3\SectionEngine\Support\LiveTokenRenderContext;
+use Tok3\SectionEngineAudience\Enums\OfferStatus;
 use Tok3\SectionEngineAudience\Models\NewsletterList;
 use Tok3\SectionEngineAudience\Models\Offer;
 use Tok3\SectionEngineAudience\Tests\AdminTestCase;
@@ -16,15 +17,15 @@ class LeadMagnetTagTest extends AdminTestCase
 {
     public function test_provider_is_registered_without_disturbing_newsletter_and_lists_active_offers(): void
     {
-        $active = Offer::factory()->create(['key' => 'inventory', 'title' => 'Inventory Check']);
-        Offer::factory()->create(['active' => false, 'title' => 'Hidden']);
+        $published = Offer::factory()->create(['key' => 'inventory', 'title' => 'Inventory Check']);
+        Offer::factory()->create(['status' => OfferStatus::Draft, 'title' => 'Hidden']);
         $registry = app(LiveTagRegistry::class);
 
         $this->assertTrue($registry->has('newsletter'));
         $this->assertTrue($registry->has('leadmagnet'));
         $this->assertSame('Angebote / Lead-Magneten', $registry->get('leadmagnet')->label());
         $this->assertSame([['label' => 'Inventory Check', 'snippet' => '{{ leadmagnet:inventory }}']], $registry->get('leadmagnet')->insertOptions());
-        $this->assertNotNull($active);
+        $this->assertNotNull($published);
     }
 
     public function test_form_variants_escape_copy_and_include_encrypted_page_context(): void

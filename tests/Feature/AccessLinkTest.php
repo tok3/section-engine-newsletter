@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tok3\SectionEngineAudience\Actions\Claims\FulfilClaim;
 use Tok3\SectionEngineAudience\Enums\ClaimStatus;
 use Tok3\SectionEngineAudience\Enums\DeliveryType;
+use Tok3\SectionEngineAudience\Enums\OfferStatus;
 use Tok3\SectionEngineAudience\Models\Claim;
 use Tok3\SectionEngineAudience\Support\AccessToken;
 use Tok3\SectionEngineAudience\Tests\TestCase;
@@ -73,12 +74,12 @@ class AccessLinkTest extends TestCase
     {
         return [
             'automatic page disabled' => ['automatic_page_enabled', false],
-            'offer inactive' => ['active', false],
+            'offer draft' => ['status', OfferStatus::Draft],
         ];
     }
 
     #[DataProvider('unavailableAutomaticPages')]
-    public function test_expired_access_omits_request_link_when_automatic_page_is_unavailable(string $attribute, bool $value): void
+    public function test_expired_access_omits_request_link_when_automatic_page_is_unavailable(string $attribute, bool|OfferStatus $value): void
     {
         Queue::fake();
         $claim = Claim::factory()->create(['status' => ClaimStatus::Confirmed, 'locale' => 'en']);
@@ -99,7 +100,7 @@ class AccessLinkTest extends TestCase
             ->assertDontSee('/angebot/', false);
     }
 
-    public function test_deactivated_or_soft_deleted_offer_does_not_revoke_issued_access(): void
+    public function test_returning_to_draft_or_soft_deleting_offer_does_not_revoke_issued_access(): void
     {
         Queue::fake();
         $claim = Claim::factory()->create(['status' => ClaimStatus::Confirmed]);
@@ -109,7 +110,7 @@ class AccessLinkTest extends TestCase
         ]);
         $issued = app(FulfilClaim::class)->handle($claim->fresh());
 
-        $claim->offer->update(['active' => false]);
+        $claim->offer->update(['status' => OfferStatus::Draft]);
         $claim->offer->delete();
 
         $this->get((string) $issued->url())->assertRedirect('/promised-resource');

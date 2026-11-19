@@ -12,6 +12,7 @@ use Tok3\SectionEngineAudience\Enums\ClaimStatus;
 use Tok3\SectionEngineAudience\Enums\ConsentMode;
 use Tok3\SectionEngineAudience\Enums\DeliveryStatus;
 use Tok3\SectionEngineAudience\Enums\DeliveryType;
+use Tok3\SectionEngineAudience\Enums\OfferStatus;
 use Tok3\SectionEngineAudience\Events\ContactCreated;
 use Tok3\SectionEngineAudience\Events\ContactDeleted;
 use Tok3\SectionEngineAudience\Models\AccessGrant;
@@ -116,7 +117,7 @@ class ModelsTest extends TestCase
         Event::assertDispatched(ContactDeleted::class, fn (ContactDeleted $event): bool => $event->contact->is($contact));
     }
 
-    public function test_offer_persists_revision_two_configuration_and_finds_only_active_keys(): void
+    public function test_offer_persists_revision_two_configuration_and_finds_only_published_keys(): void
     {
         $list = NewsletterList::factory()->create();
         $offer = Offer::factory()->create([
@@ -138,12 +139,46 @@ class ModelsTest extends TestCase
         $this->assertSame(['disk' => 'private', 'path' => 'offers/check.pdf'], $fresh->delivery_config);
         $this->assertSame(['youtube', 'linkedin'], $fresh->allowed_source_values);
         $this->assertSame(14, $fresh->access_lifetime_days);
+        $this->assertSame(OfferStatus::Published, $fresh->status);
         $this->assertTrue($fresh->automatic_page_enabled);
         $this->assertFalse($fresh->exclude_from_search_engines);
-        $this->assertTrue(Offer::findActiveByKey('ki-check')->is($offer));
+        $this->assertTrue(Offer::findPublishedByKey('ki-check')->is($offer));
 
-        $offer->update(['active' => false]);
-        $this->assertNull(Offer::findActiveByKey('ki-check'));
+        $offer->update(['status' => OfferStatus::Draft]);
+        $this->assertNull(Offer::findPublishedByKey('ki-check'));
+    }
+
+    public function test_offer_status_migration_maps_active_values_and_removes_the_old_column(): void
+    {
+        $migration = require __DIR__.'/../../database/migrations/add_editor_ux_to_section_engine_audience.php.stub';
+        $migration->down();
+
+        $base = [
+            'list_id' => null,
+            'description' => null,
+            'consent_mode' => ConsentMode::NoList->value,
+            'default_source_tag' => null,
+            'copy' => null,
+            'delivery_type' => DeliveryType::InternalRedirect->value,
+            'delivery_config' => json_encode(['url' => '/resource'], JSON_THROW_ON_ERROR),
+            'access_lifetime_days' => 7,
+            'automatic_page_enabled' => true,
+            'exclude_from_search_engines' => false,
+            'allowed_source_values' => null,
+            'created_at' => now(),
+            'updated_at' => now(),
+            'deleted_at' => null,
+        ];
+        DB::table('section_engine_audience_offers')->insert([
+            $base + ['key' => 'old-active', 'title' => 'Old active', 'active' => true],
+            $base + ['key' => 'old-inactive', 'title' => 'Old inactive', 'active' => false],
+        ]);
+
+        $migration->up();
+
+        $this->assertFalse(Schema::hasColumn('section_engine_audience_offers', 'active'));
+        $this->assertSame(OfferStatus::Published->value, DB::table('section_engine_audience_offers')->where('key', 'old-active')->value('status'));
+        $this->assertSame(OfferStatus::Draft->value, DB::table('section_engine_audience_offers')->where('key', 'old-inactive')->value('status'));
     }
 
     public function test_offer_key_and_consent_list_invariants_are_enforced(): void

@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Tok3\SectionEngine\Support\LiveTokenRenderContext;
 use Tok3\SectionEngine\Support\ThemePageResponse;
+use Tok3\SectionEngineAudience\Enums\OfferStatus;
 use Tok3\SectionEngineAudience\Http\Middleware\PrivateNewsletterFeedback;
 use Tok3\SectionEngineAudience\LiveTags\LeadMagnetLiveTagProvider;
 use Tok3\SectionEngineAudience\Models\Offer;
@@ -45,7 +46,7 @@ final class OfferPageController
         $offer = Offer::query()
             ->with('list')
             ->where('key', $key)
-            ->where('active', true)
+            ->where('status', OfferStatus::Published)
             ->where('automatic_page_enabled', true)
             ->first();
         abort_if($offer === null, 404);

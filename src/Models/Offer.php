@@ -11,6 +11,7 @@ use LogicException;
 use Tok3\SectionEngineAudience\Database\Factories\OfferFactory;
 use Tok3\SectionEngineAudience\Enums\ConsentMode;
 use Tok3\SectionEngineAudience\Enums\DeliveryType;
+use Tok3\SectionEngineAudience\Enums\OfferStatus;
 use Tok3\SectionEngineAudience\Services\OfferMappingAuditor;
 
 /**
@@ -21,7 +22,7 @@ use Tok3\SectionEngineAudience\Services\OfferMappingAuditor;
  * @property string|null $description
  * @property ConsentMode $consent_mode
  * @property string|null $default_source_tag
- * @property bool $active
+ * @property OfferStatus $status
  * @property array<string, mixed>|null $copy
  * @property DeliveryType $delivery_type
  * @property array<string, mixed> $delivery_config
@@ -30,6 +31,8 @@ use Tok3\SectionEngineAudience\Services\OfferMappingAuditor;
  * @property bool $exclude_from_search_engines
  * @property array<int, string>|null $allowed_source_values
  * @property NewsletterList|null $list
+ * @property int $claims_count
+ * @property int $confirmed_claims_count
  */
 class Offer extends Model
 {
@@ -50,7 +53,7 @@ class Offer extends Model
             'delivery_config' => 'array',
             'copy' => 'array',
             'allowed_source_values' => 'array',
-            'active' => 'boolean',
+            'status' => OfferStatus::class,
             'automatic_page_enabled' => 'boolean',
             'exclude_from_search_engines' => 'boolean',
             'access_lifetime_days' => 'integer',
@@ -77,9 +80,9 @@ class Offer extends Model
         return OfferFactory::new();
     }
 
-    public static function findActiveByKey(string $key): ?self
+    public static function findPublishedByKey(string $key): ?self
     {
-        return self::query()->where('key', $key)->where('active', true)->first();
+        return self::query()->where('key', $key)->where('status', OfferStatus::Published)->first();
     }
 
     /** @return BelongsTo<NewsletterList, $this> */

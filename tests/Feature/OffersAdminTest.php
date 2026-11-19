@@ -3,17 +3,15 @@
 namespace Tok3\SectionEngineAudience\Tests\Feature;
 
 use Filament\Facades\Filament;
-use Filament\Forms\Components\Select;
-use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Toggle;
-use Filament\Schemas\Components\Grid;
-use Filament\Schemas\Components\Group;
+use Filament\Forms\Components\ToggleButtons;
 use Filament\Schemas\Components\Section;
 use Illuminate\Support\Facades\Mail;
 use Livewire\Livewire;
 use Tok3\SectionEngineAudience\Enums\ClaimStatus;
+use Tok3\SectionEngineAudience\Enums\ConsentMode;
 use Tok3\SectionEngineAudience\Enums\DeliveryStatus;
 use Tok3\SectionEngineAudience\Enums\DeliveryType;
+use Tok3\SectionEngineAudience\Enums\OfferStatus;
 use Tok3\SectionEngineAudience\Filament\Resources\DeliveryResource;
 use Tok3\SectionEngineAudience\Filament\Resources\OfferResource;
 use Tok3\SectionEngineAudience\Filament\Resources\Offers\Pages\CreateOffer;
@@ -30,27 +28,20 @@ use Tok3\SectionEngineAudience\Tests\AdminTestCase;
 
 class OffersAdminTest extends AdminTestCase
 {
-    public function test_offer_form_uses_two_stacks_and_keeps_publishing_visible_and_copyable(): void
+    public function test_new_offer_form_has_exactly_the_three_approved_decisions(): void
     {
         Livewire::test(CreateOffer::class)
-            ->assertSchemaComponentExists('offer-form-layout', null, fn ($component): bool => $component instanceof Grid
-                && $component->getColumns('default') === 1
-                && $component->getColumns('lg') === 2
-                && $component->getColumnSpan('default') === 'full')
-            ->assertSchemaComponentExists('offer-primary-stack', null, fn ($component): bool => $component instanceof Group)
-            ->assertSchemaComponentExists('offer-settings-stack', null, fn ($component): bool => $component instanceof Group)
-            ->assertSchemaComponentExists('publishing-section', null, function ($component): bool {
-                if (! $component instanceof Section || $component->isCollapsed()) {
-                    return false;
-                }
-
-                $fields = collect($component->getChildComponents())->map(fn ($field): ?string => method_exists($field, 'getName') ? $field->getName() : null);
-
-                return $fields->search('automatic_page_url') < $fields->search('default_source_tag');
-            })
-            ->assertFormFieldExists('active')
-            ->assertFormFieldExists('list_id')
-            ->assertFormFieldExists('automatic_page_url', fn ($field): bool => $field instanceof TextInput && $field->isCopyable());
+            ->assertSchemaComponentExists('offer-create-card', null, fn ($component): bool => $component instanceof Section)
+            ->assertFormFieldExists('title')
+            ->assertFormFieldExists('resource_kind', fn ($field): bool => $field instanceof ToggleButtons)
+            ->assertFormFieldExists('resource_file')
+            ->assertFormFieldExists('resource_url')
+            ->assertFormFieldExists('audience_list')
+            ->assertFormFieldDoesNotExist('key')
+            ->assertFormFieldDoesNotExist('status')
+            ->assertFormFieldDoesNotExist('consent_mode')
+            ->assertFormFieldDoesNotExist('access_lifetime_days')
+            ->assertSee(__('section-engine-audience::offers.save_as_draft'));
     }
 
     public function test_plugin_registers_offer_delivery_resources_and_overview_for_core_authorized_users(): void
@@ -68,47 +59,52 @@ class OffersAdminTest extends AdminTestCase
         $this->assertFalse(DeliveryResource::canViewAny());
     }
 
-    public function test_offer_form_explains_all_consent_modes_and_defaults_to_indexable_automatic_pages(): void
+    public function test_new_offer_is_saved_as_a_derived_draft_and_redirects_to_its_detail(): void
     {
         app()->setLocale('de');
 
         Livewire::test(CreateOffer::class)
-            ->assertSchemaComponentExists('basics-section')
-            ->assertSchemaComponentExists('consent-section')
-            ->assertSchemaComponentExists('delivery-section')
-            ->assertSchemaComponentExists('post-confirmation-section')
-            ->assertSchemaComponentExists('publishing-section')
-            ->assertFormFieldExists('active', fn (Toggle $field): bool => filled($field->getHelperTextId()))
-            ->assertFormFieldExists('consent_mode', fn (Select $field): bool => filled($field->getHelperTextId()))
-            ->assertFormFieldExists('exclude_from_search_engines', fn (Toggle $field): bool => filled($field->getHelperTextId()))
-            ->assertFormSet([
-                'active' => true,
-                'automatic_page_enabled' => true,
-                'exclude_from_search_engines' => false,
-                'access_lifetime_days' => 7,
-            ]);
+            ->fillForm([
+                'title' => 'Video Kurs',
+                'resource_kind' => 'link',
+                'resource_url' => 'https://video.example/watch/42',
+                'audience_list' => 'none',
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
 
-        $this->assertSame([
-            'list_required' => 'Newsletter als Gegenleistung',
-            'list_optional' => 'Newsletter optional anbieten',
-            'no_list' => 'Nur ausliefern, keine Liste',
-        ], OfferResource::consentModeOptions());
+        $offer = Offer::query()->sole();
+        $this->assertSame('video-kurs', $offer->key);
+        $this->assertSame(OfferStatus::Draft, $offer->status);
+        $this->assertSame(DeliveryType::ExternalRedirect, $offer->delivery_type);
+        $this->assertSame(['url' => 'https://video.example/watch/42', 'mode' => 'anonymous', 'mappings' => [], 'personal_data_acknowledged' => false], $offer->delivery_config);
+        $this->assertSame(ConsentMode::NoList, $offer->consent_mode);
+        $this->assertNull($offer->list_id);
+        $this->assertSame(7, $offer->access_lifetime_days);
     }
 
-    public function test_offer_table_exposes_copyable_page_link_tag_and_core_usage(): void
+    public function test_offer_list_has_approved_empty_state_and_status_request_columns(): void
     {
-        $list = NewsletterList::factory()->create(['key' => 'ki']);
-        $offer = Offer::factory()->create(['list_id' => $list->id, 'key' => 'inventur']);
+        app()->setLocale('de');
 
         Livewire::test(ListOffers::class)
-            ->assertCanSeeTableRecords([$offer])
-            ->assertTableColumnStateSet('automatic_page_url', 'http://localhost/angebot/ki/inventur', $offer)
-            ->assertTableColumnStateSet('snippet', '{{ leadmagnet:inventur }}', $offer);
+            ->assertSee(__('section-engine-audience::offers.empty.heading'))
+            ->assertSee(__('section-engine-audience::offers.empty.step_title'))
+            ->assertSee(__('section-engine-audience::offers.empty.step_resource'))
+            ->assertSee(__('section-engine-audience::offers.empty.step_publish'));
 
-        Livewire::test(EditOffer::class, ['record' => $offer->id])
-            ->assertFormSet(['automatic_page_url' => 'http://localhost/angebot/ki/inventur'])
-            ->assertSee('{{ leadmagnet:inventur }}')
-            ->assertSee(__('section-engine-audience::offers.no_embeds'));
+        $list = NewsletterList::factory()->create(['key' => 'ki']);
+        $draft = Offer::factory()->draft()->create(['list_id' => $list->id, 'key' => 'entwurf']);
+        $published = Offer::factory()->create(['list_id' => $list->id, 'key' => 'inventur']);
+        Claim::factory()->create(['offer_id' => $published->id, 'status' => ClaimStatus::Pending, 'confirmed_at' => null]);
+        Claim::factory()->create(['offer_id' => $published->id, 'status' => ClaimStatus::Fulfilled, 'confirmed_at' => now()]);
+
+        Livewire::test(ListOffers::class)
+            ->assertCanSeeTableRecords([$draft, $published])
+            ->assertTableColumnStateSet('status', OfferStatus::Draft, $draft)
+            ->assertTableColumnStateSet('requests', '—', $draft)
+            ->assertTableColumnStateSet('requests', '2 · 1 bestätigt', $published)
+            ->assertTableActionExists('open');
     }
 
     public function test_saved_email_mappings_show_a_persistent_backend_warning_when_runtime_mapping_is_disabled(): void
@@ -141,7 +137,9 @@ class OffersAdminTest extends AdminTestCase
             'section-engine.locales.available' => ['de' => 'Deutsch', 'en' => 'English'],
         ]);
 
-        Livewire::test(CreateOffer::class)
+        $offer = Offer::factory()->create();
+
+        Livewire::test(EditOffer::class, ['record' => $offer->id])
             ->assertSchemaComponentExists('offer-locale-tabs')
             ->assertFormFieldExists('copy.de.heading')
             ->assertFormFieldExists('copy.de.consent_text')

@@ -11,6 +11,7 @@ use Tok3\SectionEngineAudience\Data\OfferRequestData;
 use Tok3\SectionEngineAudience\Data\RequestProof;
 use Tok3\SectionEngineAudience\Enums\ClaimStatus;
 use Tok3\SectionEngineAudience\Enums\ConsentMode;
+use Tok3\SectionEngineAudience\Enums\OfferStatus;
 use Tok3\SectionEngineAudience\Enums\SubscriptionEventType;
 use Tok3\SectionEngineAudience\Enums\SubscriptionStatus;
 use Tok3\SectionEngineAudience\Events\ClaimRequested;
@@ -33,7 +34,7 @@ final readonly class RequestClaim
     public function handle(Offer $offer, OfferRequestData $input, RequestProof $proof): ClaimRequestResult
     {
         return DB::transaction(function () use ($offer, $input, $proof): ClaimRequestResult {
-            $offer = Offer::query()->with('list')->whereKey($offer->getKey())->where('active', true)->lockForUpdate()->firstOrFail();
+            $offer = Offer::query()->with('list')->whereKey($offer->getKey())->where('status', OfferStatus::Published)->lockForUpdate()->firstOrFail();
             $email = Contact::normalizeEmail($input->email);
             $contact = Contact::query()->firstOrCreate(['email' => $email], ['locale' => $input->locale]);
             $subscription = $offer->list_id === null ? null : Subscription::query()

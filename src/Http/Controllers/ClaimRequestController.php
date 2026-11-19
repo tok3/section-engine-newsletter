@@ -20,7 +20,7 @@ final class ClaimRequestController
         RequestClaim $claims,
         SafeSourceUrl $safeSourceUrl,
     ): JsonResponse|RedirectResponse {
-        $model = Offer::findActiveByKey($offer);
+        $model = Offer::findPublishedByKey($offer);
         abort_if($model === null, 404);
 
         if ($limiter->allows($request, ['list' => 'offer:'.$model->id])) {

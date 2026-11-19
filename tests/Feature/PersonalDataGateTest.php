@@ -9,7 +9,7 @@ use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use LogicException;
 use Tok3\SectionEngineAudience\Enums\DeliveryType;
-use Tok3\SectionEngineAudience\Filament\Resources\Offers\Pages\CreateOffer;
+use Tok3\SectionEngineAudience\Filament\Resources\Offers\Pages\EditOffer;
 use Tok3\SectionEngineAudience\Models\Claim;
 use Tok3\SectionEngineAudience\Models\Contact;
 use Tok3\SectionEngineAudience\Models\Offer;
@@ -69,7 +69,6 @@ class PersonalDataGateTest extends AdminTestCase
         $form = [
             'title' => 'External offer',
             'key' => 'external-offer',
-            'active' => true,
             'consent_mode' => 'no_list',
             'delivery_type' => 'external_redirect',
             'delivery_config' => [
@@ -80,17 +79,22 @@ class PersonalDataGateTest extends AdminTestCase
             ],
             'access_lifetime_days' => 7,
         ];
+        $offer = Offer::factory()->withoutList()->create([
+            'key' => 'external-offer',
+            'delivery_type' => DeliveryType::ExternalRedirect,
+            'delivery_config' => ['url' => 'https://vendor.example/resource', 'mode' => 'anonymous'],
+        ]);
 
-        Livewire::test(CreateOffer::class)
+        Livewire::test(EditOffer::class, ['record' => $offer->id])
             ->fillForm($form)
             ->assertSchemaComponentVisible('personal-data-warning')
             ->assertFormFieldExists('delivery_config.personal_data_acknowledged', fn (Toggle $field): bool => filled($field->getHelperTextId()))
             ->assertSee(__('section-engine-audience::offers.personal_data_warning'))
-            ->call('create')
+            ->call('save')
             ->assertHasFormErrors(['delivery_config.personal_data_acknowledged']);
 
         $form['delivery_config']['personal_data_acknowledged'] = true;
-        Livewire::test(CreateOffer::class)->fillForm($form)->call('create')->assertHasNoFormErrors();
+        Livewire::test(EditOffer::class, ['record' => $offer->id])->fillForm($form)->call('save')->assertHasNoFormErrors();
 
         $this->assertDatabaseHas('section_engine_audience_offers', ['key' => 'external-offer']);
         $this->assertDatabaseHas('section_engine_audience_offer_mapping_audits', ['actor_identifier' => '1']);
@@ -167,7 +171,12 @@ class PersonalDataGateTest extends AdminTestCase
         config(['audience.allow_personal_data_in_urls' => true]);
         Gate::define('audience.map-personal-data', fn (): bool => true);
 
-        Livewire::test(CreateOffer::class)
+        $offer = Offer::factory()->withoutList()->create([
+            'delivery_type' => DeliveryType::ExternalRedirect,
+            'delivery_config' => ['url' => 'https://vendor.example/resource', 'mode' => 'anonymous'],
+        ]);
+
+        Livewire::test(EditOffer::class, ['record' => $offer->id])
             ->fillForm([
                 'delivery_type' => DeliveryType::ExternalRedirect->value,
                 'delivery_config' => [

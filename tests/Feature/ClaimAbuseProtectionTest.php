@@ -4,6 +4,7 @@ namespace Tok3\SectionEngineAudience\Tests\Feature;
 
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
+use Tok3\SectionEngineAudience\Enums\OfferStatus;
 use Tok3\SectionEngineAudience\Mail\ConfirmClaimMail;
 use Tok3\SectionEngineAudience\Models\Offer;
 use Tok3\SectionEngineAudience\Support\OfferFormContext;
@@ -34,7 +35,7 @@ class ClaimAbuseProtectionTest extends TestCase
         $this->travel(4)->seconds();
         $this->postJson('/audience/claim/protected', array_replace($payload, ['website' => 'bot']))->assertUnprocessable();
         $this->postJson('/audience/claim/protected', array_replace($payload, ['context' => 'tampered']))->assertUnprocessable();
-        $offer->update(['active' => false]);
+        $offer->update(['status' => OfferStatus::Draft]);
         $this->postJson('/audience/claim/protected', $payload)->assertNotFound();
         Mail::assertNothingQueued();
     }

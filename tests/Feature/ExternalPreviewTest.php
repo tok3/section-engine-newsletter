@@ -7,7 +7,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Livewire\Livewire;
 use Tok3\SectionEngineAudience\Enums\DeliveryType;
-use Tok3\SectionEngineAudience\Filament\Resources\Offers\Pages\CreateOffer;
 use Tok3\SectionEngineAudience\Filament\Resources\Offers\Pages\EditOffer;
 use Tok3\SectionEngineAudience\Mail\OfferPreviewMail;
 use Tok3\SectionEngineAudience\Models\Claim;
@@ -69,21 +68,6 @@ class ExternalPreviewTest extends AdminTestCase
 
         $this->assertStringContainsString('email=synthetic%40example.test', $preview);
         $this->assertStringNotContainsString('real.person', $preview);
-    }
-
-    public function test_create_preview_uses_current_unsaved_form_state(): void
-    {
-        Livewire::test(CreateOffer::class)
-            ->fillForm([
-                'key' => 'unsaved-offer',
-                'delivery_type' => DeliveryType::ExternalRedirect->value,
-                'delivery_config' => [
-                    'external_url' => 'https://vendor.example/new-target',
-                    'mode' => 'parameterized',
-                    'mappings' => [['parameter' => 'offer', 'source' => 'offer_key']],
-                ],
-            ])
-            ->assertSchemaComponentExists('external_preview', checkComponentUsing: fn (Placeholder $component): bool => $component->getContent() === 'https://vendor.example/new-target?offer=unsaved-offer');
     }
 
     public function test_edit_preview_reacts_to_unsaved_target_and_mapping_changes(): void
