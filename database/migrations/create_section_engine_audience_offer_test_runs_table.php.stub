@@ -13,10 +13,10 @@ return new class extends Migration
             $table->foreignId('offer_id')->constrained('section_engine_audience_offers')->cascadeOnDelete();
             $table->string('recipient', 254);
             $table->string('locale', 32);
-            $table->string('confirmation_token_hash', 64)->unique();
-            $table->string('access_token_hash', 64)->nullable()->unique();
-            $table->timestamp('confirmation_expires_at')->index();
-            $table->timestamp('access_expires_at')->nullable()->index();
+            $table->string('confirmation_token_hash', 64)->unique('sea_audience_test_confirmation_unique');
+            $table->string('access_token_hash', 64)->nullable()->unique('sea_audience_test_access_unique');
+            $table->timestamp('confirmation_expires_at')->index('sea_audience_test_confirmation_expiry');
+            $table->timestamp('access_expires_at')->nullable()->index('sea_audience_test_access_expiry');
             $table->timestamp('confirmed_at')->nullable();
             $table->timestamps();
         });
