@@ -2,6 +2,7 @@
 
 namespace Tok3\SectionEngineAudience\Tests\Feature;
 
+use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Textarea;
 use Filament\Schemas\Components\Grid;
@@ -14,6 +15,8 @@ use Tok3\SectionEngineAudience\Filament\Resources\Lists\Pages\CreateNewsletterLi
 use Tok3\SectionEngineAudience\Filament\Resources\Lists\Pages\EditNewsletterList;
 use Tok3\SectionEngineAudience\Filament\Resources\Lists\Pages\ListNewsletterLists;
 use Tok3\SectionEngineAudience\Filament\Resources\NewsletterListResource;
+use Tok3\SectionEngineAudience\Filament\Resources\OfferResource;
+use Tok3\SectionEngineAudience\Filament\Resources\Offers\Pages\CreateOffer;
 use Tok3\SectionEngineAudience\Models\NewsletterList;
 use Tok3\SectionEngineAudience\Models\Subscription;
 use Tok3\SectionEngineAudience\Tests\AdminTestCase;
@@ -47,7 +50,21 @@ class ListsAdminTest extends AdminTestCase
         foreach (['pending', 'confirmed', 'unsubscribed'] as $status) {
             Subscription::factory()->create(['list_id' => $list->id, 'status' => $status]);
         }
-        Livewire::test(ListNewsletterLists::class)->assertSuccessful()->assertCanSeeTableRecords([$list])->assertTableColumnStateSet('confirmed_count', 1, $list)->assertTableColumnStateSet('pending_count', 1, $list)->assertTableColumnStateSet('unsubscribed_count', 1, $list)->assertTableColumnStateSet('snippet', '{{ newsletter:'.$list->key.' }}', $list);
+        $component = Livewire::test(ListNewsletterLists::class)
+            ->assertSuccessful()
+            ->assertCanSeeTableRecords([$list])
+            ->assertTableColumnStateSet('subscription_counts', '1 · 1 · 1', $list)
+            ->assertTableActionExists('copy_snippet', fn (Action $action): bool => $action->getView() === Action::ICON_BUTTON_VIEW
+                && $action->getTooltip() === __('section-engine-audience::admin.copy_snippet'), $list)
+            ->assertTableActionDoesNotExist(['edit', 'delete', 'export', 'export_complete', 'reconcile', 'new_offer'])
+            ->assertTableBulkActionExists('delete');
+
+        $this->assertSame(
+            NewsletterListResource::getUrl('edit', ['record' => $list]),
+            $component->instance()->getTable()->getRecordUrl($list),
+        );
+        $this->assertCount(1, $component->instance()->getTable()->getRecordActions());
+        $this->assertLessThanOrEqual(4, count($component->instance()->getTable()->getColumns()));
     }
 
     public function test_create_validates_key_and_default_locale_consent_and_unique_key(): void
@@ -193,14 +210,33 @@ class ListsAdminTest extends AdminTestCase
             ->assertSee(__('section-engine-audience::admin.no_embeds'));
     }
 
+    public function test_list_detail_exposes_the_four_context_actions_and_new_offer_preselects_the_list(): void
+    {
+        $list = NewsletterList::factory()->create();
+
+        Livewire::test(EditNewsletterList::class, ['record' => $list->id])
+            ->assertActionExists('export')
+            ->assertActionExists('export_complete')
+            ->assertActionExists('reconcile')
+            ->assertActionExists('new_offer', fn (Action $action): bool => $action->getUrl() === OfferResource::getUrl('create', ['list' => $list->id]));
+
+        request()->query->set('list', (string) $list->id);
+        Livewire::test(CreateOffer::class)
+            ->assertFormSet(['audience_list' => (string) $list->id]);
+    }
+
     public function test_edit_and_soft_delete_list(): void
     {
         $list = NewsletterList::factory()->create();
         Livewire::test(EditNewsletterList::class, ['record' => $list->id])
             ->fillForm(['name' => 'Updated'])->call('save')->assertHasNoFormErrors();
         $this->assertSame('Updated', $list->fresh()->name);
-        Livewire::test(ListNewsletterLists::class)->callTableAction('delete', $list);
+        Livewire::test(EditNewsletterList::class, ['record' => $list->id])->callAction('delete');
         $this->assertSoftDeleted($list);
+
+        $bulkList = NewsletterList::factory()->create();
+        Livewire::test(ListNewsletterLists::class)->callTableBulkAction('delete', [$bulkList]);
+        $this->assertSoftDeleted($bulkList);
     }
 
     public function test_embedded_usage_is_obtained_from_documented_finder(): void

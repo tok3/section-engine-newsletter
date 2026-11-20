@@ -2,6 +2,7 @@
 
 return [
     'offer' => 'Oferta', 'offers' => 'Ofertas', 'deliveries' => 'Entregas', 'overview' => 'Resumen',
+    'copy_link' => 'Copiar enlace', 'link_copied' => 'Enlace copiado',
     'basics' => 'Fundamentos', 'consent' => 'Lista y consentimiento', 'delivery' => '¿Qué se entrega?', 'data_transfer' => 'Transferencia de datos', 'post_confirmation' => 'Después de confirmar', 'publishing' => 'Publicar',
     'consent_mode' => 'Modo de consentimiento', 'consent_mode_help' => 'Define si el recurso requiere consentimiento de lista, lo ofrece por separado o se entrega sin lista.',
     'consent_modes' => ['list_required' => 'Boletín a cambio', 'list_optional' => 'Ofrecer boletín opcional', 'no_list' => 'Solo entregar, sin lista'],

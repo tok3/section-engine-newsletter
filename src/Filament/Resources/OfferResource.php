@@ -3,8 +3,8 @@
 namespace Tok3\SectionEngineAudience\Filament\Resources;
 
 use Filament\Actions\Action;
-use Filament\Actions\DeleteAction;
-use Filament\Actions\EditAction;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteBulkAction;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Repeater;
@@ -29,6 +29,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\HtmlString;
+use Illuminate\Support\Js;
 use Illuminate\Validation\ValidationException;
 use Tok3\SectionEngine\Support\LiveTagUsageFinder;
 use Tok3\SectionEngineAudience\Actions\Offers\DuplicateOffer;
@@ -311,6 +312,11 @@ class OfferResource extends AuthorizedResource
 
     private static function defaultAudienceList(): string
     {
+        $requestedListId = request()->integer('list');
+        if ($requestedListId > 0 && NewsletterList::query()->whereKey($requestedListId)->where('active', true)->exists()) {
+            return (string) $requestedListId;
+        }
+
         $lastUsedListId = Offer::query()
             ->whereNotNull('list_id')
             ->latest('id')
@@ -535,9 +541,20 @@ class OfferResource extends AuthorizedResource
             ->emptyState(fn () => view('section-engine-audience::filament.offers.empty-state', [
                 'createUrl' => self::getUrl('create'),
             ]))
+            ->recordUrl(fn (Offer $record): string => self::getUrl('edit', ['record' => $record]))
             ->recordActions([
-                EditAction::make('open')->label(__('section-engine-audience::offers.open')),
-                DeleteAction::make()->modalDescription(__('section-engine-audience::offers.delete_warning')),
+                Action::make('copy_link')
+                    ->label(__('section-engine-audience::offers.copy_link'))
+                    ->icon('heroicon-o-link')
+                    ->iconButton()
+                    ->tooltip(__('section-engine-audience::offers.copy_link'))
+                    ->visible(fn (Offer $record): bool => $record->status === OfferStatus::Published)
+                    ->alpineClickHandler(fn (Offer $record): string => 'event.stopPropagation(); window.navigator.clipboard.writeText('.Js::from(self::automaticPageUrl($record)).'); $tooltip('.Js::from(__('section-engine-audience::offers.link_copied')).', { timeout: 1500 });'),
+            ])
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make()->modalDescription(__('section-engine-audience::offers.delete_warning')),
+                ]),
             ]);
     }
 

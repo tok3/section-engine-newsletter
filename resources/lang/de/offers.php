@@ -10,6 +10,8 @@ return [
     'preview_subject' => 'Betreff:',
     'preview_tabs' => ['offer_page' => 'Angebotsseite', 'confirmation_mail' => 'Bestätigungsmail', 'delivery_mail' => 'Auslieferungsmail', 'thank_you' => 'Dankeseite'],
     'share_link' => 'Link zum Teilen',
+    'copy_link' => 'Link kopieren',
+    'link_copied' => 'Link kopiert',
     'draft_link_help' => 'Im Entwurf ist der Link noch nicht erreichbar. Erst testen, dann veröffentlichen.',
     'published_help' => 'Der Link ist öffentlich erreichbar.',
     'test' => 'Testen',

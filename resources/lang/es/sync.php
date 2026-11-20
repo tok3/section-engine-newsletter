@@ -1,8 +1,8 @@
 <?php
 
 return [
-    'list_export' => 'Exportar contactos confirmados en CSV',
-    'complete_list_export' => 'Exportar CSV completo de auditoría',
+    'list_export' => 'Exportar contactos confirmados',
+    'complete_list_export' => 'Archivo completo de auditoría',
     'complete_export_heading' => '¿Exportar todos los estados de suscripción?',
     'complete_export_warning' => 'Este archivo también contiene contactos pendientes y dados de baja. Es solo para auditoría y nunca debe importarse en un sistema de envíos.',
     'complete_export_confirm' => 'Exportar archivo de auditoría',

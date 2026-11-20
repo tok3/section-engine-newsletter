@@ -9,7 +9,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tok3\SectionEngineAudience\Enums\SubscriptionStatus;
 use Tok3\SectionEngineAudience\Enums\UnsubscribeSyncMode;
-use Tok3\SectionEngineAudience\Filament\Resources\Lists\Pages\ListNewsletterLists;
+use Tok3\SectionEngineAudience\Filament\Resources\Lists\Pages\EditNewsletterList;
 use Tok3\SectionEngineAudience\Models\Contact;
 use Tok3\SectionEngineAudience\Models\NewsletterList;
 use Tok3\SectionEngineAudience\Models\Subscription;
@@ -87,12 +87,12 @@ class ListExportTest extends AdminTestCase
         $this->assertTrue(mb_check_encoding($csv, 'UTF-8'));
     }
 
-    public function test_list_table_export_action_links_to_a_direct_streaming_http_response(): void
+    public function test_list_detail_export_action_links_to_a_direct_streaming_http_response(): void
     {
         $list = NewsletterList::factory()->create(['key' => 'product-news']);
 
-        Livewire::test(ListNewsletterLists::class)
-            ->assertTableActionExists('export', fn (Action $action): bool => $action->getUrl() === route('section-engine-audience.list-export', $list), $list);
+        Livewire::test(EditNewsletterList::class, ['record' => $list->id])
+            ->assertActionExists('export', fn (Action $action): bool => $action->getUrl() === route('section-engine-audience.list-export', $list));
 
         $this->get(route('section-engine-audience.list-export', $list))
             ->assertOk()
@@ -103,10 +103,10 @@ class ListExportTest extends AdminTestCase
     {
         $list = NewsletterList::factory()->create(['key' => 'product-news']);
 
-        Livewire::test(ListNewsletterLists::class)
-            ->assertTableActionExists('export_complete', fn (Action $action): bool => $action->isConfirmationRequired()
-                && (string) $action->getModalDescription() === __('section-engine-audience::sync.complete_export_warning'), $list)
-            ->callTableAction('export_complete', $list)
+        Livewire::test(EditNewsletterList::class, ['record' => $list->id])
+            ->assertActionExists('export_complete', fn (Action $action): bool => $action->isConfirmationRequired()
+                && (string) $action->getModalDescription() === __('section-engine-audience::sync.complete_export_warning'))
+            ->callAction('export_complete')
             ->assertRedirect(route('section-engine-audience.list-export', ['list' => $list, 'scope' => 'complete']));
     }
 

@@ -3,8 +3,8 @@
 namespace Tok3\SectionEngineAudience\Filament\Resources;
 
 use Filament\Actions\Action;
-use Filament\Actions\DeleteAction;
-use Filament\Actions\EditAction;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteBulkAction;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -20,11 +20,10 @@ use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\HtmlString;
+use Illuminate\Support\Js;
 use Illuminate\Support\Str;
 use Tok3\SectionEngine\Support\LiveTagUsageFinder;
-use Tok3\SectionEngineAudience\Enums\ListExportScope;
 use Tok3\SectionEngineAudience\Models\NewsletterList;
 use Tok3\SectionEngineAudience\Support\ListTextDefaults;
 
@@ -171,28 +170,25 @@ class NewsletterListResource extends AuthorizedResource
     public static function table(Table $table): Table
     {
         return $table->columns([
-            TextColumn::make('name')->label(__('section-engine-audience::admin.name'))->searchable(),
-            TextColumn::make('key')->label(__('section-engine-audience::admin.key'))->searchable(),
-            TextColumn::make('confirmed_count')->label(__('section-engine-audience::newsletter.status.confirmed')),
-            TextColumn::make('pending_count')->label(__('section-engine-audience::newsletter.status.pending')),
-            TextColumn::make('unsubscribed_count')->label(__('section-engine-audience::newsletter.status.unsubscribed')),
-            TextColumn::make('snippet')->label(__('section-engine-audience::admin.copy_snippet'))->state(fn (NewsletterList $record): string => '{{ newsletter:'.$record->key.' }}')->copyable(),
-        ])->recordActions([
-            Action::make('export')->label(__('section-engine-audience::sync.list_export'))->url(fn (NewsletterList $record): string => route('section-engine-audience.list-export', $record)),
-            Action::make('export_complete')
-                ->label(__('section-engine-audience::sync.complete_list_export'))
-                ->requiresConfirmation()
-                ->modalHeading(__('section-engine-audience::sync.complete_export_heading'))
-                ->modalDescription(__('section-engine-audience::sync.complete_export_warning'))
-                ->modalSubmitActionLabel(__('section-engine-audience::sync.complete_export_confirm'))
-                ->action(fn (NewsletterList $record): RedirectResponse => redirect()->to(route('section-engine-audience.list-export', [
-                    'list' => $record,
-                    'scope' => ListExportScope::Complete->value,
-                ]))),
-            Action::make('reconcile')->label(__('section-engine-audience::sync.title'))->url(fn (NewsletterList $record): string => self::getUrl('reconcile', ['record' => $record])),
-            Action::make('new_offer')->label(__('section-engine-audience::offers.offer'))->url(fn (NewsletterList $record): string => OfferResource::getUrl('create', ['list' => $record->id])),
-            EditAction::make(),
-            DeleteAction::make(),
+            TextColumn::make('name')->label(__('section-engine-audience::admin.name'))->searchable(['name', 'key'])->description(fn (NewsletterList $record): string => $record->key),
+            TextColumn::make('subscription_counts')
+                ->label(__('section-engine-audience::tables.subscription_counts'))
+                ->state(fn (NewsletterList $record): string => implode(' · ', [
+                    (int) $record->getAttribute('confirmed_count'),
+                    (int) $record->getAttribute('pending_count'),
+                    (int) $record->getAttribute('unsubscribed_count'),
+                ])),
+        ])->recordUrl(fn (NewsletterList $record): string => self::getUrl('edit', ['record' => $record]))->recordActions([
+            Action::make('copy_snippet')
+                ->label(__('section-engine-audience::admin.copy_snippet'))
+                ->icon('heroicon-o-clipboard-document')
+                ->iconButton()
+                ->tooltip(__('section-engine-audience::admin.copy_snippet'))
+                ->alpineClickHandler(fn (NewsletterList $record): string => 'event.stopPropagation(); window.navigator.clipboard.writeText('.Js::from('{{ newsletter:'.$record->key.' }}').'); $tooltip('.Js::from(__('section-engine-audience::tables.copied')).', { timeout: 1500 });'),
+        ])->toolbarActions([
+            BulkActionGroup::make([
+                DeleteBulkAction::make(),
+            ]),
         ]);
     }
 

@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tok3\SectionEngineAudience\Enums\SubscriptionStatus;
 use Tok3\SectionEngineAudience\Enums\UnsubscribeSyncMode;
-use Tok3\SectionEngineAudience\Filament\Resources\Lists\Pages\ListNewsletterLists;
+use Tok3\SectionEngineAudience\Filament\Resources\Lists\Pages\EditNewsletterList;
 use Tok3\SectionEngineAudience\Filament\Resources\Lists\Pages\ReconcileUnsubscribes;
 use Tok3\SectionEngineAudience\Models\Contact;
 use Tok3\SectionEngineAudience\Models\NewsletterList;
@@ -136,8 +136,8 @@ class UnsubscribeSyncPreviewTest extends AdminTestCase
         $list = NewsletterList::factory()->create();
         $target = $this->subscription($list, 'target@example.org', SubscriptionStatus::Confirmed, '2026-10-01 10:00:00');
 
-        Livewire::test(ListNewsletterLists::class)
-            ->assertTableActionExists('reconcile', fn (Action $action): bool => str_contains((string) $action->getUrl(), '/reconcile'), $list);
+        Livewire::test(EditNewsletterList::class, ['record' => $list->id])
+            ->assertActionExists('reconcile', fn (Action $action): bool => str_contains((string) $action->getUrl(), '/reconcile'));
 
         $page = Livewire::test(ReconcileUnsubscribes::class, ['record' => $list->id])
             ->assertSuccessful()

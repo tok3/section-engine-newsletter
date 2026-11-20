@@ -1,8 +1,8 @@
 <?php
 
 return [
-    'list_export' => 'Bestätigte Kontakte als CSV exportieren',
-    'complete_list_export' => 'Vollständige Prüfdatei exportieren',
+    'list_export' => 'Bestätigte Kontakte exportieren',
+    'complete_list_export' => 'Vollständige Prüfdatei',
     'complete_export_heading' => 'Alle Abonnementstatus exportieren?',
     'complete_export_warning' => 'Diese Datei enthält auch ausstehende und abgemeldete Kontakte. Sie dient ausschließlich der Prüfung und darf niemals in ein Versandsystem importiert werden.',
     'complete_export_confirm' => 'Prüfdatei exportieren',

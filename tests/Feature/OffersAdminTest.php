@@ -2,6 +2,7 @@
 
 namespace Tok3\SectionEngineAudience\Tests\Feature;
 
+use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\ToggleButtons;
 use Filament\Schemas\Components\Section;
@@ -166,7 +167,20 @@ class OffersAdminTest extends AdminTestCase
             ->assertTableColumnStateSet('status', OfferStatus::Draft, $draft)
             ->assertTableColumnStateSet('requests', '—', $draft)
             ->assertTableColumnStateSet('requests', '2 · 1 bestätigt', $published)
-            ->assertTableActionExists('open');
+            ->assertTableActionExists('copy_link', fn (Action $action): bool => $action->getView() === Action::ICON_BUTTON_VIEW
+                && $action->getTooltip() === __('section-engine-audience::offers.copy_link'), $published)
+            ->assertTableActionHidden('copy_link', $draft)
+            ->assertTableActionDoesNotExist(['open', 'edit', 'delete'])
+            ->assertTableBulkActionExists('delete');
+
+        $component = Livewire::test(ListOffers::class);
+        $this->assertSame(OfferResource::getUrl('edit', ['record' => $published]), $component->instance()->getTable()->getRecordUrl($published));
+        $this->assertCount(1, $component->instance()->getTable()->getRecordActions());
+        $this->assertLessThanOrEqual(4, count($component->instance()->getTable()->getColumns()));
+
+        $bulkOffer = Offer::factory()->draft()->create();
+        Livewire::test(ListOffers::class)->callTableBulkAction('delete', [$bulkOffer]);
+        $this->assertSoftDeleted($bulkOffer);
     }
 
     public function test_saved_email_mappings_show_a_persistent_backend_warning_when_runtime_mapping_is_disabled(): void

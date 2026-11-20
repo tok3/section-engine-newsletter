@@ -3,11 +3,13 @@
 namespace Tok3\SectionEngineAudience\Tests\Feature;
 
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
 use Symfony\Component\HttpKernel\Exception\HttpException;
+use Tok3\SectionEngineAudience\Filament\Resources\ContactResource;
 use Tok3\SectionEngineAudience\Filament\Resources\Contacts\Pages\ListContacts;
 use Tok3\SectionEngineAudience\Filament\Resources\Contacts\Pages\ViewContact;
 use Tok3\SectionEngineAudience\Filament\Widgets\SignupWidget;
@@ -51,13 +53,31 @@ class ContactsAdminTest extends AdminTestCase
     {
         $event = SubscriptionEvent::factory()->create();
         $subscription = $event->subscription;
-        Livewire::test(ListContacts::class)->callTableAction('unsubscribe', $subscription->contact, ['subscription_id' => $subscription->id]);
+        $component = Livewire::test(ListContacts::class)
+            ->assertTableActionExists('unsubscribe')
+            ->assertTableActionExists('proof')
+            ->assertTableActionDoesNotExist(['view', 'delete'])
+            ->assertTableBulkActionExists('erase');
+
+        $this->assertSame(
+            ContactResource::getUrl('view', ['record' => $subscription->contact]),
+            $component->instance()->getTable()->getRecordUrl($subscription->contact),
+        );
+        $this->assertCount(1, $component->instance()->getTable()->getRecordActions());
+        $this->assertInstanceOf(ActionGroup::class, $component->instance()->getTable()->getRecordActions()[0]);
+        $this->assertLessThanOrEqual(4, count($component->instance()->getTable()->getColumns()));
+
+        $component->callTableAction('unsubscribe', $subscription->contact, ['subscription_id' => $subscription->id]);
         $this->assertSame('unsubscribed', $subscription->fresh()->status->value);
         $this->assertDatabaseHas('section_engine_audience_events', ['type' => 'admin_action']);
-        Livewire::test(ListContacts::class)->callTableAction('delete', $subscription->contact);
+        Livewire::test(ViewContact::class, ['record' => $subscription->contact_id])->callAction('erase');
         foreach (['contacts', 'subscriptions', 'events'] as $table) {
             $this->assertDatabaseCount('section_engine_audience_'.$table, 0);
         }
+
+        $bulkSubscription = Subscription::factory()->create();
+        Livewire::test(ListContacts::class)->callTableBulkAction('erase', [$bulkSubscription->contact]);
+        $this->assertDatabaseMissing('section_engine_audience_contacts', ['id' => $bulkSubscription->contact_id]);
     }
 
     public function test_consent_proof_is_complete_and_access_protected(): void
