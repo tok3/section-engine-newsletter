@@ -306,6 +306,15 @@
 - [x] Align the empty-state steps, draft-link presentation, field validation messages, public Audience pages, reusable private downloads, mail branding, and stalled-queue warning with the approved UX.
 - [x] Keep `{{ newsletter:… }}` pure-list signup compatibility unchanged and keep consumer names/content out of package runtime files.
 
+## Backend UX cleanup — IN PROGRESS
+
+- [ ] Generate editable list keys live from the name, show the live `{{ newsletter:… }}` tag, and warn before changing a key that already has usages or subscriptions. Verify equivalent offer-key behaviour.
+- [x] Preselect the last-used active list for new offers, falling back to the newest active list; offer **Keine Liste – nur Datei verschicken** only as an explicit choice or when no active list exists (`f8f1cd5`).
+- [ ] Make list, offer, and contact rows open their record; reduce direct row actions to one contextual copy icon plus an ellipsis group where needed; move delete to detail/bulk actions.
+- [ ] Put confirmed export, full audit export, reconciliation, and new-offer actions on the list detail page.
+- [ ] Verify all three tables at 1280 px without horizontal scrolling and capture the three table screenshots plus the list-detail screenshot.
+- [ ] Run the complete package verification matrix and record the dated commit evidence below.
+
 ## Rollout 8 — Install Audience in Camindu first — IN PROGRESS
 
 ### Task 13: Validate the first real product use
@@ -369,3 +378,7 @@
 4. Leibnizer is expected to have no real contacts at cut-over; if that changed, Tobias owns the one-time CSV transfer and validation.
 5. Core resolves Audience Live Tags inside ordinary Smart Sections. Camindu uses that seam for the newsletter signup directly above the footer; no Core workaround or Core change was needed.
 6. The offer detail previews use the real public form, confirmation-mail, delivery-mail, and thank-you-page templates with current offer text and synthetic preview data.
+
+## Maintenance log
+
+- 2026-11-20 — Backend UX cleanup started. The rollout status was reconciled through Rollout 8; completed Rollouts 4–7 and Editor UX 2.1 remain checked, while the real PDF, test-data cleanup, GitHub repository/tag, Camindu VCS switch, and production `APP_URL`, SMTP, private-disk, and queue-worker tasks remain explicitly open. Offer list preselection is already complete in `f8f1cd5`; the remaining cleanup commits will be recorded when the assignment is verified.

@@ -10,5 +10,7 @@
 - Jede Produktionsänderung erhält zuerst einen fehlschlagenden Test. Vor jedem Commit laufen die relevanten Tests, vor Abschluss die vollständige Prüfmatrix.
 - Ein Commit pro Plan-Task, Conventional Commits. Kein Push, kein Tag ohne ausdrückliche Anweisung.
 - Ausschließlich im Haupt-Repository `/Users/tobias/Sites/section-engine-newsletter` arbeiten. Für dieses Projekt keine Git-Worktrees anlegen oder verwenden; der Repository-Ordnername `section-engine-newsletter` bleibt bewusst bestehen.
+- Nach jedem abgeschlossenen Auftrag den Plan `docs/superpowers/plans/2026-11-18-section-engine-audience.md` aktualisieren: erledigte Punkte abhaken, neue Punkte ergänzen und eine kurze Notiz mit Datum und den zugehörigen Commits festhalten.
+- Audience-Tabellen zeigen nur die wichtigsten Funktionen: höchstens eine direkte Icon-Aktion mit Tooltip, alles Weitere im `…`-Menü, auf der Detailseite oder als Bulk-Aktion. Aktionen heißen mit kurzen Verben oder werden als Icons mit Tooltip dargestellt; Erklärungen gehören in Hilfetexte, nicht in Tabellen. Bei 1280 px Breite darf keine Audience-Tabelle horizontal scrollen.
 - Widerspricht der Plan dem Code oder einer Core-Schnittstelle: stoppen und melden, nicht improvisieren.
 - Interne Planungsdokumente unter `docs/superpowers/**` werden nie in öffentliche Dokumentation übernommen.

@@ -424,6 +424,19 @@ Empty offer fields resolve to the current standard text, including in all previe
 The standard-text screen includes a live offer-page preview. Mail branding is
 optional and neutral when no logo or brand values are configured.
 
+### Backend table UX
+
+- Audience tables expose only their most important functions directly. A row has
+  at most one direct icon action with a tooltip; every secondary action belongs in
+  an ellipsis action group, on the detail page, or in bulk actions.
+- Actions use short verbs such as **Exportieren** and **Kopieren**, or an icon with
+  a tooltip. Sentences and explanatory copy are not table links; explanations
+  belong in form help text or on detail pages.
+- Clicking a row opens its record. Delete is available on the detail page and as a
+  bulk action, never as a prominent row link.
+- List, offer, and contact tables remain usable without horizontal scrolling at a
+  viewport width of 1280 pixels.
+
 ### Public result and delivery pages
 
 All Audience pages — offer form, mailbox prompt, confirmation, already confirmed,
