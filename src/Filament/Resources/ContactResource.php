@@ -58,8 +58,8 @@ class ContactResource extends AuthorizedResource
     {
         return $table->columns([
             TextColumn::make('email')->label(__('section-engine-audience::newsletter.email'))->searchable()->sortable(),
-            TextColumn::make('subscriptions.list.name')->label(__('section-engine-audience::admin.lists')),
-            TextColumn::make('subscriptions.status')->label(__('section-engine-audience::admin.status'))->badge()->formatStateUsing(fn (SubscriptionStatus $state): string => $state->label())->color(fn (SubscriptionStatus $state): string => $state->color()),
+            TextColumn::make('subscriptions.list.name')->label(__('section-engine-audience::admin.lists'))->listWithLineBreaks()->limitList(2)->expandableLimitedList(),
+            TextColumn::make('subscriptions.status')->label(__('section-engine-audience::admin.status'))->badge()->formatStateUsing(fn (SubscriptionStatus $state): string => $state->label())->color(fn (SubscriptionStatus $state): string => $state->color())->listWithLineBreaks()->limitList(2)->expandableLimitedList(),
         ])->modifyQueryUsing(fn (Builder $query) => $query->with(['subscriptions.list']))->filters([
             Filter::make('subscription')->label(__('section-engine-audience::admin.subscription'))->schema([
                 Select::make('list_id')->label(__('section-engine-audience::admin.list'))->options(fn () => NewsletterList::withTrashed()->pluck('name', 'id')),

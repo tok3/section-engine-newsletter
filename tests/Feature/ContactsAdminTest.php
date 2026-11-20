@@ -4,6 +4,7 @@ namespace Tok3\SectionEngineAudience\Tests\Feature;
 
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
+use Filament\Tables\Columns\TextColumn;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -54,6 +55,12 @@ class ContactsAdminTest extends AdminTestCase
         $event = SubscriptionEvent::factory()->create();
         $subscription = $event->subscription;
         $component = Livewire::test(ListContacts::class)
+            ->assertTableColumnExists('subscriptions.list.name', fn (TextColumn $column): bool => $column->isListWithLineBreaks()
+                && $column->getListLimit() === 2
+                && $column->isLimitedListExpandable())
+            ->assertTableColumnExists('subscriptions.status', fn (TextColumn $column): bool => $column->isListWithLineBreaks()
+                && $column->getListLimit() === 2
+                && $column->isLimitedListExpandable())
             ->assertTableActionExists('unsubscribe')
             ->assertTableActionExists('proof')
             ->assertTableActionDoesNotExist(['view', 'delete'])
