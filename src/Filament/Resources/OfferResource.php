@@ -112,10 +112,6 @@ class OfferResource extends AuthorizedResource
             ->description(__('section-engine-audience::offers.for_experts'))
             ->key('offer-advanced-section', isInheritable: false)
             ->schema([
-                Placeholder::make('personal_data_mapping_disabled_warning')
-                    ->hiddenLabel()
-                    ->content(fn (): HtmlString => new HtmlString('<strong>'.e(__('section-engine-audience::offers.personal_data_mapping_disabled_warning')).'</strong>'))
-                    ->visible(fn (?Offer $record): bool => $record !== null && self::hasDisabledPersonalDataMapping($record)),
                 TextInput::make('title')->label(__('section-engine-audience::admin.name'))->required()->maxLength(255)->live(onBlur: true),
                 TextInput::make('key')->label(__('section-engine-audience::admin.key'))->required()->maxLength(255)->regex('/\A[a-z0-9_-]+\z/')->unique(ignoreRecord: true)->live(debounce: 300),
                 Placeholder::make('key_change_warning')
@@ -230,6 +226,10 @@ class OfferResource extends AuthorizedResource
                 : __('section-engine-audience::offers.status.draft'))
             ->key('status-section', isInheritable: false)
             ->schema([
+                Placeholder::make('personal_data_mapping_disabled_warning')
+                    ->hiddenLabel()
+                    ->content(fn (): HtmlString => new HtmlString('<strong>'.e(__('section-engine-audience::offers.personal_data_mapping_disabled_warning')).'</strong>'))
+                    ->visible(fn (?Offer $record): bool => $record !== null && self::hasDisabledPersonalDataMapping($record)),
                 SchemaActions::make([
                     Action::make('publish')->label(__('section-engine-audience::offers.publish'))->color('primary')
                         ->visible(fn (?Offer $record): bool => $record?->status === OfferStatus::Draft)
@@ -520,7 +520,7 @@ class OfferResource extends AuthorizedResource
                     ->label(__('section-engine-audience::admin.name'))
                     ->searchable()
                     ->description(fn (Offer $record): ?string => self::hasDisabledPersonalDataMapping($record)
-                        ? __('section-engine-audience::offers.personal_data_mapping_disabled_warning')
+                        ? __('section-engine-audience::offers.delivery_blocked')
                         : null)
                     ->color(fn (Offer $record): ?string => self::hasDisabledPersonalDataMapping($record) ? 'danger' : null),
                 TextColumn::make('list.name')->label(__('section-engine-audience::admin.list')),

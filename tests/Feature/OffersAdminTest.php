@@ -196,9 +196,11 @@ class OffersAdminTest extends AdminTestCase
             ],
         ]);
         $warning = __('section-engine-audience::offers.personal_data_mapping_disabled_warning');
+        $blocked = __('section-engine-audience::offers.delivery_blocked');
 
         $list = Livewire::test(ListOffers::class);
-        $this->assertSame(2, substr_count($list->html(), $warning));
+        $this->assertSame(2, substr_count($list->html(), $blocked));
+        $this->assertStringNotContainsString($warning, $list->html());
 
         foreach ($offers as $offer) {
             Livewire::test(EditOffer::class, ['record' => $offer->id])

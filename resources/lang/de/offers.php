@@ -107,6 +107,7 @@ return [
     'mapping_sources' => ['fixed' => 'Fester Text', 'contact_reference' => 'Öffentliche Kontaktreferenz', 'offer_key' => 'Angebotsschlüssel', 'list_key' => 'Listenschlüssel', 'source_tag' => 'Quellen-Tag', 'claim_reference' => 'Anfragereferenz', 'email' => 'E-Mail-Adresse'],
     'external_preview' => 'Vorschau mit synthetischen Daten',
     'personal_data_warning' => 'E-Mail-Adressen in Ziel-URLs sind personenbezogene Daten und können in Browser-, Proxy- oder Zielsystem-Logs erscheinen. Nur nach bewusster Prüfung aktivieren.',
+    'delivery_blocked' => 'Auslieferung gesperrt',
     'personal_data_mapping_disabled_warning' => 'Dieses Angebot übergibt eine E-Mail-Adresse in der Ziel-URL, aber personenbezogene Daten in URLs sind derzeit deaktiviert. Das Angebot wird nicht ausgeliefert, bis das Mapping entfernt oder die Konfiguration wieder aktiviert wird.',
     'personal_data_acknowledgement' => 'Ich bestätige die personenbezogene Datenübergabe in der URL.',
     'invalid_form' => 'Dieses Formular ist nicht mehr gültig. Bitte lade die Seite neu.',
