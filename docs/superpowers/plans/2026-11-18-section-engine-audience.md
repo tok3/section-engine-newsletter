@@ -306,14 +306,16 @@
 - [x] Align the empty-state steps, draft-link presentation, field validation messages, public Audience pages, reusable private downloads, mail branding, and stalled-queue warning with the approved UX.
 - [x] Keep `{{ newsletter:… }}` pure-list signup compatibility unchanged and keep consumer names/content out of package runtime files.
 
-## Backend UX cleanup — IN PROGRESS
+## Backend UX cleanup — COMPLETE
 
-- [ ] Generate editable list keys live from the name, show the live `{{ newsletter:… }}` tag, and warn before changing a key that already has usages or subscriptions. Verify equivalent offer-key behaviour.
+**Evidence:** list/offer key guidance `7b0772a`; offer list preselection `f8f1cd5`; compact tables and list-detail actions `b148b8d`; contact-column overflow fix `1ecd6d4`; concise blocked-delivery status `e0f40a2`; governing documentation `2732ba6`.
+
+- [x] Generate editable list keys live from the name, show the live `{{ newsletter:… }}` tag, and warn before changing a key that already has usages or subscriptions. Verify equivalent offer-key behaviour.
 - [x] Preselect the last-used active list for new offers, falling back to the newest active list; offer **Keine Liste – nur Datei verschicken** only as an explicit choice or when no active list exists (`f8f1cd5`).
-- [ ] Make list, offer, and contact rows open their record; reduce direct row actions to one contextual copy icon plus an ellipsis group where needed; move delete to detail/bulk actions.
-- [ ] Put confirmed export, full audit export, reconciliation, and new-offer actions on the list detail page.
-- [ ] Verify all three tables at 1280 px without horizontal scrolling and capture the three table screenshots plus the list-detail screenshot.
-- [ ] Run the complete package verification matrix and record the dated commit evidence below.
+- [x] Make list, offer, and contact rows open their record; reduce direct row actions to one contextual copy icon plus an ellipsis group where needed; move delete to detail/bulk actions.
+- [x] Put confirmed export, full audit export, reconciliation, and new-offer actions on the list detail page.
+- [x] Verify all three tables at 1280 px without horizontal scrolling and capture the three table screenshots plus the list-detail screenshot.
+- [x] Run the complete package verification matrix: strict Composer validation, 334 PHP tests / 2622 assertions, 10 JavaScript tests, Pint, and PHPStan all pass.
 
 ## Rollout 8 — Install Audience in Camindu first — IN PROGRESS
 
@@ -381,4 +383,4 @@
 
 ## Maintenance log
 
-- 2026-11-20 — Backend UX cleanup started. The rollout status was reconciled through Rollout 8; completed Rollouts 4–7 and Editor UX 2.1 remain checked, while the real PDF, test-data cleanup, GitHub repository/tag, Camindu VCS switch, and production `APP_URL`, SMTP, private-disk, and queue-worker tasks remain explicitly open. Offer list preselection is already complete in `f8f1cd5`; the remaining cleanup commits will be recorded when the assignment is verified.
+- 2026-11-20 — Backend UX cleanup completed in `2732ba6`, `7b0772a`, `f8f1cd5`, `b148b8d`, `1ecd6d4`, and `e0f40a2`. List/offer keys now guide editors safely, all Audience tables use compact record-opening layouts, list operations live on the detail page, and the 1280 px screenshot check plus the full package matrix pass. Rollouts 4–7 and Editor UX 2.1 remain complete; Rollout 8 remains open for the real PDF, final product-path acceptance, test-data cleanup, and documented Camindu acceptance. The live-gang checklist still requires the authorized GitHub repository/tag `1.0.0`, Camindu's VCS switch, and production `APP_URL`, SMTP, private disk, and queue worker.
