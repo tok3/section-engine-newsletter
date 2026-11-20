@@ -14,12 +14,15 @@ use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\HtmlString;
+use Illuminate\Support\Str;
 use Tok3\SectionEngine\Support\LiveTagUsageFinder;
 use Tok3\SectionEngineAudience\Enums\ListExportScope;
 use Tok3\SectionEngineAudience\Models\NewsletterList;
@@ -78,8 +81,34 @@ class NewsletterListResource extends AuthorizedResource
                         Section::make(__('section-engine-audience::admin.list_section'))
                             ->key('list-section', isInheritable: false)
                             ->schema([
-                                TextInput::make('key')->label(__('section-engine-audience::admin.key'))->helperText(__('section-engine-audience::admin.key_help'))->required()->maxLength(255)->regex('/\A[a-z0-9_-]+\z/')->unique(ignoreRecord: true),
-                                TextInput::make('name')->label(__('section-engine-audience::admin.name'))->helperText(__('section-engine-audience::admin.name_help'))->required()->maxLength(255),
+                                TextInput::make('name')
+                                    ->label(__('section-engine-audience::admin.name'))
+                                    ->helperText(__('section-engine-audience::admin.name_help'))
+                                    ->required()->maxLength(255)->live(debounce: 300)
+                                    ->afterStateUpdated(function (Get $get, Set $set, ?string $old, ?string $state, string $operation): void {
+                                        if ($operation !== 'create') {
+                                            return;
+                                        }
+
+                                        $key = $get('key');
+                                        if (blank($key) || $key === Str::slug((string) $old)) {
+                                            $set('key', Str::slug((string) $state));
+                                        }
+                                    }),
+                                Grid::make(['default' => 1, 'md' => 2])
+                                    ->key('list-key-layout', isInheritable: false)
+                                    ->schema([
+                                        TextInput::make('key')->label(__('section-engine-audience::admin.key'))->helperText(__('section-engine-audience::admin.key_help'))->required()->maxLength(255)->regex('/\A[a-z0-9_-]+\z/')->unique(ignoreRecord: true)->live(debounce: 300),
+                                        Placeholder::make('embed_code')->label(__('section-engine-audience::admin.embed_code'))->content(fn (Get $get): string => '{{ newsletter:'.((string) $get('key')).' }}'),
+                                    ]),
+                                Placeholder::make('key_change_warning')
+                                    ->key('list-key-change-warning')
+                                    ->hiddenLabel()
+                                    ->content(fn (): HtmlString => new HtmlString('<strong>'.e(__('section-engine-audience::admin.key_change_warning')).'</strong>'))
+                                    ->visible(fn (Get $get, ?NewsletterList $record): bool => $record !== null
+                                        && filled($get('key'))
+                                        && $get('key') !== $record->getRawOriginal('key')
+                                        && self::listKeyHasDependencies($record)),
                                 Toggle::make('active')->label(__('section-engine-audience::admin.active'))->helperText(__('section-engine-audience::admin.active_help'))->default(true),
                                 Textarea::make('description')->label(__('section-engine-audience::admin.description'))->helperText(__('section-engine-audience::admin.description_help')),
                             ]),
@@ -131,6 +160,12 @@ class NewsletterListResource extends AuthorizedResource
         $html = app(LiveTagUsageFinder::class)->usagesFor('newsletter', $list->key)->map(fn ($usage): string => '<p>'.($usage['url'] ? '<a href="'.e($usage['url']).'">'.e($usage['label']).'</a>' : e($usage['label'])).' ('.e($usage['status']).')</p>')->implode('');
 
         return new HtmlString($html !== '' ? $html : '<p>'.e(__('section-engine-audience::admin.no_embeds')).'</p>');
+    }
+
+    private static function listKeyHasDependencies(NewsletterList $list): bool
+    {
+        return $list->subscriptions()->exists()
+            || app(LiveTagUsageFinder::class)->usagesFor('newsletter', (string) $list->getRawOriginal('key'))->isNotEmpty();
     }
 
     public static function table(Table $table): Table

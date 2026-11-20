@@ -59,6 +59,48 @@ class ListsAdminTest extends AdminTestCase
         $this->assertDatabaseHas('section_engine_audience_lists', ['key' => 'valid_key']);
     }
 
+    public function test_name_generates_an_editable_key_and_updates_the_embed_code_live(): void
+    {
+        Livewire::test(CreateNewsletterList::class)
+            ->fillForm(['name' => 'KI im Unternehmen'])
+            ->assertFormSet(['key' => 'ki-im-unternehmen'])
+            ->assertSee('{{ newsletter:ki-im-unternehmen }}')
+            ->fillForm(['key' => 'ki-news'])
+            ->fillForm(['name' => 'KI Newsletter'])
+            ->assertFormSet(['key' => 'ki-news'])
+            ->assertSee('{{ newsletter:ki-news }}');
+    }
+
+    public function test_key_change_warns_when_the_list_has_subscriptions_or_saved_usages(): void
+    {
+        $withSubscription = NewsletterList::factory()->create(['key' => 'subscribed-list']);
+        Subscription::factory()->create(['list_id' => $withSubscription->id]);
+
+        Livewire::test(EditNewsletterList::class, ['record' => $withSubscription->id])
+            ->fillForm(['key' => 'renamed-list'])
+            ->assertSchemaComponentVisible('list-key-change-warning')
+            ->assertSee(__('section-engine-audience::admin.key_change_warning'));
+
+        $embedded = NewsletterList::factory()->create(['key' => 'embedded-list']);
+        DB::table('section_engine_pages')->insert([
+            'id' => 2,
+            'external_id' => 'embedded-list-page',
+            'title' => 'Embedded list page',
+            'slug' => 'embedded-list',
+            'lang' => 'de',
+            'blocks' => json_encode([['type' => 'html', 'data' => ['editorContent' => '{{ newsletter:embedded-list }}']]]),
+        ]);
+
+        Livewire::test(EditNewsletterList::class, ['record' => $embedded->id])
+            ->fillForm(['key' => 'new-embedded-list'])
+            ->assertSchemaComponentVisible('list-key-change-warning');
+
+        $unused = NewsletterList::factory()->create(['key' => 'unused-list']);
+        Livewire::test(EditNewsletterList::class, ['record' => $unused->id])
+            ->fillForm(['key' => 'renamed-unused-list'])
+            ->assertSchemaComponentHidden('list-key-change-warning');
+    }
+
     public function test_single_site_locale_uses_plain_fields_without_language_suffixes(): void
     {
         config([

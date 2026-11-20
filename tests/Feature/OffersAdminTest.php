@@ -120,6 +120,23 @@ class OffersAdminTest extends AdminTestCase
         $this->assertSame(7, $offer->access_lifetime_days);
     }
 
+    public function test_offer_key_change_updates_the_tag_and_warns_for_a_published_offer(): void
+    {
+        $published = Offer::factory()->create(['key' => 'published-offer']);
+
+        Livewire::test(EditOffer::class, ['record' => $published->id])
+            ->fillForm(['key' => 'renamed-offer'])
+            ->assertSee('{{ leadmagnet:renamed-offer }}')
+            ->assertSchemaComponentVisible('offer-key-change-warning')
+            ->assertSee(__('section-engine-audience::offers.key_change_warning'));
+
+        $unusedDraft = Offer::factory()->draft()->create(['key' => 'unused-draft']);
+
+        Livewire::test(EditOffer::class, ['record' => $unusedDraft->id])
+            ->fillForm(['key' => 'renamed-draft'])
+            ->assertSchemaComponentHidden('offer-key-change-warning');
+    }
+
     public function test_offer_list_has_approved_empty_state_and_status_request_columns(): void
     {
         app()->setLocale('de');

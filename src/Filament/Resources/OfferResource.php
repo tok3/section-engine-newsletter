@@ -116,7 +116,15 @@ class OfferResource extends AuthorizedResource
                     ->content(fn (): HtmlString => new HtmlString('<strong>'.e(__('section-engine-audience::offers.personal_data_mapping_disabled_warning')).'</strong>'))
                     ->visible(fn (?Offer $record): bool => $record !== null && self::hasDisabledPersonalDataMapping($record)),
                 TextInput::make('title')->label(__('section-engine-audience::admin.name'))->required()->maxLength(255)->live(onBlur: true),
-                TextInput::make('key')->label(__('section-engine-audience::admin.key'))->required()->maxLength(255)->regex('/\A[a-z0-9_-]+\z/')->unique(ignoreRecord: true)->live(onBlur: true),
+                TextInput::make('key')->label(__('section-engine-audience::admin.key'))->required()->maxLength(255)->regex('/\A[a-z0-9_-]+\z/')->unique(ignoreRecord: true)->live(debounce: 300),
+                Placeholder::make('key_change_warning')
+                    ->key('offer-key-change-warning')
+                    ->hiddenLabel()
+                    ->content(fn (): HtmlString => new HtmlString('<strong>'.e(__('section-engine-audience::offers.key_change_warning')).'</strong>'))
+                    ->visible(fn (Get $get, ?Offer $record): bool => $record !== null
+                        && filled($get('key'))
+                        && $get('key') !== $record->getRawOriginal('key')
+                        && self::offerKeyHasDependencies($record)),
                 Select::make('consent_mode')->label(__('section-engine-audience::offers.consent_mode'))->options(self::consentModeOptions())
                     ->helperText(__('section-engine-audience::offers.consent_mode_help'))->required()->live()
                     ->afterStateUpdated(fn (Set $set, ?string $state): mixed => $state === ConsentMode::NoList->value ? $set('list_id', null) : null),
@@ -168,7 +176,7 @@ class OfferResource extends AuthorizedResource
                 TagsInput::make('allowed_source_values')->label(__('section-engine-audience::offers.allowed_sources')),
                 TextInput::make('default_source_tag')->label(__('section-engine-audience::offers.default_source'))->maxLength(64),
                 Toggle::make('exclude_from_search_engines')->label(__('section-engine-audience::offers.exclude_search'))->helperText(__('section-engine-audience::offers.exclude_search_help'))->default(false),
-                Placeholder::make('snippet')->label(__('section-engine-audience::offers.leadmagnet_tag'))->content(fn (?Offer $record): string => $record ? '{{ leadmagnet:'.$record->key.' }}' : '—'),
+                Placeholder::make('snippet')->label(__('section-engine-audience::offers.leadmagnet_tag'))->content(fn (Get $get): string => filled($get('key')) ? '{{ leadmagnet:'.$get('key').' }}' : '—'),
                 Placeholder::make('usage')->hiddenLabel()->content(fn (?Offer $record): HtmlString|string => $record ? self::usageHtml($record) : ''),
             ])->collapsed();
 
@@ -485,6 +493,13 @@ class OfferResource extends AuthorizedResource
             ->implode('');
 
         return new HtmlString($html !== '' ? $html : '<p>'.e(__('section-engine-audience::offers.no_embeds')).'</p>');
+    }
+
+    private static function offerKeyHasDependencies(Offer $offer): bool
+    {
+        return $offer->status === OfferStatus::Published
+            || $offer->claims()->exists()
+            || app(LiveTagUsageFinder::class)->usagesFor('leadmagnet', (string) $offer->getRawOriginal('key'))->isNotEmpty();
     }
 
     public static function table(Table $table): Table

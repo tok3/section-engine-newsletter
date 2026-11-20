@@ -82,6 +82,7 @@ return [
     'exclude_search_help' => 'Standardmäßig ist die Angebotsseite indexierbar. Aktivieren setzt noindex,nofollow.',
     'page_link' => 'Angebotslink',
     'leadmagnet_tag' => 'Lead-Magnet-Tag',
+    'key_change_warning' => 'Achtung: Dieses Angebot wird bereits verwendet oder ist veröffentlicht. Eine Schlüsseländerung macht bestehende Links und Einbettungen ungültig.',
     'no_embeds' => 'Dieses Angebot ist auf keiner gespeicherten Seite eingebunden.',
     'new_episode' => 'Neue Folge aus diesem Angebot',
     'send_test_mail' => 'Testmail senden',
