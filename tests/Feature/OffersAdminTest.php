@@ -41,6 +41,46 @@ class OffersAdminTest extends AdminTestCase
             ->assertSee(__('section-engine-audience::offers.save_as_draft'));
     }
 
+    public function test_new_offer_defaults_to_the_list_used_by_the_latest_offer(): void
+    {
+        $lastUsed = NewsletterList::factory()->create(['name' => 'Zuletzt verwendet']);
+        NewsletterList::factory()->create(['name' => 'Neuere Liste']);
+        Offer::factory()->create(['list_id' => $lastUsed->id]);
+
+        Livewire::test(CreateOffer::class)
+            ->assertFormSet(['audience_list' => (string) $lastUsed->id]);
+    }
+
+    public function test_new_offer_defaults_to_the_newest_active_list_without_a_previous_offer_list(): void
+    {
+        NewsletterList::factory()->create(['name' => 'Ältere Liste']);
+        $newestActive = NewsletterList::factory()->create(['name' => 'Neueste aktive Liste']);
+        NewsletterList::factory()->create(['name' => 'Inaktive Liste', 'active' => false]);
+
+        Livewire::test(CreateOffer::class)
+            ->assertFormSet(['audience_list' => (string) $newestActive->id]);
+    }
+
+    public function test_new_offer_falls_back_to_the_newest_active_list_when_the_last_used_list_is_inactive(): void
+    {
+        $previouslyUsed = NewsletterList::factory()->create(['name' => 'Früher verwendet']);
+        $newestActive = NewsletterList::factory()->create(['name' => 'Neueste aktive Liste']);
+        $inactive = NewsletterList::factory()->create(['name' => 'Zuletzt verwendet', 'active' => false]);
+        Offer::factory()->create(['list_id' => $previouslyUsed->id]);
+        Offer::factory()->create(['list_id' => $inactive->id]);
+
+        Livewire::test(CreateOffer::class)
+            ->assertFormSet(['audience_list' => (string) $newestActive->id]);
+    }
+
+    public function test_new_offer_defaults_to_no_list_only_when_no_active_list_exists(): void
+    {
+        NewsletterList::factory()->create(['active' => false]);
+
+        Livewire::test(CreateOffer::class)
+            ->assertFormSet(['audience_list' => 'none']);
+    }
+
     public function test_plugin_registers_offer_delivery_resources_and_overview_for_core_authorized_users(): void
     {
         $panel = Filament::getCurrentPanel();

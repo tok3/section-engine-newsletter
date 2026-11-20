@@ -294,11 +294,33 @@ class OfferResource extends AuthorizedResource
                         ->helperText(__('section-engine-audience::offers.create.list_help'))
                         ->options(fn (): array => ['none' => __('section-engine-audience::offers.create.no_list')]
                             + NewsletterList::query()->where('active', true)->orderBy('name')->pluck('name', 'id')->mapWithKeys(fn (string $name, int $id): array => [(string) $id => $name])->all())
-                        ->default('none')
+                        ->default(fn (): string => self::defaultAudienceList())
                         ->required()
                         ->searchable(),
                 ]),
         ];
+    }
+
+    private static function defaultAudienceList(): string
+    {
+        $lastUsedListId = Offer::query()
+            ->whereNotNull('list_id')
+            ->latest('id')
+            ->value('list_id');
+
+        $listId = $lastUsedListId === null
+            ? null
+            : NewsletterList::query()
+                ->whereKey($lastUsedListId)
+                ->where('active', true)
+                ->value('id');
+
+        $listId ??= NewsletterList::query()
+            ->where('active', true)
+            ->latest('id')
+            ->value('id');
+
+        return $listId === null ? 'none' : (string) $listId;
     }
 
     private static function previewTab(string $name, string $label): Tab
