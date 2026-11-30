@@ -16,11 +16,6 @@
 - Interne Planungsdokumente unter `docs/superpowers/**` werden nie in öffentliche Dokumentation übernommen.
 
 ## Arbeitsregeln für Agenten (verbindlich)
-
-1. Maßgeblich ist GitHub (main/develop), kein lokaler Ordner. Alte Checkouts (z. B. *-ALT-NICHT-BENUTZEN, ~/Documents/ChatGPT/…) nie verwenden.
-2. Vorab-Check vor jedem Auftrag: git fetch; Ordner, Branch, Commit, ahead/behind gegenüber origin und uncommittete Dateien melden. Liegt der Stand hinter origin oder gibt es fremde Änderungen: anhalten und fragen, nichts bauen.
-3. Keine Worktrees. Kein stash/reset/clean/checkout über fremde Änderungen.
-4. Auf Server nie direkt kopieren (kein rsync/scp von Projektdateien). Deploy nur per Git auf einen gepushten Commit.
-5. Deploy nur, wenn git status auf dem Server vorher leer ist (außer .env, storage); nachher erneut prüfen. Sonst abbrechen und melden.
-6. Abschluss jedes Auftrags mit „Wo ist es jetzt?“: committet / gepusht / in main / ausgerollt – jeweils mit Commit. Was nicht online ist, ausdrücklich als „noch nicht online“ nennen.
-7. Release, Merge, Push und Deploy nur nach ausdrücklichem OK; vor Deploy fragen, ob gerade live geschrieben wird.
+1. Nur in diesem Ordner arbeiten, nie in alten Checkouts (z. B. *-ALT-NICHT-BENUTZEN, ~/Documents/ChatGPT/…). Vorher `git fetch`: Liegt der Stand hinter GitHub, anhalten und fragen. Alles andere (fremde oder unversionierte Dateien) nur kurz melden, nicht anfassen und weiterarbeiten. Keine Worktrees.
+2. Push, Merge, Release und Deploy nur nach ausdrücklichem OK. Deploy nur per Git auf einen gepushten Commit, nie Dateien direkt auf den Server kopieren (kein rsync/scp).
+3. Abschluss jedes Auftrags mit „Wo ist es jetzt?“: lokal / gepusht / in main / online – jeweils mit Commit.
