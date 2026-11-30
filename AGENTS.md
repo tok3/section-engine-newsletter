@@ -16,6 +16,6 @@
 - Interne Planungsdokumente unter `docs/superpowers/**` werden nie in öffentliche Dokumentation übernommen.
 
 ## Arbeitsregeln für Agenten (verbindlich)
-1. Nur in diesem Ordner arbeiten, nie in alten Checkouts (z. B. *-ALT-NICHT-BENUTZEN, ~/Documents/ChatGPT/…). Vorher `git fetch`: Liegt der Stand hinter GitHub, anhalten und fragen. Alles andere (fremde oder unversionierte Dateien) nur kurz melden, nicht anfassen und weiterarbeiten. Keine Worktrees.
-2. Push, Merge, Release und Deploy nur nach ausdrücklichem OK. Deploy nur per Git auf einen gepushten Commit, nie Dateien direkt auf den Server kopieren (kein rsync/scp).
-3. Abschluss jedes Auftrags mit „Wo ist es jetzt?“: lokal / gepusht / in main / online – jeweils mit Commit.
+1. Selbstständig durcharbeiten, ohne Zwischenfragen: vorher `git pull`, dann umsetzen, testen, committen und pushen. Probleme selbst lösen oder im Abschlussbericht nennen – nicht anhalten und auf Antwort warten. Fremde oder unversionierte Dateien einfach liegen lassen. Keine Worktrees, keine alten Checkouts (*-ALT*, ~/Documents/ChatGPT/…).
+2. Nur vor Deploy und Release fragen. Deploy nur per Git auf einen gepushten Commit, nie Dateien direkt auf den Server kopieren (kein rsync/scp).
+3. Am Ende kurz: was ist fertig, Commit, online ja/nein.
