@@ -11,6 +11,18 @@ use Tok3\SectionEngineAudience\Tests\TestCase;
 
 class ExternalEmbedHttpTest extends TestCase
 {
+    public function test_package_serves_the_unbuilt_web_component_with_long_lived_public_caching(): void
+    {
+        $response = $this->get('/audience/embed.js')
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/javascript; charset=UTF-8')
+            ->assertHeader('X-Content-Type-Options', 'nosniff');
+
+        $this->assertStringContainsString('public', (string) $response->headers->get('Cache-Control'));
+        $this->assertStringContainsString('customElements.define', $response->getContent());
+        $this->assertStringContainsString('audience-newsletter', $response->getContent());
+    }
+
     public function test_hosted_fallback_is_branded_accessible_private_and_submittable_without_javascript(): void
     {
         $list = NewsletterList::factory()->create([

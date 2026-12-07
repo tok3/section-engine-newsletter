@@ -132,6 +132,7 @@ class PackageIdentityTest extends TestCase
             $this->assertStringContainsString('/config/audience.php', $archiveContents);
             $this->assertStringContainsString('/routes/web.php', $archiveContents);
             $this->assertStringContainsString('/resources/views/form/default.blade.php', $archiveContents);
+            $this->assertStringContainsString('/resources/js/external-embed.js', $archiveContents);
         } finally {
             foreach (glob($archiveDirectory.'/*') ?: [] as $file) {
                 unlink($file);

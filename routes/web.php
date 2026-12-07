@@ -9,6 +9,7 @@ use Tok3\SectionEngineAudience\Http\Controllers\ClaimConfirmationController;
 use Tok3\SectionEngineAudience\Http\Controllers\ClaimRequestController;
 use Tok3\SectionEngineAudience\Http\Controllers\ConfirmController;
 use Tok3\SectionEngineAudience\Http\Controllers\ExternalEmbedController;
+use Tok3\SectionEngineAudience\Http\Controllers\ExternalEmbedScriptController;
 use Tok3\SectionEngineAudience\Http\Controllers\ListExportController;
 use Tok3\SectionEngineAudience\Http\Controllers\OfferPageController;
 use Tok3\SectionEngineAudience\Http\Controllers\OfferTestRunAccessController;
@@ -28,6 +29,7 @@ Route::middleware('web')
     });
 
 Route::middleware('web')->prefix(trim(config('audience.route_prefix', 'audience'), '/'))->name('section-engine-audience.')->group(function (): void {
+    Route::get('embed.js', ExternalEmbedScriptController::class)->name('external.script');
     Route::get('embed/{embed}/form', [ExternalEmbedController::class, 'form'])
         ->middleware(ExternalEmbedCors::class)
         ->name('external.form');
