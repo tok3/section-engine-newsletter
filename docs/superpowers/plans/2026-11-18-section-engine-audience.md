@@ -317,6 +317,21 @@
 - [x] Verify all three tables at 1280 px without horizontal scrolling and capture the three table screenshots plus the list-detail screenshot.
 - [x] Run the complete package verification matrix: strict Composer validation, 334 PHP tests / 2622 assertions, 10 JavaScript tests, Pint, and PHPStan all pass.
 
+## Generic external list embeds — COMPLETE
+
+**Evidence:** design `f051177`; domain and branding `e1071f8`; hosted/CORS/Double-Opt-in flow `636047c`; package-served Shadow-DOM component `c692aa3`; Filament administration and copyable setup `404ca50`; static-analysis correction `b405915`; public documentation `69ad01c`.
+
+- [x] Add installation-neutral external embeddings that bind one public key and exact HTTPS origins to one Audience list; no consumer or central service is hard-coded.
+- [x] Serve an accessible no-build `<audience-newsletter>` Web Component with open Shadow DOM and a working Light-DOM/No-JavaScript fallback.
+- [x] Reuse the existing rate limits, honeypot, encrypted consent context, proof events, queue mail and Double Opt-in; retain only source origin/path and never visitor query/fragment.
+- [x] Restrict CORS and submissions to exact configured origins without credentials; bind every context to embed and list; return only to an origin that remains allowed.
+- [x] Add per-list sender name, public logo and accent color to external form, confirmation mail, confirmation page and result pages with installation-branding fallback.
+- [x] Add the Filament resource with origin/return validation, list preselection, disable behavior, compact table and directly copyable integration code.
+- [x] Document CSP, public branding storage, `APP_URL`, mail/queue, privacy/proof ownership and the generic per-installation operating model.
+- [x] Run the complete matrix on 2026-12-07: strict Composer validation, 352 PHP tests / 2822 assertions, 15 JavaScript tests, Pint, PHPStan and Composer archive inspection all pass.
+
+**Open for consumers:** install a pushed package commit, run the migration, create each installation's own embed records, configure public `APP_URL`, branding storage, SMTP/queue and CSP, then smoke-test the real external origin before launch. This is deployment work, not package implementation.
+
 ## Rollout 8 — Install Audience in Camindu first — IN PROGRESS
 
 ### Task 13: Validate the first real product use
@@ -383,6 +398,7 @@
 
 ## Maintenance log
 
+- 2026-12-07 — Generic external list embeds completed in `f051177`, `e1071f8`, `636047c`, `c692aa3`, `404ca50`, `b405915`, and `69ad01c`: each Audience installation can now expose its own lists on exact allow-listed external websites through a package-served Shadow-DOM component, central Double Opt-in and per-list branding. Final package matrix: 352 PHP tests / 2822 assertions, 15 JavaScript tests, strict Composer validation, Pint, PHPStan, and Composer archive inspection. Consumer installation, migration, CSP/`APP_URL`/SMTP/queue setup and real-origin smoke tests remain offline deployment tasks.
 - 2026-11-29 — Added the mandatory GitHub-first agent workflow in `99a41d7`: every assignment now starts with a fetched ahead/behind and worktree-state report; foreign changes or a branch behind `origin` stop work; worktrees, destructive handling of foreign changes, direct server copies, and unapproved push/merge/release/deploy are prohibited; every handoff must state the exact commit and whether it is pushed, merged, deployed, or still offline.
 - 2026-11-23 — Sent one synchronous control mail through Camindu's configured SMTP transport to the authorized `eq3w.de` catch-all. The mailer completed without exception, logs contain no SMTP/transport failure, and the queue remained unchanged at five pending jobs with zero failed jobs. This confirms the configured SMTP path independently of the still-missing Camindu worker; no stale Audience job was processed.
 - 2026-11-23 — Missing Camindu test mail diagnosed without changing application state: SMTP remains configured and the connection values still match the previously working Leibnizer reference, configuration is not cached, no failed jobs or SMTP errors exist, and all five queued Audience mails have zero attempts. Root cause is operational: no Camindu queue worker was running; the observed workers use `/Users/tobias/Sites/veralinear/app`. No queued mail was processed during diagnosis.
