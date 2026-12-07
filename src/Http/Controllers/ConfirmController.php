@@ -12,6 +12,7 @@ use Tok3\SectionEngineAudience\Enums\SubscriptionStatus;
 use Tok3\SectionEngineAudience\Events\SubscriptionConfirmed;
 use Tok3\SectionEngineAudience\Models\Subscription;
 use Tok3\SectionEngineAudience\Support\FormContext;
+use Tok3\SectionEngineAudience\Support\ListBranding;
 use Tok3\SectionEngineAudience\Support\ListTextDefaults;
 use Tok3\SectionEngineAudience\Support\SafeSourceUrl;
 
@@ -25,6 +26,7 @@ class ConfirmController
                 __('section-engine-audience::newsletter.invalid_title', [], $subscription->source_locale),
                 __('section-engine-audience::newsletter.invalid_confirmation', [], $subscription->source_locale),
                 $subscription->source_locale,
+                $subscription,
                 404,
             );
         }
@@ -55,6 +57,7 @@ class ConfirmController
             'text' => __('section-engine-audience::newsletter.confirm_text', [], $subscription->source_locale),
             'expiredMessage' => __('section-engine-audience::newsletter.expired', [], $subscription->source_locale),
             'confirmLabel' => __('section-engine-audience::newsletter.confirm_button', [], $subscription->source_locale),
+            'branding' => app(ListBranding::class)->forList($subscription->list, $subscription->source_locale),
         ])->render();
 
         return $this->secure($themePage->make(
@@ -77,6 +80,7 @@ class ConfirmController
                     __('section-engine-audience::newsletter.invalid_title', [], $subscription->source_locale),
                     __('section-engine-audience::newsletter.invalid_confirmation', [], $subscription->source_locale),
                     $subscription->source_locale,
+                    $subscription,
                     404,
                 );
             }
@@ -86,6 +90,7 @@ class ConfirmController
                     __('section-engine-audience::newsletter.expired_title', [], $subscription->source_locale),
                     __('section-engine-audience::newsletter.expired', [], $subscription->source_locale),
                     $subscription->source_locale,
+                    $subscription,
                     410,
                 );
             }
@@ -103,7 +108,7 @@ class ConfirmController
                 return $this->alreadyConfirmedPage($themePage, $subscription);
             }
 
-            if ($sourceUrl = $safeSourceUrl->get($subscription->source_url)) {
+            if ($sourceUrl = $this->returnUrl($subscription, $safeSourceUrl, preferSource: true)) {
                 $target = preg_replace('/#.*$/', '', $sourceUrl).'#newsletter-'.rawurlencode($subscription->list->key);
 
                 return redirect()->to($target)->with('section-engine-audience.confirmed', $subscription->list->key);
@@ -114,6 +119,9 @@ class ConfirmController
                 __('section-engine-audience::newsletter.confirmed_title', [], $subscription->source_locale),
                 __('section-engine-audience::newsletter.confirmed_text', [], $subscription->source_locale),
                 $subscription->source_locale,
+                $subscription,
+                returnUrl: $this->returnUrl($subscription, $safeSourceUrl),
+                returnLabel: __('section-engine-audience::newsletter.return_to_site', [], $subscription->source_locale),
             );
         });
     }
@@ -125,7 +133,8 @@ class ConfirmController
             __('section-engine-audience::newsletter.already_confirmed_title', [], $subscription->source_locale),
             __('section-engine-audience::newsletter.already_confirmed_text', [], $subscription->source_locale),
             $subscription->source_locale,
-            returnUrl: url('/'),
+            $subscription,
+            returnUrl: $this->returnUrl($subscription, app(SafeSourceUrl::class)) ?? url('/'),
             returnLabel: __('section-engine-audience::newsletter.return_to_site', [], $subscription->source_locale),
         );
     }
@@ -140,16 +149,39 @@ class ConfirmController
         string $title,
         string $message,
         string $locale,
+        Subscription $subscription,
         int $status = 200,
         ?string $returnUrl = null,
         ?string $returnLabel = null,
     ): Response {
         return $this->secure($themePage->make(
             $title,
-            view('section-engine-audience::pages.result', compact('title', 'message', 'returnUrl', 'returnLabel'))->render(),
+            view('section-engine-audience::pages.result', [
+                'title' => $title,
+                'message' => $message,
+                'returnUrl' => $returnUrl,
+                'returnLabel' => $returnLabel,
+                'list' => $subscription->list,
+                'branding' => app(ListBranding::class)->forList($subscription->list, $locale),
+            ])->render(),
             $locale,
             ['status' => $status, 'robots' => 'noindex, nofollow'],
         ));
+    }
+
+    private function returnUrl(Subscription $subscription, SafeSourceUrl $safeSourceUrl, bool $preferSource = false): ?string
+    {
+        $embed = $subscription->externalEmbed;
+        $allowedOrigins = $embed?->allowed_origins ?? [];
+        $source = $safeSourceUrl->get($subscription->source_url, $allowedOrigins);
+        if ($preferSource && $source !== null) {
+            return $source;
+        }
+        if ($embed && $embed->allowsPageUrl($embed->return_url)) {
+            return $embed->return_url;
+        }
+
+        return $preferSource ? $source : null;
     }
 
     private function secure(Response $response): Response

@@ -25,6 +25,22 @@
 :where(.sea-newsletter__form) {
     gap: var(--sea-gap);
 }
+:where(.sea-newsletter__brand) {
+    border-bottom: 3px solid var(--sea-brand-accent, currentColor);
+    margin-bottom: var(--sea-gap);
+    padding-bottom: var(--sea-gap);
+    width: fit-content;
+}
+:where(.sea-newsletter__brand-logo) {
+    display: block;
+    height: auto;
+    max-height: 80px;
+    max-width: min(100%, 280px);
+}
+:where(.sea-newsletter__brand-name) {
+    font: inherit;
+    font-size: 1.25rem;
+}
 :where(.sea-newsletter__label) {
     font: inherit;
     font-weight: 600;

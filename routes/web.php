@@ -8,6 +8,7 @@ use Tok3\SectionEngineAudience\Http\Controllers\AccessController;
 use Tok3\SectionEngineAudience\Http\Controllers\ClaimConfirmationController;
 use Tok3\SectionEngineAudience\Http\Controllers\ClaimRequestController;
 use Tok3\SectionEngineAudience\Http\Controllers\ConfirmController;
+use Tok3\SectionEngineAudience\Http\Controllers\ExternalEmbedController;
 use Tok3\SectionEngineAudience\Http\Controllers\ListExportController;
 use Tok3\SectionEngineAudience\Http\Controllers\OfferPageController;
 use Tok3\SectionEngineAudience\Http\Controllers\OfferTestRunAccessController;
@@ -15,6 +16,8 @@ use Tok3\SectionEngineAudience\Http\Controllers\OfferTestRunConfirmationControll
 use Tok3\SectionEngineAudience\Http\Controllers\ProofController;
 use Tok3\SectionEngineAudience\Http\Controllers\SubscribeController;
 use Tok3\SectionEngineAudience\Http\Controllers\UnsubscribeController;
+use Tok3\SectionEngineAudience\Http\Middleware\ExternalEmbedCors;
+use Tok3\SectionEngineAudience\Models\ExternalEmbed;
 
 Route::middleware('web')
     ->prefix(trim((string) config('audience.offer_page_prefix', 'angebot'), '/'))
@@ -25,6 +28,20 @@ Route::middleware('web')
     });
 
 Route::middleware('web')->prefix(trim(config('audience.route_prefix', 'audience'), '/'))->name('section-engine-audience.')->group(function (): void {
+    Route::get('embed/{embed}/form', [ExternalEmbedController::class, 'form'])
+        ->middleware(ExternalEmbedCors::class)
+        ->name('external.form');
+    Route::options('embed/{embed}/subscribe', fn (ExternalEmbed $embed) => response()->noContent())
+        ->middleware(ExternalEmbedCors::class)
+        ->name('external.preflight');
+    Route::post('embed/{embed}/subscribe', [ExternalEmbedController::class, 'subscribe'])
+        ->middleware(ExternalEmbedCors::class)
+        ->withoutMiddleware([
+            VerifyCsrfToken::class,
+            ValidateCsrfToken::class,
+            PreventRequestForgery::class,
+        ])->name('external.subscribe');
+    Route::get('embed/{embed}', [ExternalEmbedController::class, 'show'])->name('external.show');
     Route::get('lists/{list}/export', ListExportController::class)->name('list-export');
     Route::get('access/{token}', AccessController::class)->name('access');
     Route::get('access/{token}/download', [AccessController::class, 'download'])->name('access.download');

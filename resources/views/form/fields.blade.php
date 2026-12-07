@@ -2,9 +2,10 @@
 @if($includeStyles)@include('section-engine-audience::form.styles')@endif
 @if(isset($feedback['form_id']))<span id="newsletter-{{ $feedback['form_id'] }}"></span>@endif
 <div class="sea-newsletter sea-newsletter--{{ $variant }}" id="newsletter-{{ $data['list'] }}-{{ $data['instance'] }}" lang="{{ $data['locale'] }}">
+    @isset($branding)@include('section-engine-audience::form.branding', ['branding' => $branding, 'list' => $list])@endisset
     @if($preview)<small class="sea-newsletter__preview">{{ __('section-engine-audience::newsletter.preview', ['list' => $list->name], $data['locale']) }}{{ $data['tag'] ? ', Tag: '.$data['tag'] : '' }}</small>@endif
-    <form class="sea-newsletter__form" id="{{ $id }}" action="{{ url(trim(config('audience.route_prefix'), '/').'/subscribe') }}" method="post" data-sea-newsletter-form data-error-message="{{ __('section-engine-audience::newsletter.network_error', [], $data['locale']) }}">
-        <input type="hidden" name="_token" value="{{ csrf_token() }}" @disabled($preview)>
+    <form class="sea-newsletter__form" id="{{ $id }}" action="{{ $formAction ?? url(trim(config('audience.route_prefix'), '/').'/subscribe') }}" method="post" data-sea-newsletter-form data-error-message="{{ __('section-engine-audience::newsletter.network_error', [], $data['locale']) }}">
+        @if($includeCsrf ?? true)<input type="hidden" name="_token" value="{{ csrf_token() }}" @disabled($preview)>@endif
         <input type="hidden" name="context" value="{{ $encryptedContext }}" @disabled($preview)>
         <div class="sea-newsletter__honeypot" aria-hidden="true">
             <label for="{{ $id }}-website">{{ __('section-engine-audience::newsletter.website', [], $data['locale']) }}</label>
