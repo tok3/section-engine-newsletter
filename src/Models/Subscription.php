@@ -14,6 +14,7 @@ use Tok3\SectionEngineAudience\Enums\SubscriptionStatus;
  * @property int $id
  * @property int $contact_id
  * @property int $list_id
+ * @property int|null $external_embed_id
  * @property SubscriptionStatus $status
  * @property string|null $tag
  * @property int|null $source_page_id
@@ -64,6 +65,12 @@ class Subscription extends Model
     public function list(): BelongsTo
     {
         return $this->belongsTo(NewsletterList::class, 'list_id')->withTrashed();
+    }
+
+    /** @return BelongsTo<ExternalEmbed, $this> */
+    public function externalEmbed(): BelongsTo
+    {
+        return $this->belongsTo(ExternalEmbed::class, 'external_embed_id')->withTrashed();
     }
 
     /** @return HasMany<SubscriptionEvent, $this> */

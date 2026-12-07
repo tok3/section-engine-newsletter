@@ -14,6 +14,10 @@ return [
         'accent_color' => null,
         'footer' => null,
     ],
+    'branding' => [
+        'disk' => 'public',
+        'directory' => 'audience/list-branding',
+    ],
     'confirmation_ttl_hours' => 48,
     'context_ttl_hours' => 168,
     'resend_cooldown_minutes' => 10,

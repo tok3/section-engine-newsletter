@@ -10,7 +10,7 @@ use Illuminate\Mail\Mailable;
 use Illuminate\Mail\SentMessage;
 use Tok3\SectionEngineAudience\Models\Subscription;
 use Tok3\SectionEngineAudience\Support\FormContext;
-use Tok3\SectionEngineAudience\Support\MailBranding;
+use Tok3\SectionEngineAudience\Support\ListBranding;
 
 class ConfirmSubscriptionMail extends Mailable implements ShouldBeEncrypted
 {
@@ -27,7 +27,7 @@ class ConfirmSubscriptionMail extends Mailable implements ShouldBeEncrypted
         $locale = $this->locale ?? $subscription->source_locale;
         $subject = FormContext::localized($subscription->list->confirmation_subject, $locale, __('section-engine-audience::newsletter.mail_subject', [], $locale));
         $intro = FormContext::localized($subscription->list->confirmation_intro, $locale, __('section-engine-audience::newsletter.mail_intro', [], $locale));
-        $branding = app(MailBranding::class)->forLocale($locale);
+        $branding = app(ListBranding::class)->forList($subscription->list, $locale);
         $address = config('audience.from.address') ?: config('mail.from.address');
         $name = config('audience.from.name') ?: config('mail.from.name');
         $confirmationUrl = rtrim((string) config('app.url'), '/').route('section-engine-audience.confirm.show', [

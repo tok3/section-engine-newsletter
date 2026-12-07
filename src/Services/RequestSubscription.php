@@ -12,6 +12,7 @@ use Tok3\SectionEngineAudience\Enums\SubscriptionStatus;
 use Tok3\SectionEngineAudience\Events\SubscriptionRequested;
 use Tok3\SectionEngineAudience\Mail\ConfirmSubscriptionMail;
 use Tok3\SectionEngineAudience\Models\Contact;
+use Tok3\SectionEngineAudience\Models\ExternalEmbed;
 use Tok3\SectionEngineAudience\Models\NewsletterList;
 use Tok3\SectionEngineAudience\Models\Subscription;
 
@@ -22,6 +23,13 @@ class RequestSubscription
     {
         return DB::transaction(function () use ($email, $context, $request): Subscription {
             $list = NewsletterList::query()->where('key', $context['list'])->where('active', true)->firstOrFail();
+            $embed = isset($context['external_embed'])
+                ? ExternalEmbed::query()
+                    ->where('key', $context['external_embed'])
+                    ->where('list_id', $list->id)
+                    ->where('active', true)
+                    ->firstOrFail()
+                : null;
             $contact = Contact::firstOrCreate(['email' => mb_strtolower(trim($email))], ['locale' => $context['locale']]);
             $subscription = Subscription::query()->where('contact_id', $contact->id)->where('list_id', $list->id)->lockForUpdate()->first();
             $isNew = $subscription === null;
@@ -50,6 +58,7 @@ class RequestSubscription
                 ? $confirmationAttributes + ['last_requested_at' => $requestedAt]
                 : $confirmationAttributes + [
                     'tag' => $context['tag'], 'source_page_id' => $context['page_id'],
+                    'external_embed_id' => $embed?->id,
                     'source_url' => $context['url'], 'source_locale' => $context['locale'], 'consent_text_snapshot' => $snapshot,
                     'consent_hash' => hash('sha256', $snapshot), 'requested_at' => $requestedAt, 'last_requested_at' => $requestedAt, 'requested_ip' => $request->ip(), 'requested_user_agent' => $request->userAgent(),
                     'status' => SubscriptionStatus::Pending,
@@ -118,7 +127,12 @@ class RequestSubscription
         $subscription->events()->create([
             'type' => $type, 'tag' => $context['tag'], 'source_page_id' => $context['page_id'], 'source_url' => $context['url'],
             'ip' => $request->ip(), 'user_agent' => $request->userAgent(),
-            'meta' => array_merge($meta, ['consent_text_snapshot' => $context['consent_snapshot'], 'consent_hash' => hash('sha256', $context['consent_snapshot']), 'locale' => $context['locale']]),
+            'meta' => array_merge($meta, array_filter([
+                'consent_text_snapshot' => $context['consent_snapshot'],
+                'consent_hash' => hash('sha256', $context['consent_snapshot']),
+                'locale' => $context['locale'],
+                'external_embed' => $context['external_embed'] ?? null,
+            ], fn (mixed $value): bool => $value !== null)),
         ]);
     }
 }

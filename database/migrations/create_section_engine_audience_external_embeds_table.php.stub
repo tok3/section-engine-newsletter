@@ -1,0 +1,51 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::table('section_engine_audience_lists', function (Blueprint $table): void {
+            $table->string('brand_name')->nullable();
+            $table->string('brand_logo_path')->nullable();
+            $table->string('brand_accent_color', 7)->nullable();
+        });
+
+        Schema::create('section_engine_audience_external_embeds', function (Blueprint $table): void {
+            $table->id();
+            $table->foreignId('list_id')->constrained('section_engine_audience_lists')->cascadeOnDelete();
+            $table->string('key')->unique();
+            $table->string('name');
+            $table->json('allowed_origins');
+            $table->string('locale', 32);
+            $table->text('return_url')->nullable();
+            $table->boolean('active')->default(true)->index();
+            $table->timestamps();
+            $table->softDeletes();
+        });
+
+        Schema::table('section_engine_audience_subscriptions', function (Blueprint $table): void {
+            $table->foreignId('external_embed_id')
+                ->nullable()
+                ->after('list_id')
+                ->constrained('section_engine_audience_external_embeds')
+                ->nullOnDelete();
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::table('section_engine_audience_subscriptions', function (Blueprint $table): void {
+            $table->dropConstrainedForeignId('external_embed_id');
+        });
+
+        Schema::dropIfExists('section_engine_audience_external_embeds');
+
+        Schema::table('section_engine_audience_lists', function (Blueprint $table): void {
+            $table->dropColumn(['brand_name', 'brand_logo_path', 'brand_accent_color']);
+        });
+    }
+};

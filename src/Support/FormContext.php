@@ -5,6 +5,7 @@ namespace Tok3\SectionEngineAudience\Support;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Validator;
 use Tok3\SectionEngine\Support\LiveTokenRenderContext;
+use Tok3\SectionEngineAudience\Models\ExternalEmbed;
 use Tok3\SectionEngineAudience\Models\NewsletterList;
 
 class FormContext
@@ -51,6 +52,19 @@ class FormContext
         ];
     }
 
+    /** @return array<string, mixed> */
+    public function createExternal(NewsletterList $list, ExternalEmbed $embed, string $sourceUrl): array
+    {
+        $data = $this->create(
+            $list,
+            LiveTokenRenderContext::frontend($embed->locale, url: $sourceUrl),
+            $embed->key,
+        );
+        $data['external_embed'] = $embed->key;
+
+        return $data;
+    }
+
     /** @return array<string, mixed>|null */
     public function decrypt(mixed $encrypted): ?array
     {
@@ -70,6 +84,7 @@ class FormContext
             'page_id' => ['present', 'nullable', 'integer'], 'url' => ['required', 'url:http,https'], 'locale' => ['required', 'string', 'max:32'],
             'instance' => ['required', 'integer', 'min:0'],
             'form_id' => ['required', 'regex:/\\A[a-f0-9]{16}\\z/'], 'rendered_at' => ['required', 'integer'], 'consent_snapshot' => ['required', 'string'],
+            'external_embed' => ['sometimes', 'nullable', 'string', 'regex:/\\A[a-z0-9_-]{1,64}\\z/'],
         ]);
 
         return $validator->fails() ? null : $data;

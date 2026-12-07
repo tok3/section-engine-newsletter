@@ -28,7 +28,7 @@ class SectionEngineAudienceServiceProvider extends PackageServiceProvider
 
     public function configurePackage(Package $package): void
     {
-        $package->name('section-engine-audience')->hasConfigFile('audience')->hasViews()->hasTranslations()->hasRoute('web')->hasMigrations('create_section_engine_audience_tables', 'add_success_text_to_section_engine_audience_lists_table', 'add_last_requested_at_to_section_engine_audience_subscriptions_table', 'create_section_engine_audience_offer_mapping_audits_table', 'add_editor_ux_to_section_engine_audience', 'create_section_engine_audience_settings_table', 'create_section_engine_audience_offer_test_runs_table')->hasCommand(PruneCommand::class);
+        $package->name('section-engine-audience')->hasConfigFile('audience')->hasViews()->hasTranslations()->hasRoute('web')->hasMigrations('create_section_engine_audience_tables', 'add_success_text_to_section_engine_audience_lists_table', 'add_last_requested_at_to_section_engine_audience_subscriptions_table', 'create_section_engine_audience_offer_mapping_audits_table', 'add_editor_ux_to_section_engine_audience', 'create_section_engine_audience_settings_table', 'create_section_engine_audience_offer_test_runs_table', 'create_section_engine_audience_external_embeds_table')->hasCommand(PruneCommand::class);
     }
 
     public function packageBooted(): void

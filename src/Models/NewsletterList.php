@@ -17,6 +17,9 @@ use Tok3\SectionEngineAudience\Database\Factories\NewsletterListFactory;
  * @property array<string, string>|null $confirmation_subject
  * @property array<string, string>|null $confirmation_intro
  * @property bool $active
+ * @property string|null $brand_name
+ * @property string|null $brand_logo_path
+ * @property string|null $brand_accent_color
  */
 class NewsletterList extends Model
 {
@@ -55,5 +58,11 @@ class NewsletterList extends Model
     public function offers(): HasMany
     {
         return $this->hasMany(Offer::class, 'list_id');
+    }
+
+    /** @return HasMany<ExternalEmbed, $this> */
+    public function externalEmbeds(): HasMany
+    {
+        return $this->hasMany(ExternalEmbed::class, 'list_id');
     }
 }
