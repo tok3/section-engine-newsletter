@@ -5,6 +5,7 @@ namespace Tok3\SectionEngineAudience\Filament\Resources;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -119,6 +120,28 @@ class NewsletterListResource extends AuthorizedResource
                             ]),
                     ])->key('list-primary-stack', isInheritable: false),
                     Group::make([
+                        Section::make(__('section-engine-audience::admin.branding'))
+                            ->description(__('section-engine-audience::admin.branding_help'))
+                            ->key('list-branding-section', isInheritable: false)
+                            ->schema([
+                                TextInput::make('brand_name')
+                                    ->label(__('section-engine-audience::admin.brand_name'))
+                                    ->maxLength(255),
+                                FileUpload::make('brand_logo_path')
+                                    ->label(__('section-engine-audience::admin.brand_logo'))
+                                    ->helperText(__('section-engine-audience::admin.brand_logo_help'))
+                                    ->image()
+                                    ->disk(fn (): string => (string) config('audience.branding.disk', 'public'))
+                                    ->directory(fn (): string => (string) config('audience.branding.directory', 'audience/list-branding'))
+                                    ->visibility('public')
+                                    ->maxSize(2048),
+                                TextInput::make('brand_accent_color')
+                                    ->label(__('section-engine-audience::admin.brand_accent_color'))
+                                    ->helperText(__('section-engine-audience::admin.brand_accent_color_help'))
+                                    ->placeholder('#123abc')
+                                    ->regex('/\A#[0-9a-fA-F]{6}\z/'),
+                            ])
+                            ->collapsed(),
                         Section::make(__('section-engine-audience::admin.texts_section'))
                             ->key('texts-section', isInheritable: false)
                             ->schema($textComponents),

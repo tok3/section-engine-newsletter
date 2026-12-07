@@ -7,6 +7,7 @@ use Filament\Panel;
 use Tok3\SectionEngineAudience\Filament\Pages\StandardTexts;
 use Tok3\SectionEngineAudience\Filament\Resources\ContactResource;
 use Tok3\SectionEngineAudience\Filament\Resources\DeliveryResource;
+use Tok3\SectionEngineAudience\Filament\Resources\ExternalEmbedResource;
 use Tok3\SectionEngineAudience\Filament\Resources\NewsletterListResource;
 use Tok3\SectionEngineAudience\Filament\Resources\OfferResource;
 use Tok3\SectionEngineAudience\Filament\Widgets\AudienceOverview;
@@ -27,7 +28,7 @@ class SectionEngineAudiencePlugin implements Plugin
     public function register(Panel $panel): void
     {
         $panel
-            ->resources([NewsletterListResource::class, ContactResource::class, OfferResource::class, DeliveryResource::class])
+            ->resources([NewsletterListResource::class, ContactResource::class, OfferResource::class, ExternalEmbedResource::class, DeliveryResource::class])
             ->pages([StandardTexts::class])
             ->widgets([AudienceOverview::class, SignupWidget::class]);
     }

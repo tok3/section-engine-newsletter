@@ -8,6 +8,7 @@ use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
 use Illuminate\Http\RedirectResponse;
 use Tok3\SectionEngineAudience\Enums\ListExportScope;
+use Tok3\SectionEngineAudience\Filament\Resources\ExternalEmbedResource;
 use Tok3\SectionEngineAudience\Filament\Resources\NewsletterListResource;
 use Tok3\SectionEngineAudience\Filament\Resources\OfferResource;
 use Tok3\SectionEngineAudience\Models\NewsletterList;
@@ -27,6 +28,10 @@ class EditNewsletterList extends EditRecord
                 ->label(__('section-engine-audience::offers.create_new'))
                 ->icon('heroicon-o-plus')
                 ->url(fn (): string => OfferResource::getUrl('create', ['list' => $this->list()->id])),
+            Action::make('external_embed')
+                ->label(__('section-engine-audience::admin.external_embeds.create'))
+                ->icon('heroicon-o-code-bracket')
+                ->url(fn (): string => ExternalEmbedResource::getUrl('create', ['list' => $this->list()->id])),
             ActionGroup::make([
                 Action::make('export_complete')
                     ->label(__('section-engine-audience::sync.complete_list_export'))
