@@ -67,6 +67,12 @@ class PackageIdentityTest extends TestCase
             'ListMembershipReader',
             'Aufbewahrung',
             'Fehlersuche',
+            'Externe Einbettungen',
+            '<audience-newsletter',
+            'Erlaubte Ursprünge',
+            'Shadow DOM',
+            'script-src',
+            'connect-src',
         ] as $requiredTopic) {
             $this->assertStringContainsString($requiredTopic, $documentation);
         }

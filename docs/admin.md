@@ -8,6 +8,21 @@ Für jede Website-Sprache stehen Einwilligungstext, Erfolgshinweis nach dem Abse
 
 Die Tabelle zeigt Bestätigt/Pending/Abgemeldet getrennt und bietet einen kopierbaren Einbettungscode. Nur die Bearbeitungsseite enthält den Abschnitt „Eingebunden auf“. Er zeigt gespeicherte Einbindungen mit Bearbeitungslinks über den Core-Usage-Finder, einschließlich Entwürfen und archivierten Inhalten, oder einen eindeutigen Leerzustand. Löschen archiviert die Liste per Soft Delete; vorhandene Abonnements und Nachweise bleiben erhalten.
 
+Der eingeklappte Abschnitt **Absenderdarstellung** ergänzt pro Liste optional Absendername, öffentliches Logo und Akzentfarbe. Diese Werte erscheinen gemeinsam im externen Formular, in der Listen-Bestätigungsmail sowie auf Bestätigungs- und Ergebnisseiten. Leere Werte fallen auf das allgemeine Audience-Mail-Branding zurück. Das Logo ist bewusst öffentlich; private Angebotsdateien werden hiervon nicht berührt.
+
+## Externe Einbettungen
+
+Unter **Externe Einbettungen** wird ein Formular für eine andere Website angelegt:
+
+1. internen Namen, aktive Liste und Sprache auswählen,
+2. jeden **Erlaubten Ursprung** exakt als `https://domain.tld` ohne Pfad eintragen,
+3. optional eine Rückkehrseite auf einem dieser Ursprünge angeben und speichern,
+4. den vollständigen HTML-Code im Abschnitt **Auf der Website einbauen** kopieren.
+
+Der Schlüssel wird beim Tippen aus dem Namen erzeugt und bleibt editierbar. Ein Ursprung darf weder Pfad noch Query oder Fragment enthalten; HTTP ist ausschließlich für `localhost` und Loopback-Adressen in der Entwicklung zulässig. Der öffentliche Schlüssel ist keine Geheiminformation: Entscheidend sind die serverseitige Zuordnung zur Liste, die genaue Origin-Prüfung und der verschlüsselte Formularkontext.
+
+**Deaktivieren** sperrt neue Formularabrufe und Anmeldungen sofort. Bereits verschickte Double-Opt-in-Links bleiben bestätigbar, damit ein Redaktionsschalter keinen begonnenen Nachweis ungültig macht. Mehrere Einbettungen dürfen auf dieselbe Liste zeigen und behalten im Nachweis ihren eigenen Schlüssel und Quellpfad.
+
 Die Standardaktion **Bestätigte Kontakte als CSV exportieren** streamt ausschließlich aktuell bestätigte Abonnements genau dieser Liste mit Status, Anforderungs-, Bestätigungs- und Abmeldedaten, Herkunft, Sprache, Nachweisreferenzen und signiertem Abmeldelink. Ihr Dateiname endet auf `-confirmed.csv`. Die Datei ist UTF-8-kodiert; Zellen mit Tabellenkalkulations-Formelpräfixen werden entschärft. Die technische Spalte `_audience_email_formula_escaped` bewahrt dabei formelartig beginnende Adressen für einen späteren Audience-Abgleich eindeutig auf und sollte nicht entfernt werden.
 
 Die gesonderte Aktion **Vollständige Prüfdatei exportieren** verlangt eine ausdrückliche Bestätigung und erzeugt eine auf `-complete.csv` endende Datei einschließlich ausstehender und abgemeldeter Abonnements. Diese Datei dient ausschließlich der Prüfung und darf nicht in ein Versandsystem importiert werden.

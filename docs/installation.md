@@ -16,7 +16,7 @@ php artisan vendor:publish --tag=section-engine-audience-migrations
 php artisan migrate
 ```
 
-Laravel entdeckt den Service Provider automatisch. Die Migrationen erzeugen alle Tabellen mit Präfix `section_engine_audience_` für Listen, Kontakte, Abonnements, Nachweise, Angebote, Anfragen, Zugriffe, Auslieferungen, Standardtexte und isolierte Angebotstestläufe. Die Herkunftsseiten-ID hat bewusst keinen Foreign Key.
+Laravel entdeckt den Service Provider automatisch. Die Migrationen erzeugen alle Tabellen mit Präfix `section_engine_audience_` für Listen, externe Einbettungen, Kontakte, Abonnements, Nachweise, Angebote, Anfragen, Zugriffe, Auslieferungen, Standardtexte und isolierte Angebotstestläufe. Die Herkunftsseiten-ID hat bewusst keinen Foreign Key.
 
 ## Filament
 
@@ -28,7 +28,26 @@ use Tok3\SectionEngineAudience\SectionEngineAudiencePlugin;
 $panel->plugin(SectionEngineAudiencePlugin::make());
 ```
 
-Zugriff erhalten ausschließlich Benutzer, für die `SectionEngineAccess::allows()` gilt. Das Paket eröffnet keinen eigenen öffentlichen Admin-Zugang. Das Plugin registriert Angebote, Listen, Kontakte, Standardtexte und das 30-Tage-Widget. Neue Angebote werden mit Titel, Datei/Link und optionaler Liste als Entwurf angelegt und anschließend in ihrer Detailansicht getestet und veröffentlicht.
+Zugriff erhalten ausschließlich Benutzer, für die `SectionEngineAccess::allows()` gilt. Das Paket eröffnet keinen eigenen öffentlichen Admin-Zugang. Das Plugin registriert Angebote, Listen, Kontakte, externe Einbettungen, Standardtexte und das 30-Tage-Widget. Neue Angebote werden mit Titel, Datei/Link und optionaler Liste als Entwurf angelegt und anschließend in ihrer Detailansicht getestet und veröffentlicht.
+
+## Öffentliches Listen-Branding und externe Websites
+
+Ein optionales Logo pro Liste wird auf einer öffentlichen Disk gespeichert, weil externe Formulare, Bestätigungsmails und Double-Opt-in-Seiten es ohne Admin-Sitzung laden. Der Standard ist `public` mit dem Verzeichnis `audience/list-branding`. Bei der lokalen Public-Disk muss der normale Laravel-Link vorhanden sein:
+
+```sh
+php artisan storage:link
+```
+
+Die Einstellung lässt sich veröffentlichen und an eine andere ausdrücklich öffentliche Disk anpassen:
+
+```php
+'branding' => [
+    'disk' => 'public',
+    'directory' => 'audience/list-branding',
+],
+```
+
+Dieser Datenträger ist ausschließlich für das sichtbare Listenlogo gedacht. Angebotsdateien gehören weiterhin auf `audience.private_disk` und dürfen nicht öffentlich sein. `APP_URL` bezeichnet bei externen Einbettungen die öffentliche Adresse der Audience-Installation; von dort kommen Script, Fallback, Double Opt-in und Mails. Die erlaubten Ursprünge der einbettenden Websites werden anschließend pro Einbettung im Backend festgelegt.
 
 Personenbezogene Daten in externen URLs bleiben standardmäßig deaktiviert. Falls der Betrieb diesen Sonderfall bewusst benötigt, `audience.allow_personal_data_in_urls` aktivieren und optional das Gate `audience.map-personal-data` in der Host-Anwendung enger definieren. Audience definiert das Gate nur, wenn die Anwendung es noch nicht bereitstellt, und bringt keine eigenen Rollen oder Policies mit. Siehe [Externe Weiterleitungen](external-links.md).
 

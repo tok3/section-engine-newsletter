@@ -37,6 +37,14 @@ Angebotszustellungen lösen `ClaimFulfilled`, `DeliverySucceeded` oder `Delivery
 
 Die Bestätigung eines Abmeldungsabgleichs ist kryptografisch an Liste, unveränderte Eingabe und die in der Vorschau ermittelte Zielmenge gebunden. Werden vor der Ausführung weitere Abonnements abmeldeberechtigt, ist eine neue Vorschau erforderlich. Eine vollständig ausgeführte Vorschau darf dagegen gefahrlos erneut gesendet werden und erzeugt keine zusätzlichen Ereignisse.
 
+## Externe Einbettungen
+
+`ExternalEmbed` gehört genau einer `NewsletterList`. `allowed_origins` enthält normalisierte exakte Ursprünge; `ExternalOrigin` akzeptiert HTTPS sowie HTTP nur für lokale Entwicklungsadressen. `FormContext::createExternal()` bindet zusätzlich den Einbettungsschlüssel an den verschlüsselten Listen- und Einwilligungskontext. `ExternalEmbedSnippet` erzeugt den vollständigen Web-Component-Code für das Backend.
+
+Die öffentlichen Routen heißen `external.script`, `external.show`, `external.form`, `external.preflight` und `external.subscribe`. Nur der Cross-Origin-POST ist CSRF-ausgenommen. Er bleibt stateless und wird stattdessen durch exakten `Origin`, CORS ohne Credentials, die serverseitige Embed-Listen-Zuordnung, den verschlüsselten Kontext, Mindestfüllzeit, Honeypot und die bestehenden Rate Limits geschützt. Ein ungültiger oder deaktivierter Datensatz erhält keine nutzbare CORS-Antwort. Bereits erzeugte Double-Opt-in-Links verwenden weiterhin die normale Bestätigungsroute.
+
+`resources/js/external-embed.js` wird unverändert über `external.script` ausgeliefert und registriert `<audience-newsletter>`. Es verwendet ein offenes Shadow DOM, lässt den Light-DOM-Link als Fehler-/No-JS-Fallback stehen und erfasst aus `window.location` nur Origin und Pfad. Es gibt keinen Consumer-Build. Die Datei muss deshalb im Composer-Archiv bleiben.
+
 ## Konfiguration
 
 Alle Schlüssel stehen unter `audience`:
@@ -47,6 +55,7 @@ Alle Schlüssel stehen unter `audience`:
 | `default_locale` | `null` | `null` übernimmt `section-engine.locales.default`; ein expliziter Wert überschreibt den Fallback der Listentexte |
 | `mailer`, `queue` | `null` | Standard-Mailer, Versand nach HTTP-Antwort; Queue als Verbindungsname |
 | `from.address`, `from.name` | `null` | Fallback auf `mail.from` |
+| `branding.disk`, `branding.directory` | `public`, `audience/list-branding` | Öffentlicher Speicherort für optionale Listenlogos |
 | `confirmation_ttl_hours` | 48 | Bestätigungslink-Laufzeit |
 | `context_ttl_hours` | 168 | Formularkontext-Laufzeit |
 | `resend_cooldown_minutes` | 10 | Pending-Wiederholungssperre |
@@ -76,7 +85,7 @@ Der verschlüsselte Kontext schützt Liste, Tag, Seiten-ID, URL, Locale, zufäll
 
 ## Routen und Antworten
 
-Namen beginnen mit `section-engine-audience.`: `subscribe`, `confirm.show`, `confirm`, `unsubscribe.show`, `unsubscribe`, `unsubscribe.one-click`, `claim.request`, `claim.confirm.show`, `claim.confirm`, `access`, `list-export` und der geschützte Nachweis `proof`. Isolierte Testläufe verwenden `test-run.confirm.show`, `test-run.confirm`, `test-run.access` und `test-run.download`. Automatische Seiten verwenden `section-engine-audience.offer-page.listed` beziehungsweise `.unlisted`. Die öffentlichen Formularrouten benutzen `web`; Abmeldungen verlangen eine Laravel-Signatur ohne Laufzeit. GET bestätigt/meldet niemals ab. RFC 8058 erwartet einen signierten POST mit `List-Unsubscribe=One-Click` und benötigt keinen CSRF-Token.
+Namen beginnen mit `section-engine-audience.`: `subscribe`, `confirm.show`, `confirm`, `unsubscribe.show`, `unsubscribe`, `unsubscribe.one-click`, `claim.request`, `claim.confirm.show`, `claim.confirm`, `access`, `list-export` und der geschützte Nachweis `proof`. Externe Formulare verwenden die oben genannten `external.*`-Routen. Isolierte Testläufe verwenden `test-run.confirm.show`, `test-run.confirm`, `test-run.access` und `test-run.download`. Automatische Seiten verwenden `section-engine-audience.offer-page.listed` beziehungsweise `.unlisted`. Die öffentlichen Formularrouten benutzen `web`; Abmeldungen verlangen eine Laravel-Signatur ohne Laufzeit. GET bestätigt/meldet niemals ab. RFC 8058 erwartet einen signierten POST mit `List-Unsubscribe=One-Click` und benötigt keinen CSRF-Token.
 
 Mit `Accept: application/json`: Erfolg `{status:"success",title:"…",message:"…",email:"…",change:"…"}` (`title` seit 1.3.0, `email` und `change` seit 1.4.0; `Cache-Control: no-store, private`), Validierungsfehler HTTP 422. Alle gültigen Anmeldestatus und Rate-Limit-Fälle haben dieselbe Erfolgsantwort. Der Erfolg ersetzt nur die abgesendete Formularinstanz durch einen fokussierten Statushinweis. Ohne JS geschieht das nach dem Redirect zur Herkunfts-URL mit Formularanker und instanzgebundener Session-Rückmeldung. Ein belegter Honeypot oder zu schneller/ungültiger Kontext wird abgelehnt, ohne Teilnehmer anzulegen.
 

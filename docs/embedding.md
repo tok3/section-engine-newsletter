@@ -16,6 +16,31 @@ Das erste Argument bezeichnet den Listenschlüssel. `tag` ist eine optionale fre
 
 `variant` ist `default` oder `compact`. Unbekannte Varianten fallen auf `default` zurück. Beide mitgelieferten Varianten verwenden die gemeinsamen zugänglichen Felder und unterschiedliche CSS-Klassen. Das kompakte Layout kann über diese Klasse gezielt gestaltet werden.
 
+## Auf einer anderen Website einbetten
+
+Für eine fremde Website zuerst in Filament unter **Externe Einbettungen** Liste, Sprache, **Erlaubte Ursprünge** und optional eine Rückkehrseite speichern. Der Editor erzeugt anschließend den kompletten Code, zum Beispiel:
+
+```html
+<audience-newsletter embed="partner-footer">
+    <a href="https://audience-host.example/audience/embed/partner-footer">Newsletter abonnieren</a>
+</audience-newsletter>
+<script defer src="https://audience-host.example/audience/embed.js"></script>
+```
+
+Das Script ist Teil des Composer-Pakets und wird von der Audience-Installation ausgeliefert; die Zielwebsite braucht keinen npm- oder Asset-Build. Die Web Component lädt das zugängliche Formular in ein offenes **Shadow DOM**, damit fremde Styles Felder, Labels, Fehlermeldungen und Buttons nicht versehentlich zerstören. Der Link im Element bleibt als funktionierende Fallback-Seite sichtbar, wenn JavaScript deaktiviert ist, das Script nicht lädt oder die Verbindung zur Audience-Installation scheitert. Es ist kein iFrame nötig.
+
+Der Browser übermittelt beim Laden ausschließlich Origin und Pfad der Quellseite, niemals Query oder Fragment. Formabruf und Absenden senden keine Cookies. Audience gibt CORS nur für einen exakt hinterlegten Ursprung frei und bindet Einbettung, Liste, Sprache, Herkunft und Einwilligungssnapshot verschlüsselt an das Formular. Besucher können weder Liste noch Rückkehrziel wählen. Honeypot, Mindestfüllzeit, Rate Limits, neutrale Antworten und Double Opt-in entsprechen der internen Listenanmeldung.
+
+Der Bestätigungslink führt bewusst zur Audience-Installation. Dort zeigen Mail, Bestätigungsseite und Ergebnis das optionale Branding der Liste. Nach dem bestätigenden POST geht es nur zur ursprünglichen Quellseite zurück, solange ihr Ursprung weiterhin erlaubt ist; andernfalls wird die gespeicherte Rückkehrseite angeboten. Die Zielwebsite muss also keine Double-Opt-in-Seite selbst einbauen.
+
+Bei einer strengen Content Security Policy müssen Script und Formularverbindung zur Audience-Adresse erlaubt sein, beispielsweise:
+
+```text
+Content-Security-Policy: script-src 'self' https://audience-host.example; connect-src 'self' https://audience-host.example
+```
+
+Die Audience-Adresse muss öffentlich per HTTPS erreichbar sein, `APP_URL` muss auf sie zeigen und Mailer sowie gegebenenfalls Queue-Worker müssen dort laufen. Externe Einbettungen sammeln in dieser Version reine Listenanmeldungen; Angebote und geschützte Downloads bleiben bei Live Tag und automatischer Angebotsseite.
+
 ## Angebot einbetten
 
 Ein veröffentlichtes Angebot lässt sich über den Core-Live-Tag einbetten:

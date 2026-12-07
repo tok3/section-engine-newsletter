@@ -30,6 +30,8 @@ Unter „Kontakte & Angebote → Listen“ eine aktive Liste mit Einwilligungste
 {{ newsletter:news tag=guide variant=compact }}
 ```
 
+Dieselbe Liste kann unter **Externe Einbettungen** auch auf einer anderen Website erscheinen. Audience erzeugt dafür einen vollständigen HTML-Code aus Web Component, Shadow DOM und zugänglichem Fallback-Link. Die fremde Website braucht weder npm-Build noch iFrame; Liste, Double Opt-in, Nachweis und Mailversand bleiben bei der jeweiligen Audience-Installation.
+
 Den Laravel-Mailer und den Scheduler einrichten. Besucher geben ihre E-Mail-Adresse ein und bestätigen anschließend über einen POST-Button im Mail-Link. Die reine Öffnung des Links bestätigt nichts.
 
 Angebote werden mit nur Titel, Datei/Link und optionaler Liste als Entwurf angelegt. Die Detailseite bietet echte Vorschauen, einen isolierten Testlauf an das angemeldete Backend-Konto und anschließend **Veröffentlichen**. Veröffentlichte Angebote verwenden `{{ leadmagnet:angebotsschluessel }}` oder ihre automatische Angebotsseite. Zentrale **Standardtexte** liefern neutrale Vorgaben, die pro Angebot einzeln überschrieben werden können. Details stehen in der [Filament-Verwaltung](docs/admin.md) und unter [Einbetten und gestalten](docs/embedding.md).
