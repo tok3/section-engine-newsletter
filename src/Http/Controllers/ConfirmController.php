@@ -171,8 +171,8 @@ class ConfirmController
 
     private function returnUrl(Subscription $subscription, SafeSourceUrl $safeSourceUrl, bool $preferSource = false): ?string
     {
-        $embed = $subscription->externalEmbed;
-        $allowedOrigins = $embed?->allowed_origins ?? [];
+        $embed = $subscription->external_embed_id === null ? null : $subscription->externalEmbed;
+        $allowedOrigins = $embed === null ? [] : $embed->allowed_origins;
         $source = $safeSourceUrl->get($subscription->source_url, $allowedOrigins);
         if ($preferSource && $source !== null) {
             return $source;

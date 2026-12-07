@@ -124,10 +124,14 @@ class ExternalEmbedResource extends AuthorizedResource
         ]);
     }
 
-    /** @param array<string, mixed> $data @return array<string, mixed> */
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
     public static function normalizeFormData(array $data): array
     {
-        $data['allowed_origins'] = collect($data['allowed_origins'] ?? [])
+        $origins = is_array($data['allowed_origins'] ?? null) ? $data['allowed_origins'] : [];
+        $data['allowed_origins'] = collect($origins)
             ->map(fn (mixed $origin): ?string => is_string($origin) ? ExternalOrigin::normalize($origin) : null)
             ->filter()->unique()->values()->all();
         $data['return_url'] = filled($data['return_url'] ?? null) ? trim((string) $data['return_url']) : null;
