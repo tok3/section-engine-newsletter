@@ -178,6 +178,7 @@ class OfferResource extends AuthorizedResource
             ])->collapsed();
 
         $preview = Section::make(__('section-engine-audience::offers.preview_heading'))
+            ->description(__('section-engine-audience::offers.preview_help'))
             ->key('preview-section', isInheritable: false)
             ->schema([
                 Tabs::make()->key('offer-preview-tabs', isInheritable: false)->tabs([

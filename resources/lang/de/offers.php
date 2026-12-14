@@ -7,6 +7,7 @@ return [
     'save_as_draft' => 'Als Entwurf speichern',
     'open' => 'Öffnen',
     'preview_heading' => 'Vorschau – so sehen es Ihre Besucher',
+    'preview_help' => 'Nur Vorschau: Eingaben und Versand sind hier deaktiviert. Den vollständigen Ablauf prüfen Sie unter „Testen“ mit Ihrer eigenen E-Mail-Adresse.',
     'preview_subject' => 'Betreff:',
     'preview_tabs' => ['offer_page' => 'Angebotsseite', 'confirmation_mail' => 'Bestätigungsmail', 'delivery_mail' => 'Auslieferungsmail', 'thank_you' => 'Dankeseite'],
     'share_link' => 'Link zum Teilen',

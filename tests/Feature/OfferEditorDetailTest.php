@@ -30,6 +30,7 @@ class OfferEditorDetailTest extends AdminTestCase
             ->assertSchemaComponentExists('offer-action-stack', null, fn ($component): bool => $component instanceof Group
                 && $component->getColumnSpan('lg') === 1)
             ->assertSchemaComponentExists('offer-preview-tabs', null, fn ($component): bool => $component instanceof Tabs)
+            ->assertSee(__('section-engine-audience::offers.preview_help'))
             ->assertSchemaComponentExists('share-section', null, fn ($component): bool => $component instanceof Section)
             ->assertSchemaComponentExists('test-section', null, fn ($component): bool => $component instanceof Section)
             ->assertSchemaComponentExists('status-section', null, fn ($component): bool => $component instanceof Section)
