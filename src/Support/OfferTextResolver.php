@@ -42,6 +42,7 @@ final class OfferTextResolver
             'heading',
             'intro',
             'cta',
+            'consent_label',
             'confirmation_subject',
             'confirmation_intro',
             'result_text',

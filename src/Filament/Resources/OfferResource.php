@@ -395,6 +395,7 @@ class OfferResource extends AuthorizedResource
             Textarea::make('copy.'.$locale.'.intro')->label(__('section-engine-audience::offers.copy.intro')),
             TextInput::make('copy.'.$locale.'.cta')->label(__('section-engine-audience::offers.copy.cta')),
             Textarea::make('copy.'.$locale.'.consent_text')->label(__('section-engine-audience::offers.copy.consent_text')),
+            TextInput::make('copy.'.$locale.'.consent_label')->label(__('section-engine-audience::offers.copy.consent_label')),
             TextInput::make('copy.'.$locale.'.confirmation_subject')->label(__('section-engine-audience::offers.copy.confirmation_subject')),
             Textarea::make('copy.'.$locale.'.confirmation_intro')->label(__('section-engine-audience::offers.copy.confirmation_intro')),
             Textarea::make('copy.'.$locale.'.result_text')->label(__('section-engine-audience::offers.copy.result_text')),

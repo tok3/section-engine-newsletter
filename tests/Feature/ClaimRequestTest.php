@@ -15,6 +15,7 @@ use Tok3\SectionEngineAudience\Jobs\DeliverClaim;
 use Tok3\SectionEngineAudience\Mail\ConfirmClaimMail;
 use Tok3\SectionEngineAudience\Mail\ConfirmSubscriptionMail;
 use Tok3\SectionEngineAudience\Models\Contact;
+use Tok3\SectionEngineAudience\Models\NewsletterList;
 use Tok3\SectionEngineAudience\Models\Offer;
 use Tok3\SectionEngineAudience\Models\Subscription;
 use Tok3\SectionEngineAudience\Support\OfferFormContext;
@@ -132,5 +133,29 @@ class ClaimRequestTest extends TestCase
         }
 
         $this->assertSame($responses[0], $responses[1]);
+    }
+
+    public function test_required_consent_context_snapshots_text_and_custom_checkbox_label(): void
+    {
+        $list = NewsletterList::factory()->create([
+            'consent_text' => ['de' => 'Ich möchte den Leitfaden per E-Mail erhalten.'],
+        ]);
+        $offer = Offer::factory()->create([
+            'list_id' => $list->id,
+            'copy' => ['de' => ['consent_label' => 'Ich fordere den Leitfaden verbindlich an.']],
+        ]);
+
+        $context = app(OfferFormContext::class)->create(
+            $offer,
+            'de',
+            'https://example.org/leitfaden',
+            42,
+            'journal',
+        );
+
+        $this->assertSame(
+            "Ich möchte den Leitfaden per E-Mail erhalten.\n\nIch fordere den Leitfaden verbindlich an.",
+            $context['consent_snapshot'],
+        );
     }
 }

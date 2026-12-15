@@ -58,6 +58,7 @@ class StandardTextsTest extends AdminTestCase
             ->assertSchemaComponentExists('standard-emails-de', null, fn ($component): bool => $component instanceof Fieldset)
             ->assertSchemaComponentExists('standard-download-de', null, fn ($component): bool => $component instanceof Fieldset)
             ->assertFormFieldExists('offer_copy.de.intro')
+            ->assertFormFieldExists('offer_copy.de.consent_label')
             ->assertFormFieldExists('offer_copy.de.result_text')
             ->assertFormFieldExists('offer_copy.de.confirmation_subject')
             ->assertFormFieldExists('offer_copy.en.delivery_intro')
@@ -66,6 +67,7 @@ class StandardTextsTest extends AdminTestCase
             ->fillForm([
                 'offer_copy.de.intro' => 'Neue zentrale Einleitung',
                 'offer_copy.de.cta' => 'Jetzt laden',
+                'offer_copy.de.consent_label' => 'Ich fordere dieses Angebot verbindlich an.',
                 'mail_brand_name' => 'Beispielmarke',
             ])
             ->call('save')
@@ -74,6 +76,7 @@ class StandardTextsTest extends AdminTestCase
         $settings = AudienceSettings::query()->sole();
         $this->assertSame('Neue zentrale Einleitung', $settings->offer_copy['de']['intro']);
         $this->assertSame('Jetzt laden', $settings->offer_copy['de']['cta']);
+        $this->assertSame('Ich fordere dieses Angebot verbindlich an.', $settings->offer_copy['de']['consent_label']);
         $this->assertSame('Beispielmarke', $settings->mail_brand_name);
 
         auth()->logout();

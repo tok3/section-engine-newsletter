@@ -74,6 +74,7 @@ class OfferEditorDetailTest extends AdminTestCase
             'intro' => 'Noch nicht gespeicherte Einleitung',
             'cta' => 'PDF jetzt anfordern',
             'consent_text' => 'Ich möchte das PDF und den Newsletter erhalten.',
+            'consent_label' => 'Ich akzeptiere die Bedingungen und fordere das PDF an.',
             'confirmation_subject' => 'Vorschau jetzt bestätigen',
             'confirmation_intro' => 'Noch nicht gespeicherte Bestätigung',
             'delivery_subject' => 'Vorschau ist bereit',
@@ -91,6 +92,7 @@ class OfferEditorDetailTest extends AdminTestCase
         $this->assertStringContainsString('type="checkbox"', $previews['offer_page']);
         $this->assertStringContainsString('Noch nicht gespeicherte Einleitung', $previews['offer_page']);
         $this->assertStringContainsString('Ich möchte das PDF und den Newsletter erhalten.', $previews['offer_page']);
+        $this->assertStringContainsString('Ich akzeptiere die Bedingungen und fordere das PDF an.', $previews['offer_page']);
         $this->assertStringContainsString('PDF jetzt anfordern', $previews['offer_page']);
         $this->assertStringContainsString('Vorschau jetzt bestätigen', $previews['confirmation_mail']);
         $this->assertStringContainsString('Noch nicht gespeicherte Bestätigung', $previews['confirmation_mail']);

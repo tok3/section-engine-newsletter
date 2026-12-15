@@ -4,6 +4,7 @@ namespace Tok3\SectionEngineAudience\Support;
 
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Validator;
+use Tok3\SectionEngineAudience\Enums\ConsentMode;
 use Tok3\SectionEngineAudience\Models\Offer;
 
 final class OfferFormContext
@@ -21,6 +22,9 @@ final class OfferFormContext
                 $locale,
                 ListTextDefaults::forLocale($locale)['consent_text'],
             ));
+        if ($consent !== null && $offer->consent_mode === ConsentMode::ListRequired) {
+            $consent .= "\n\n".app(OfferTextResolver::class)->forOffer($offer, $locale)['consent_label'];
+        }
 
         return [
             'offer' => $offer->key,

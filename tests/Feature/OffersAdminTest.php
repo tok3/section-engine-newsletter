@@ -221,6 +221,7 @@ class OffersAdminTest extends AdminTestCase
             ->assertSchemaComponentExists('offer-locale-tabs')
             ->assertFormFieldDoesNotExist('copy.de.heading')
             ->assertFormFieldExists('copy.de.consent_text')
+            ->assertFormFieldExists('copy.de.consent_label')
             ->assertFormFieldExists('copy.de.confirmation_subject')
             ->assertFormFieldExists('copy.de.result_text')
             ->assertFormFieldExists('copy.de.delivery_subject')
@@ -231,6 +232,21 @@ class OffersAdminTest extends AdminTestCase
             ->assertFormFieldExists('copy.en.download_text')
             ->assertFormFieldExists('copy.en.download_button')
             ->assertFormFieldExists('copy.en.download_home');
+    }
+
+    public function test_offer_form_persists_localized_required_consent_label(): void
+    {
+        $offer = Offer::factory()->create();
+
+        Livewire::test(EditOffer::class, ['record' => $offer->id])
+            ->fillForm(['copy.de.consent_label' => 'Ich fordere den Leitfaden verbindlich an.'])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame(
+            'Ich fordere den Leitfaden verbindlich an.',
+            $offer->fresh()->copy['de']['consent_label'],
+        );
     }
 
     public function test_overview_separates_claim_states_and_groups_them_by_offer_list_source_and_page(): void

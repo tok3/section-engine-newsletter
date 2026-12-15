@@ -84,7 +84,7 @@ final class LeadMagnetLiveTagProvider implements LiveTagProvider
             'intro' => $copy['intro'],
             'cta' => $copy['cta'],
             'consent' => $consent,
-            'requiredConsentLabel' => __('section-engine-audience::offers.required_consent_label', [], $data['locale']),
+            'requiredConsentLabel' => $copy['consent_label'],
             'optionalConsentLabel' => __('section-engine-audience::offers.optional_consent_label', [], $data['locale']),
             'requiredMode' => $offer->consent_mode === ConsentMode::ListRequired,
             'optionalMode' => $offer->consent_mode === ConsentMode::ListOptional,

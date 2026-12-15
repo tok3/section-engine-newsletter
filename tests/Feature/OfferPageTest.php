@@ -23,7 +23,11 @@ class OfferPageTest extends TestCase
         $listed = Offer::factory()->create([
             'key' => 'check',
             'title' => 'Deutscher Check',
-            'copy' => ['de' => ['heading' => 'Veraltete Überschrift', 'intro' => 'Deutsche Einleitung']],
+            'copy' => ['de' => [
+                'heading' => 'Veraltete Überschrift',
+                'intro' => 'Deutsche Einleitung',
+                'consent_label' => 'Ich fordere den deutschen Check verbindlich an.',
+            ]],
         ]);
         $noList = Offer::factory()->withoutList()->create(['key' => 'free']);
 
@@ -32,6 +36,7 @@ class OfferPageTest extends TestCase
             ->assertSee('data-test-theme-layout', false)
             ->assertSee('Deutscher Check')
             ->assertSee('Deutsche Einleitung')
+            ->assertSee('Ich fordere den deutschen Check verbindlich an.')
             ->assertSee('<meta name="robots" content="index, follow">', false);
         $this->get('/downloads/free')->assertOk()->assertSee('name="context"', false);
         $uris = collect(Route::getRoutes()->getRoutes())->map->uri();

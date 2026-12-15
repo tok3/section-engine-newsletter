@@ -140,6 +140,7 @@ class StandardTexts extends Page
         $offerPage = [
             Textarea::make('offer_copy.'.$locale.'.intro')->label(__('section-engine-audience::offers.copy.intro')),
             TextInput::make('offer_copy.'.$locale.'.cta')->label(__('section-engine-audience::offers.copy.cta')),
+            TextInput::make('offer_copy.'.$locale.'.consent_label')->label(__('section-engine-audience::offers.copy.consent_label')),
         ];
         $emails = [
             TextInput::make('offer_copy.'.$locale.'.confirmation_subject')->label(__('section-engine-audience::offers.copy.confirmation_subject')),
